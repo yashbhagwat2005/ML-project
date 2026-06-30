@@ -2,7 +2,7 @@
 """
 run_comprehensive_comparison.py
 
-Unified evaluation script: runs 9 baselines + Pure NCF + FAS-MOEA + MSRS (MSRS II/IV excluded).
+Unified evaluation script: runs 9 baselines + Pure NCF + FAS-MOEA + MSRS.
 Supports configurable user counts and sets exactly 100 generations (or customizable) for all GAs.
 Generates all 14 individual top-N curves, K=10 grouped bar charts, and radar plots.
 """
@@ -34,7 +34,7 @@ from serendipity import SerendipityModel
 from fairness import FairnessObjective
 from psnr_filter import filter_by_psnr_sweetspot
 from weighted_roulette import generate_weighted_roulette_lists
-from genetic_algorithm import run_nsga2_optimization, run_nsga2_optimization_msrs_iv
+from genetic_algorithm import run_nsga2_optimization
 
 # Import Baselines
 from baselines.cf_utils import (
@@ -79,7 +79,6 @@ METHOD_DISPLAY_NAMES = {
     "pure_ncf": "Pure NCF",
     "fasmoea": "FAS-MOEA",
     "msrs": "MSRS (Proposed)",
-    "msrs_iv": "MSRS IV",
 }
 
 METHOD_STYLE = {
@@ -95,13 +94,12 @@ METHOD_STYLE = {
     "pure_ncf":      {"color": "#17becf", "marker": "<", "linestyle": "--", "label": "Pure NCF",       "lw": 1.5, "zorder": 2},
     "fasmoea":       {"color": "#2196F3", "marker": "o", "linestyle": "-",  "label": "FAS-MOEA",       "lw": 2.0, "zorder": 3},
     "msrs":          {"color": "#FF0000", "marker": "*", "linestyle": "-",  "label": "MSRS (Proposed)", "lw": 3.5, "zorder": 10}, # Boldest red
-    "msrs_iv":       {"color": "#4CAF50", "marker": "D", "linestyle": "-.", "label": "MSRS IV",         "lw": 2.5, "zorder": 5},
-}
+    }
 
 METHOD_ORDER = [
     "pmoea", "chmaor", "maora_imf", "morem", "cmoea_penn",
     "ae_mc_nsga2", "moea_miae", "crossgcl", "dcrlrec",
-    "pure_ncf", "fasmoea", "msrs", "msrs_iv"
+    "pure_ncf", "fasmoea", "msrs"
 ]
 
 # =====================================================================
@@ -308,7 +306,7 @@ def plot_metric_topn(df_all, metric_name, ylabel, title, filename, figs_dir):
         "group2": ["morem", "cmoea_penn", "ae_mc_nsga2"],
         "group3": ["moea_miae", "crossgcl", "dcrlrec"]
     }
-    benchmarks = ["pure_ncf", "fasmoea", "msrs", "msrs_iv"]
+    benchmarks = ["pure_ncf", "fasmoea", "msrs"]
     
     base_name, ext = os.path.splitext(filename)
     
@@ -332,7 +330,7 @@ def plot_metric_topn(df_all, metric_name, ylabel, title, filename, figs_dir):
                 linestyle=style["linestyle"],
                 marker=style["marker"],
                 linewidth=style["lw"],
-                markersize=8 if model in ["msrs", "msrs_iv"] else 6,
+                markersize=8 if model in ["msrs"] else 6,
                 label=style["label"],
                 zorder=style["zorder"]
             )
@@ -401,7 +399,7 @@ def plot_radar_summary(df_all, figs_dir):
         style = METHOD_STYLE[model]
         values = [normalized[metric].get(model, 0.0) for metric in metrics]
         values += values[:1]
-        ax.plot(angles, values, color=style["color"], linewidth=style["lw"], linestyle=style["linestyle"], label=style["label"], marker=style["marker"], markersize=8 if model in ["msrs", "msrs_iv"] else 4, zorder=style["zorder"])
+        ax.plot(angles, values, color=style["color"], linewidth=style["lw"], linestyle=style["linestyle"], label=style["label"], marker=style["marker"], markersize=8 if model in ["msrs"] else 4, zorder=style["zorder"])
         ax.fill(angles, values, color=style["color"], alpha=0.03)
 
     ax.set_xticks(angles[:-1])
@@ -621,44 +619,6 @@ def run_msrs_pipeline_comp(data, R_hat, model, dopm_system, serendipity_system, 
     return msrs_recs
 
 
-def run_msrs_iv_pipeline_comp(data, R_hat, dopm_system, serendipity_system, fairness_model, user_indices, train_history, seed, n_gen):
-    """Runs MSRS IV pipeline using novelty seeding and relevance-constrained targeted mutation."""
-    msrs_iv_recs = {}
-    item_popularity = data.item_popularity
-    max_popularity = data.pop_max or 1
-    
-    for user_idx in user_indices:
-        pure_signal = get_pure_signal(R_hat[user_idx], train_history.get(user_idx, set()))
-        candidate_pool = pure_signal["item_indices"][:200]
-        
-        if len(candidate_pool) == 0:
-            msrs_iv_recs[int(user_idx)] = []
-            continue
-            
-        rec_size = min(30, len(candidate_pool))
-        if len(candidate_pool) <= rec_size:
-            msrs_iv_recs[int(user_idx)] = [int(item_idx) for item_idx in candidate_pool]
-            continue
-            
-        best_list, _ = run_nsga2_optimization_msrs_iv(
-            user_idx=int(user_idx),
-            candidate_pool=candidate_pool,
-            ncf_scores=R_hat[user_idx],
-            dopm_recommender=dopm_system,
-            serendipity_model=serendipity_system,
-            fairness_model=fairness_model,
-            user_history=list(train_history.get(user_idx, set())),
-            item_popularity=item_popularity,
-            max_popularity=max_popularity,
-            N=rec_size,
-            pop_size=50,
-            n_generations=n_gen,
-            seed=seed
-        )
-        msrs_iv_recs[int(user_idx)] = best_list
-    return msrs_iv_recs
-
-
 # =====================================================================
 # Strata User Sampling
 # =====================================================================
@@ -870,26 +830,7 @@ def main():
         msrs_recs, data, R_hat, ground_truth, user_indices, dopm_model, fasmoea_objectives, fairness_model
     )
 
-    # 5. MSRS IV
-    print("\n[RUNNING] MSRS IV")
-    msrs_iv_recs_raw = run_msrs_iv_pipeline_comp(
-        data=data, R_hat=R_hat, dopm_system=dopm_model, serendipity_system=serendipity_model,
-        fairness_model=fairness_model, user_indices=user_indices, train_history=train_history, seed=SEED, n_gen=n_gen
-    )
-    msrs_iv_recs = {}
-    for u_idx in user_indices:
-        base_list = msrs_iv_recs_raw.get(u_idx, [])
-        if len(base_list) < EXTENDED_N:
-            full_candidates = get_candidate_pool(u_idx, R_hat[u_idx], train_history, pool_size=EXTENDED_N + len(base_list))
-            extension = [i for i in full_candidates if i not in set(base_list)]
-            msrs_iv_recs[u_idx] = base_list + extension[:EXTENDED_N - len(base_list)]
-        else:
-            msrs_iv_recs[u_idx] = base_list[:EXTENDED_N]
-
-    results["msrs_iv"] = evaluate_model_comprehensive(
-        msrs_iv_recs, data, R_hat, ground_truth, user_indices, dopm_model, fasmoea_objectives, fairness_model
-    )
-
+    
     # Save Pickle Data
     with open(os.path.join(RAW_DIR, "results_by_model.pkl"), "wb") as f:
         pickle.dump(results, f)
