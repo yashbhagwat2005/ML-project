@@ -1,339 +1,415 @@
 """
-baselines/cf_utils.py
-Shared collaborative filtering utilities, genre vector helpers, and data extraction
-functions used by multiple baseline implementations.
+Shared collaborative-filtering utilities used across baselines.
+
+Implements:
+  - Mean-centred (Pearson-style) user-user similarity
+  - Predicted rating via the standard kNN weighted-deviation formula,
+    aggregated ONLY over neighbours who actually rated the target item
+  - Item-item cosine CF with a truncated top-k neighbourhood
+  - BPR-style implicit matrix factorisation (for MaORA-IMF, MOREM)
+  - Long-tail item detection
+
+Notes on fidelity
+-----------------
+``UserCF.predict_all`` restricts the neighbour sum to users who rated the target
+item (``v in N_k(u) cap U_i``). Summing over *all* top-k neighbours and treating
+an unrated cell as a literal 0 rating makes every non-rater contribute
+``-R_bar_v``, which systematically depresses predictions for sparsely-rated
+items and injects a strong popularity bias into every downstream baseline.
 """
+
+from __future__ import annotations
+
+import math
+from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
-from scipy.sparse import csr_matrix, lil_matrix
 from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.decomposition import TruncatedSVD
-import os
-import sys
-
-# Add project root to path so we can import existing modules
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from data_loader import load_ratings, GENRE_COLS
 
 
-def build_rating_matrix(data):
+# ---------------------------------------------------------------------------
+# Rating matrix helpers
+# ---------------------------------------------------------------------------
+
+def build_rating_matrix(
+    ratings_df: pd.DataFrame,
+) -> Tuple[np.ndarray, Dict[int, int], Dict[int, int]]:
     """
-    Build a dense user-item rating matrix from training data.
-    Extracts only positive interactions (label == 1) from data.train_df,
-    and joins with original ratings to get actual rating values.
-    
-    Returns:
-        rating_matrix: np.ndarray of shape (n_users, n_items), 0 for unobserved
-        train_interactions: set of (user_idx, item_idx) tuples in training set
+    Build a dense user×item rating matrix from a ratings DataFrame.
+
+    Returns
+    -------
+    matrix    : np.ndarray shape (n_users, n_items), unrated = 0
+    user_idx  : {user_id -> row index}
+    item_idx  : {item_id -> col index}
     """
-    # Get the original ratings for mapping back
-    original_ratings = load_ratings()
-    rating_lookup = {}
-    for _, row in original_ratings.iterrows():
-        u_idx = data.user2idx.get(row["user_id"])
-        i_idx = data.item2idx.get(row["item_id"])
-        if u_idx is not None and i_idx is not None:
-            rating_lookup[(u_idx, i_idx)] = row["rating"]
+    users = sorted(ratings_df["user_id"].unique())
+    items = sorted(ratings_df["item_id"].unique())
+    user_idx = {u: i for i, u in enumerate(users)}
+    item_idx = {it: j for j, it in enumerate(items)}
 
-    # Extract positive training interactions
-    train_pos = data.train_df[data.train_df["label"] == 1]
-    
-    rating_matrix = np.zeros((data.n_users, data.n_items), dtype=np.float32)
-    train_interactions = set()
-    
-    for _, row in train_pos.iterrows():
-        u = int(row["user_idx"])
-        i = int(row["item_idx"])
-        rating = rating_lookup.get((u, i), 3.0)  # Default 3 if not found
-        rating_matrix[u, i] = rating
-        train_interactions.add((u, i))
-    
-    return rating_matrix, train_interactions
+    # Vectorised fill — iterrows() over ~1M rows costs minutes per model.
+    rows = ratings_df["user_id"].map(user_idx).to_numpy(dtype=np.int64)
+    cols = ratings_df["item_id"].map(item_idx).to_numpy(dtype=np.int64)
+    vals = ratings_df["rating"].to_numpy(dtype=np.float32)
+
+    matrix = np.zeros((len(users), len(items)), dtype=np.float32)
+    matrix[rows, cols] = vals
+
+    return matrix, user_idx, item_idx
 
 
-def build_sparse_rating_matrix(data):
+def build_long_tail_set(
+    ratings_df: pd.DataFrame,
+    long_tail_frac: float = 0.8,
+) -> Set[int]:
     """
-    Build a sparse CSR user-item rating matrix from training data.
-    More memory-efficient for CF computations.
+    Items in the bottom ``long_tail_frac`` by popularity count.
+
+    With the default 0.8 this is the complement of the top-20% most popular
+    items, matching the ``head_fraction=0.2`` convention used by
+    ``evaluation.stakeholder_metrics.long_tail_coverage``.
     """
-    original_ratings = load_ratings()
-    rating_lookup = {}
-    for _, row in original_ratings.iterrows():
-        u_idx = data.user2idx.get(row["user_id"])
-        i_idx = data.item2idx.get(row["item_id"])
-        if u_idx is not None and i_idx is not None:
-            rating_lookup[(u_idx, i_idx)] = row["rating"]
-
-    train_pos = data.train_df[data.train_df["label"] == 1]
-    
-    mat = lil_matrix((data.n_users, data.n_items), dtype=np.float32)
-    
-    for _, row in train_pos.iterrows():
-        u = int(row["user_idx"])
-        i = int(row["item_idx"])
-        rating = rating_lookup.get((u, i), 3.0)
-        mat[u, i] = rating
-    
-    return mat.tocsr()
+    pop = ratings_df.groupby("item_id")["rating"].count().sort_values()
+    cutoff = int(len(pop) * long_tail_frac)
+    return set(pop.index[:cutoff].tolist())
 
 
-def user_cf_predict(rating_matrix, k_neighbors=50):
+def _positive_sets(
+    ratings_df: pd.DataFrame,
+    user_idx: Dict[int, int],
+    item_idx: Dict[int, int],
+) -> Dict[int, np.ndarray]:
+    """{user row -> array of item columns the user interacted with}."""
+    rows = ratings_df["user_id"].map(user_idx).to_numpy(dtype=np.int64)
+    cols = ratings_df["item_id"].map(item_idx).to_numpy(dtype=np.int64)
+    order = np.argsort(rows, kind="stable")
+    rows, cols = rows[order], cols[order]
+    uniq, starts = np.unique(rows, return_index=True)
+    ends = np.append(starts[1:], len(rows))
+    return {int(u): cols[s:e] for u, s, e in zip(uniq, starts, ends)}
+
+
+# ---------------------------------------------------------------------------
+# User-based CF
+# ---------------------------------------------------------------------------
+
+class UserCF:
     """
-    User-based CF with adjusted cosine similarity.
-    R_hat[u,i] = R_mean[u] + Σ(sim(u,v) * (R[v,i] - R_mean[v])) / Σ|sim(u,v)|
-    
-    Args:
-        rating_matrix: np.ndarray (n_users, n_items), 0 for unobserved
-        k_neighbors: number of nearest neighbors
-    
-    Returns:
-        R_hat: np.ndarray (n_users, n_items) predicted ratings
+    Mean-centred user-user collaborative filtering.
+
+    Similarity : cosine over mean-centred rating vectors (Pearson-style).
+    Prediction : R_hat_ui = R_bar_u
+                 + sum_{v in N_k(u) cap U_i} sim(u,v) (R_vi - R_bar_v)
+                   / sum_{v in N_k(u) cap U_i} |sim(u,v)|
+
+    When no top-k neighbour has rated item i the prediction falls back to the
+    user's mean rating (i.e. "no evidence" rather than "strongly negative").
     """
-    n_users, n_items = rating_matrix.shape
-    
-    # Compute user means (over rated items only)
-    mask = (rating_matrix > 0).astype(np.float32)
-    rating_count = mask.sum(axis=1)
-    rating_count = np.where(rating_count == 0, 1, rating_count)
-    user_means = (rating_matrix.sum(axis=1)) / rating_count
-    
-    # Mean-center the ratings (only for observed entries)
-    centered = rating_matrix - np.outer(user_means, np.ones(n_items))
-    centered = centered * mask  # Zero out unobserved
-    
-    # Compute user-user cosine similarity on centered ratings
-    norms = np.linalg.norm(centered, axis=1, keepdims=True)
-    norms = np.where(norms == 0, 1, norms)
-    normed = centered / norms
-    sim_matrix = normed @ normed.T
-    np.fill_diagonal(sim_matrix, 0)  # No self-similarity
-    
-    # Predict ratings
-    R_hat = np.full((n_users, n_items), 0.0, dtype=np.float32)
-    
-    for u in range(n_users):
-        sims = sim_matrix[u]
-        # Get top-k neighbors
-        if k_neighbors < n_users:
-            top_k_idx = np.argpartition(sims, -k_neighbors)[-k_neighbors:]
-        else:
-            top_k_idx = np.arange(n_users)
-        
-        neighbor_sims = sims[top_k_idx]
-        pos_mask = neighbor_sims > 0
-        
-        if pos_mask.sum() == 0:
-            R_hat[u] = user_means[u]
-            continue
-        
-        active_idx = top_k_idx[pos_mask]
-        active_sims = neighbor_sims[pos_mask]
-        
-        # Weighted sum of centered ratings
-        numerator = active_sims @ centered[active_idx]
-        denominator = np.abs(active_sims).sum()
-        
-        if denominator > 0:
-            R_hat[u] = user_means[u] + numerator / denominator
-        else:
-            R_hat[u] = user_means[u]
-    
-    return R_hat
+
+    def __init__(self, k_neighbors: int = 30, shrinkage: float = 25.0):
+        self.k = k_neighbors
+        self.shrinkage = shrinkage
+        self.R: Optional[np.ndarray] = None
+        self.user_idx: Dict[int, int] = {}
+        self.item_idx: Dict[int, int] = {}
+        self.idx_user: Dict[int, int] = {}
+        self.idx_item: Dict[int, int] = {}
+        self.sim_matrix: Optional[np.ndarray] = None
+        self.user_means: Optional[np.ndarray] = None
+        self._predicted: Optional[np.ndarray] = None
+
+    def fit(self, ratings_df: pd.DataFrame) -> "UserCF":
+        R, self.user_idx, self.item_idx = build_rating_matrix(ratings_df)
+        self.R = R
+        self.idx_user = {v: k for k, v in self.user_idx.items()}
+        self.idx_item = {v: k for k, v in self.item_idx.items()}
+        self._predicted = None
+
+        # User means (over rated items only)
+        rated_mask = R > 0
+        n_rated = rated_mask.sum(axis=1, keepdims=True)
+        self.user_means = np.where(
+            n_rated > 0,
+            R.sum(axis=1, keepdims=True) / np.maximum(n_rated, 1),
+            0.0,
+        ).squeeze(1).astype(np.float32)
+
+        # Mean-centre ratings, then cosine similarity
+        R_centered = np.where(rated_mask, R - self.user_means[:, None], 0.0)
+        self.sim_matrix = cosine_similarity(R_centered).astype(np.float32)
+        np.fill_diagonal(self.sim_matrix, 0.0)
+        return self
+
+    def predict_all(self) -> np.ndarray:
+        """Pre-compute the full predicted rating matrix (n_users × n_items)."""
+        if self._predicted is not None:
+            return self._predicted
+
+        n_users, n_items = self.R.shape
+        rated_mask = (self.R > 0)
+        rated_f = rated_mask.astype(np.float32)
+        centered = np.where(rated_mask, self.R - self.user_means[:, None], 0.0).astype(np.float32)
+
+        # Default prediction is the user's own mean (used where no neighbour rated).
+        pred = np.repeat(self.user_means[:, None], n_items, axis=1)
+
+        k = min(self.k, max(n_users - 1, 1))
+        for u in range(n_users):
+            sims = self.sim_matrix[u]
+            top_k_idx = np.argpartition(-sims, k - 1)[:k] if k < n_users else np.arange(n_users)
+            s = sims[top_k_idx]
+
+            # Numerator: signed similarity × rating deviation (0 for non-raters).
+            numer = s @ centered[top_k_idx]
+            # Denominator: only neighbours who actually rated the item count.
+            denom = np.abs(s) @ rated_f[top_k_idx]
+            # How many of the k neighbours actually rated each item.
+            support = rated_f[top_k_idx].sum(axis=0)
+
+            has = denom > 1e-9
+            # Significance weighting (Herlocker et al., SIGIR 1999): shrink the
+            # deviation toward 0 in proportion to how much evidence backs it.
+            # The median item is rated by ~1 neighbour, and an unshrunk single
+            # +1.3 deviation would otherwise rocket an obscure item to the top
+            # of the ranking.
+            conf = support / np.maximum(support + self.shrinkage, 1e-9)
+            pred[u, has] = self.user_means[u] + conf[has] * numer[has] / denom[has]
+
+        self._predicted = np.clip(pred, 0.0, 5.0)
+        return self._predicted
+
+    def recommend(
+        self,
+        user_id: int,
+        n: int = 10,
+        exclude: Optional[Set[int]] = None,
+    ) -> Tuple[List[int], List[float]]:
+        if user_id not in self.user_idx:
+            return [], []
+        u_idx = self.user_idx[user_id]
+        pred = self.predict_all()[u_idx]
+
+        exclude_set = exclude or set()
+        candidates = [
+            (self.idx_item[j], float(pred[j]))
+            for j in range(len(pred))
+            if self.idx_item[j] not in exclude_set
+        ]
+        candidates.sort(key=lambda x: -x[1])
+        top_n = candidates[:n]
+        if not top_n:
+            return [], []
+        items, scores = zip(*top_n)
+        return list(items), list(scores)
 
 
-def item_cf_predict(rating_matrix, k_neighbors=50):
+# ---------------------------------------------------------------------------
+# Item-based CF
+# ---------------------------------------------------------------------------
+
+class ItemCF:
     """
-    Item-based CF using item-item cosine similarity on the user-item matrix.
-    
-    Args:
-        rating_matrix: np.ndarray (n_users, n_items), 0 for unobserved
-        k_neighbors: number of nearest item neighbors
-    
-    Returns:
-        R_hat: np.ndarray (n_users, n_items) predicted ratings
+    Cosine item-item CF with a truncated top-k item neighbourhood.
+
+    Each item keeps only its k most similar items; the prediction is then the
+    similarity-weighted mean of the user's ratings over that neighbourhood:
+
+        R_hat_ui = sum_{j in N_k(i) cap I_u} sim(i,j) R_uj
+                   / sum_{j in N_k(i) cap I_u} |sim(i,j)|
     """
-    n_users, n_items = rating_matrix.shape
-    mask = (rating_matrix > 0).astype(np.float32)
-    
-    # Compute item-item cosine similarity (transpose so items are rows)
-    item_vecs = rating_matrix.T  # (n_items, n_users)
-    norms = np.linalg.norm(item_vecs, axis=1, keepdims=True)
-    norms = np.where(norms == 0, 1, norms)
-    normed = item_vecs / norms
-    item_sim = normed @ normed.T  # (n_items, n_items)
-    np.fill_diagonal(item_sim, 0)
-    
-    R_hat = np.zeros((n_users, n_items), dtype=np.float32)
-    
-    for i in range(n_items):
-        sims = item_sim[i]
-        if k_neighbors < n_items:
-            top_k = np.argpartition(sims, -min(k_neighbors, n_items - 1))[-k_neighbors:]
-        else:
-            top_k = np.arange(n_items)
-        
-        neighbor_sims = sims[top_k]
-        pos_mask = neighbor_sims > 0
-        
-        if pos_mask.sum() == 0:
-            continue
-        
-        active_idx = top_k[pos_mask]
-        active_sims = neighbor_sims[pos_mask]
-        
-        # For each user, weighted average of their ratings for similar items
-        user_ratings_for_neighbors = rating_matrix[:, active_idx]  # (n_users, n_active)
-        user_mask_for_neighbors = mask[:, active_idx]
-        
-        weighted_sum = user_ratings_for_neighbors @ active_sims
-        sim_sum = user_mask_for_neighbors @ active_sims
-        
-        valid = sim_sum > 0
-        R_hat[valid, i] = weighted_sum[valid] / sim_sum[valid]
-    
-    return R_hat
+
+    def __init__(self, k_neighbors: int = 30, shrinkage: float = 25.0):
+        self.k = k_neighbors
+        self.shrinkage = shrinkage
+        self.R: Optional[np.ndarray] = None
+        self.user_idx: Dict[int, int] = {}
+        self.item_idx: Dict[int, int] = {}
+        self.idx_user: Dict[int, int] = {}
+        self.idx_item: Dict[int, int] = {}
+        self.item_sim: Optional[np.ndarray] = None
+        self.user_means: Optional[np.ndarray] = None
+        self._predicted: Optional[np.ndarray] = None
+
+    def fit(self, ratings_df: pd.DataFrame) -> "ItemCF":
+        R, self.user_idx, self.item_idx = build_rating_matrix(ratings_df)
+        self.R = R
+        self.idx_user = {v: k for k, v in self.user_idx.items()}
+        self.idx_item = {v: k for k, v in self.item_idx.items()}
+        self.item_sim = cosine_similarity(R.T).astype(np.float32)
+        np.fill_diagonal(self.item_sim, 0.0)
+
+        rated_mask = R > 0
+        n_rated = rated_mask.sum(axis=1, keepdims=True)
+        self.user_means = np.where(
+            n_rated > 0,
+            R.sum(axis=1, keepdims=True) / np.maximum(n_rated, 1),
+            0.0,
+        ).squeeze(1).astype(np.float32)
+
+        self._predicted = None
+        return self
+
+    def predict_all(self) -> np.ndarray:
+        if self._predicted is not None:
+            return self._predicted
+
+        n_items = self.item_sim.shape[0]
+        S = self.item_sim.copy()
+
+        # Truncate to the top-k neighbourhood of each item (row-wise).
+        if self.k < n_items - 1:
+            drop = np.argpartition(-S, self.k, axis=1)[:, self.k:]
+            np.put_along_axis(S, drop, 0.0, axis=1)
+
+        rated_f = (self.R > 0).astype(np.float32)
+        numer = self.R @ S.T            # sum_j R_uj * sim(i,j)
+        denom = rated_f @ np.abs(S).T   # sum_{j rated by u} |sim(i,j)|
+        # How many of item i's k neighbours the user has actually rated.
+        support = rated_f @ (S != 0).astype(np.float32).T
+
+        weighted = np.divide(
+            numer, denom, out=np.zeros_like(numer), where=denom > 1e-9
+        )
+        # Same significance weighting as UserCF: with a median support of ~1
+        # neighbour, an unshrunk weighted average simply copies that single
+        # rating and pushes obscure items to the top of the ranking.
+        conf = support / np.maximum(support + self.shrinkage, 1e-9)
+        base = self.user_means[:, None]
+        pred = np.where(denom > 1e-9, base + conf * (weighted - base), base)
+
+        self._predicted = np.clip(pred, 0.0, 5.0)
+        return self._predicted
+
+    def recommend(
+        self,
+        user_id: int,
+        n: int = 10,
+        exclude: Optional[Set[int]] = None,
+    ) -> Tuple[List[int], List[float]]:
+        if user_id not in self.user_idx:
+            return [], []
+        u_idx = self.user_idx[user_id]
+        pred = self.predict_all()[u_idx]
+        exclude_set = exclude or set()
+        candidates = [
+            (self.idx_item[j], float(pred[j]))
+            for j in range(len(pred))
+            if self.idx_item[j] not in exclude_set
+        ]
+        candidates.sort(key=lambda x: -x[1])
+        top_n = candidates[:n]
+        if not top_n:
+            return [], []
+        items, scores = zip(*top_n)
+        return list(items), list(scores)
 
 
-def svd_predict(rating_matrix, rank=50):
-    """
-    SVD-based rating prediction using TruncatedSVD.
-    
-    Args:
-        rating_matrix: np.ndarray (n_users, n_items)
-        rank: number of latent factors
-    
-    Returns:
-        R_hat: np.ndarray (n_users, n_items)
-    """
-    svd = TruncatedSVD(n_components=rank, random_state=42)
-    U = svd.fit_transform(rating_matrix)
-    R_hat = U @ svd.components_
-    return R_hat.astype(np.float32)
+# ---------------------------------------------------------------------------
+# BPR-style implicit matrix factorisation  (for MaORA-IMF, MOREM)
+# ---------------------------------------------------------------------------
 
-
-def get_genre_matrix(data):
+class BPRMatrixFactorization:
     """
-    Build binary genre matrix of shape (n_items, 19).
-    
-    Args:
-        data: MovieLensData instance
-    
-    Returns:
-        genre_matrix: np.ndarray (n_items, 19)
-    """
-    n_items = data.n_items
-    genre_matrix = np.zeros((n_items, len(GENRE_COLS)), dtype=np.float32)
-    
-    for item_idx in range(n_items):
-        item_id = data.idx2item[item_idx]
-        if item_id in data.items_df.index:
-            for g_idx, genre in enumerate(GENRE_COLS):
-                if genre in data.items_df.columns:
-                    genre_matrix[item_idx, g_idx] = float(data.items_df.loc[item_id, genre])
-    
-    return genre_matrix
+    Bayesian Personalised Ranking matrix factorisation for implicit feedback
+    (Rendle et al., UAI 2009).
 
-
-def get_test_relevant_items(data):
+    Maximises  ln sigma(x_ui - x_uj)  over (u, i, j) triples with i observed
+    and j sampled from the unobserved items. All three factor updates use the
+    parameter values from the *start* of the step, as in the reference
+    LEARN-BPR procedure.
     """
-    Get ground-truth relevant items per user from the test/validation set.
-    Relevant = items with original rating >= 4 in the test split.
-    
-    Returns:
-        dict: user_idx -> set of relevant item_idx
-    """
-    original_ratings = load_ratings()
-    rating_lookup = {}
-    for _, row in original_ratings.iterrows():
-        u_idx = data.user2idx.get(row["user_id"])
-        i_idx = data.item2idx.get(row["item_id"])
-        if u_idx is not None and i_idx is not None:
-            rating_lookup[(u_idx, i_idx)] = row["rating"]
 
-    val_pos = data.val_df[data.val_df["label"] == 1]
-    
-    relevant = {}
-    for _, row in val_pos.iterrows():
-        u = int(row["user_idx"])
-        i = int(row["item_idx"])
-        actual_rating = rating_lookup.get((u, i), 0)
-        if actual_rating >= 4:
-            relevant.setdefault(u, set()).add(i)
-    
-    return relevant
+    def __init__(
+        self,
+        n_factors: int = 64,
+        lr: float = 0.05,
+        reg: float = 0.001,
+        n_epochs: int = 20,
+        seed: int = 42,
+    ):
+        # lr=0.05 rather than 0.01: at the lower rate the factors are still an
+        # order of magnitude short of converged after 20 epochs (mean |Q| 0.085
+        # vs 0.213), which costs ~4 points of Precision@10 on ML-100K.
+        self.n_factors = n_factors
+        self.lr = lr
+        self.reg = reg
+        self.n_epochs = n_epochs
+        self.seed = seed
+        self.rng = np.random.default_rng(seed)
+        self.P: Optional[np.ndarray] = None  # user factors (n_users, k)
+        self.Q: Optional[np.ndarray] = None  # item factors (n_items, k)
+        self.user_idx: Dict[int, int] = {}
+        self.item_idx: Dict[int, int] = {}
+        self.idx_item: Dict[int, int] = {}
+        self._scores: Optional[np.ndarray] = None
 
+    def fit(self, ratings_df: pd.DataFrame, n_epochs: Optional[int] = None) -> "BPRMatrixFactorization":
+        n_epochs = n_epochs or self.n_epochs
+        users = sorted(ratings_df["user_id"].unique())
+        items = sorted(ratings_df["item_id"].unique())
+        self.user_idx = {u: i for i, u in enumerate(users)}
+        self.item_idx = {it: j for j, it in enumerate(items)}
+        self.idx_item = {v: k for k, v in self.item_idx.items()}
+        self._scores = None
 
-def get_train_user_history(data):
-    """
-    Get training-set user history (items the user interacted with in training).
-    
-    Returns:
-        dict: user_idx -> set of item_idx
-    """
-    train_pos = data.train_df[data.train_df["label"] == 1]
-    history = {}
-    for _, row in train_pos.iterrows():
-        u = int(row["user_idx"])
-        i = int(row["item_idx"])
-        history.setdefault(u, set()).add(i)
-    return history
+        n_users, n_items = len(users), len(items)
+        self.P = self.rng.normal(0, 0.01, (n_users, self.n_factors)).astype(np.float32)
+        self.Q = self.rng.normal(0, 0.01, (n_items, self.n_factors)).astype(np.float32)
 
+        # Positive item sets per user (arrays for iteration, sets for membership).
+        pos_arrays = _positive_sets(ratings_df, self.user_idx, self.item_idx)
+        pos_lookup = {u: set(arr.tolist()) for u, arr in pos_arrays.items()}
 
-def get_unseen_items(user_idx, train_history, n_items):
-    """
-    Get all unseen items for a user (items not in training history).
-    """
-    seen = train_history.get(user_idx, set())
-    return [i for i in range(n_items) if i not in seen]
+        lr, reg = self.lr, self.reg
+        for _ in range(n_epochs):
+            for u_id, pos in pos_arrays.items():
+                seen = pos_lookup[u_id]
+                for i in pos:
+                    # Sample an unobserved negative item.
+                    j = int(self.rng.integers(0, n_items))
+                    while j in seen:
+                        j = int(self.rng.integers(0, n_items))
 
+                    p_u = self.P[u_id].copy()
+                    q_i = self.Q[i].copy()
+                    q_j = self.Q[j].copy()
 
-def popularity_fallback_topn(data, user_history_set, n=10):
-    """
-    Cold-start fallback: return top-N globally popular unseen items.
-    """
-    sorted_by_pop = sorted(data.item_popularity.items(), key=lambda x: -x[1])
-    result = []
-    for item_idx, _ in sorted_by_pop:
-        if item_idx not in user_history_set:
-            result.append(item_idx)
-            if len(result) >= n:
-                break
-    return result
+                    x_uij = float(p_u @ (q_i - q_j))
+                    # d/dx ln sigma(x) = sigma(-x) = 1 - sigma(x)
+                    g = 1.0 / (1.0 + math.exp(min(max(x_uij, -30.0), 30.0)))
 
+                    self.P[u_id] += lr * (g * (q_i - q_j) - reg * p_u)
+                    self.Q[i] += lr * (g * p_u - reg * q_i)
+                    self.Q[j] += lr * (-g * p_u - reg * q_j)
+        return self
 
-def get_candidate_pool(user_idx, R_hat_row, train_history, pool_size=200):
-    """
-    Get top candidate items for a user by predicted score, excluding seen items.
-    
-    Returns:
-        list of item indices (sorted by descending predicted score)
-    """
-    seen = train_history.get(user_idx, set())
-    unseen_mask = np.ones(len(R_hat_row), dtype=bool)
-    for i in seen:
-        if i < len(unseen_mask):
-            unseen_mask[i] = False
-    
-    unseen_indices = np.where(unseen_mask)[0]
-    if len(unseen_indices) == 0:
-        return []
-    
-    unseen_scores = R_hat_row[unseen_indices]
-    top_count = min(pool_size, len(unseen_indices))
-    top_pos = np.argpartition(unseen_scores, -top_count)[-top_count:]
-    top_pos = top_pos[np.argsort(-unseen_scores[top_pos])]
-    
-    return unseen_indices[top_pos].tolist()
+    def score_all(self) -> np.ndarray:
+        """Return (n_users, n_items) score matrix."""
+        if self._scores is None:
+            self._scores = (self.P @ self.Q.T).astype(np.float32)
+        return self._scores
 
-
-def normalize_scores(R_hat):
-    """
-    Normalize predicted rating matrix to [0, 1] range per user.
-    """
-    mins = R_hat.min(axis=1, keepdims=True)
-    maxs = R_hat.max(axis=1, keepdims=True)
-    ranges = maxs - mins
-    ranges = np.where(ranges == 0, 1, ranges)
-    return (R_hat - mins) / ranges
+    def recommend(
+        self,
+        user_id: int,
+        n: int = 10,
+        exclude: Optional[Set[int]] = None,
+    ) -> Tuple[List[int], List[float]]:
+        if user_id not in self.user_idx:
+            return [], []
+        u_idx = self.user_idx[user_id]
+        scores = self.score_all()[u_idx]
+        exclude_set = exclude or set()
+        candidates = [
+            (self.idx_item[j], float(scores[j]))
+            for j in range(len(scores))
+            if self.idx_item[j] not in exclude_set
+        ]
+        candidates.sort(key=lambda x: -x[1])
+        top_n = candidates[:n]
+        if not top_n:
+            return [], []
+        items, sc = zip(*top_n)
+        return list(items), list(sc)

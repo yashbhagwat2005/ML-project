@@ -1,0 +1,7 @@
+,MSRS,Best baseline,Best model,MSRS improvement %,MSRS wins
+ProviderReach,0.3068,0.6165,MOREM,-50.24,False
+CatalogCoverage,0.3068,0.6165,MOREM,-50.24,False
+LongTailCoverage,0.1668,0.9172,CHMAOR,-81.81,False
+MeanProviderExposure,0.0006,0.0006,PMOEA,0.0,True
+ProviderGini,0.873,0.6612,MaORA-IMF,-32.03,False
+ProviderExposureError,0.0009,0.0006,MaORA-IMF,-46.78,False

@@ -10,6 +10,12 @@ EPOCHS = 20
 LR = 0.001
 SEED = 42
 
+
+def model_path(dataset="ml-100k"):
+    """Per-dataset NCF checkpoint path."""
+    name = "ncf_model.pt" if dataset == "ml-100k" else f"ncf_model_{dataset}.pt"
+    return os.path.join(BASE_DIR, "saved_model", name)
+
 def train_one_epoch(model, loader, optimizer, criterion, device):
     model.train()
     total_loss = 0.0
@@ -45,9 +51,10 @@ def evaluate(model, loader, criterion, device):
 
     return total_loss / n_samples
 
-def train_ncf(data):
+def train_ncf(data, save_path=None):
     torch.manual_seed(SEED)
 
+    save_path = save_path or model_path(getattr(data, "dataset", "ml-100k"))
     model = NeuMF(data.n_users, data.n_items)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -59,7 +66,7 @@ def train_ncf(data):
 
     train_loader, val_loader = get_dataloaders(data)
 
-    os.makedirs(os.path.dirname(MODEL_SAVE), exist_ok=True)
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
     best_val_loss = float("inf")
 
@@ -71,14 +78,17 @@ def train_ncf(data):
         marker = ""
         if val_loss < best_val_loss:
             best_val_loss = val_loss
-            torch.save(model.state_dict(), MODEL_SAVE)
+            torch.save(model.state_dict(), save_path)
             marker = "  [SAVED]"
 
         print(f"Epoch {epoch:>2}/{EPOCHS} | "
               f"Train Loss: {train_loss:.4f} | "
               f"Val Loss: {val_loss:.4f}{marker}")
 
-    print(f"\nBest val loss : {best_val_loss:.4f}")
+    print(f"\nBest val loss : {best_val_loss:.4f}  ->  {save_path}")
+    # Reload best checkpoint onto CPU for downstream inference
+    model.load_state_dict(torch.load(save_path, map_location="cpu"))
+    model.eval()
     return model, data
 
 if __name__ == "__main__":

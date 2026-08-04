@@ -1,0 +1,10 @@
+,MSRS,Best baseline,Best model,MSRS improvement %,MSRS wins
+Precision@10,0.109,0.1504,DCRLRec,-27.53,False
+Recall@10,0.094,0.1199,PMOEA,-21.6,False
+NDCG@10,0.1342,0.1935,DCRLRec,-30.65,False
+MAP@10,0.0394,0.062,DCRLRec,-36.45,False
+F1-Score,0.1009,0.133,PMOEA,-24.14,False
+Diversity,0.8965,0.9756,AE-MC+NSGA-II,-8.11,False
+Explainability,0.3995,0.3952,MaORA-IMF,1.09,True
+Novelty,0.2165,0.6329,FAS-MOEA (Item-CF),-65.79,False
+Serendipity,0.0221,0.0178,PMOEA,24.16,True

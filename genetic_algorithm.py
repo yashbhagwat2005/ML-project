@@ -2,6 +2,7 @@ import numpy as np
 from pymoo.core.problem import Problem
 from pymoo.core.crossover import Crossover
 from pymoo.core.mutation import Mutation
+from pymoo.core.repair import Repair
 from pymoo.algorithms.moo.nsga2 import NSGA2
 from pymoo.optimize import minimize
 from pymoo.core.population import Population
@@ -47,9 +48,12 @@ class OrderCrossover(Crossover):
         return Y
 
 
-class SwapMutation(Mutation):
+class ReplacementMutation(Mutation):
     """
-    Swap mutation for permutation chromosomes.
+    Replacement mutation: with probability ``prob`` per gene, swap the item
+    for a random candidate-pool item not already in the list. This is what
+    lets new items enter the population (crossover only recombines items
+    already present in the parents).
     """
     def __init__(self, prob):
         super().__init__(prob=1.0)
@@ -58,19 +62,39 @@ class SwapMutation(Mutation):
     def _do(self, problem, X, *args, random_state=None, **kwargs):
         Y = X.copy().astype(int)
         n_individuals, n_var = Y.shape
-
-        if n_var < 2:
-            return Y
+        pool_size = problem.xu[0] + 1 if np.ndim(problem.xu) else problem.xu + 1
+        pool_size = int(pool_size)
 
         for i in range(n_individuals):
-            for j in range(n_var):
-                if random_state.random() < self.prob_gene:
-                    swap_idx = random_state.integers(0, n_var)
-                    while swap_idx == j:
-                        swap_idx = random_state.integers(0, n_var)
+            mutate_positions = np.flatnonzero(random_state.random(n_var) < self.prob_gene)
+            if len(mutate_positions) == 0:
+                continue
 
-                    Y[i, j], Y[i, swap_idx] = Y[i, swap_idx], Y[i, j]
+            outside = np.setdiff1d(np.arange(pool_size), Y[i])
+            if len(outside) == 0:
+                continue
 
+            n_mut = min(len(mutate_positions), len(outside))
+            replacements = random_state.choice(outside, size=n_mut, replace=False)
+            Y[i, mutate_positions[:n_mut]] = replacements
+
+        return Y
+
+
+class SortByScoreRepair(Repair):
+    """
+    Canonicalize every chromosome by sorting its genes by NCF score
+    (highest first). Two lists with the same items become identical, so
+    NSGA-II's duplicate elimination works on the item *set*, and the final
+    list comes out already ranked best-first (helps NDCG@k / MAP@k).
+    """
+    def _do(self, problem, X, **kwargs):
+        Y = X.copy().astype(int)
+        for i in range(len(Y)):
+            genes = Y[i]
+            scores = problem.pool_scores[genes]
+            # lexsort: primary key = score desc, tie-break = gene index asc
+            Y[i] = genes[np.lexsort((genes, -scores))]
         return Y
 
 
@@ -97,7 +121,12 @@ class RecommendationListProblem(Problem):
         self.fairness_model = fairness_model
         self.user_history = user_history
         self.N = N
-        
+
+        # NCF score of each candidate-pool position (used by SortByScoreRepair)
+        self.pool_scores = np.asarray(
+            [float(ncf_scores[m]) for m in candidate_pool], dtype=np.float64
+        )
+
         # Precompute user preference vector for fast semantic relevance calculations
         self.user_pref_vector = self.serendipity.compute_user_preference_vector(user_history)
         
@@ -195,7 +224,8 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
         pop_size=pop_size,
         sampling=pop,  # Seed with our high-quality PSNR population
         crossover=OrderCrossover(prob=0.9),
-        mutation=SwapMutation(prob=1.0/N),
+        mutation=ReplacementMutation(prob=1.0/N),
+        repair=SortByScoreRepair(),
         eliminate_duplicates=True
     )
     
@@ -205,7 +235,7 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
         algorithm,
         termination=('n_gen', n_generations),
         seed=42,
-        verbose=True
+        verbose=False
     )
     
     # 4. Extract Pareto frontier and select a balanced recommendation list
@@ -243,160 +273,5 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
             "fairness": float(-f[2])
         })
     return best_movie_list, pareto_metrics
-
-
-class MSRSIVTargetedMutation(Mutation):
-    """
-    Targeted mutation for permutation chromosomes in MSRS IV.
-    Replaces the item with the lowest NCF score with the highest-novelty
-    item outside the list that satisfies a minimum relevance (NCF score) threshold.
-    """
-    def __init__(self, prob, ncf_scores, novelty_scores, pool_size, relevance_threshold=None):
-        super().__init__(prob=1.0)
-        self.prob_gene = prob
-        self.ncf_scores = ncf_scores
-        self.novelty_scores = novelty_scores
-        self.pool_size = pool_size
-        self.relevance_threshold = relevance_threshold if relevance_threshold is not None else np.mean(ncf_scores)
-
-    def _do(self, problem, X, *args, random_state=None, **kwargs):
-        Y = X.copy().astype(int)
-        n_individuals, n_var = Y.shape
-
-        for i in range(n_individuals):
-            if random_state.random() < self.prob_gene:
-                rec_list = Y[i].astype(int)
-                rec_ncf = self.ncf_scores[rec_list]
-                lowest_idx_in_rec = np.argmin(rec_ncf)
-
-                # Identify items outside the list
-                outside_mask = np.ones(self.pool_size, dtype=bool)
-                outside_mask[rec_list] = False
-                outside_indices = np.where(outside_mask)[0]
-
-                # Filter outside items by the relevance constraint
-                relevant_outside = outside_indices[self.ncf_scores[outside_indices] >= self.relevance_threshold]
-
-                if len(relevant_outside) == 0:
-                    relevant_outside = outside_indices
-
-                if len(relevant_outside) > 0:
-                    outside_novelties = self.novelty_scores[relevant_outside]
-                    highest_novelty_idx_outside = relevant_outside[np.argmax(outside_novelties)]
-                    Y[i, lowest_idx_in_rec] = highest_novelty_idx_outside
-
-        return Y
-
-
-def run_nsga2_optimization_msrs_iv(user_idx, candidate_pool, ncf_scores, dopm_recommender, 
-                                  serendipity_model, fairness_model, user_history, item_popularity, max_popularity,
-                                  N=10, pop_size=50, n_generations=100, seed=42):
-    """
-    Runs NSGA-II multi-objective optimization to find the Pareto optimal 
-    recommendation lists for a single user (MSRS IV version).
-    """
-    pool_size = len(candidate_pool)
-    if pool_size < N:
-        return candidate_pool, None
-        
-    problem = RecommendationListProblem(
-        user_idx=user_idx,
-        candidate_pool=candidate_pool,
-        ncf_scores=ncf_scores,
-        dopm_recommender=dopm_recommender,
-        serendipity_model=serendipity_model,
-        fairness_model=fairness_model,
-        user_history=user_history,
-        N=N
-    )
-    
-    # 1. Compute novelty scores for candidate pool
-    novelty_scores_pool = np.zeros(pool_size, dtype=np.float32)
-    max_pop = max_popularity if max_popularity > 1 else 1
-    for idx, item in enumerate(candidate_pool):
-        pop = item_popularity.get(item, 0)
-        novelty_scores_pool[idx] = float(1.0 - (np.log(pop + 1) / np.log(max_pop + 1)))
-        
-    ncf_scores_pool = np.asarray(
-        [float(ncf_scores[item]) if item < len(ncf_scores) else 0.0 for item in candidate_pool],
-        dtype=np.float32
-    )
-    
-    # 2. Build initial population from seeds
-    initial_chromosomes = []
-    
-    # Seed 1: Top NCF-based recommendation list (Anchor for accuracy)
-    top_ncf_indices = np.argsort(-ncf_scores_pool)[:N]
-    initial_chromosomes.append(top_ncf_indices.tolist())
-    
-    # Seed 2: Top popularity-novelty recommendation list (Anchor for long-tail)
-    top_novelty_indices = np.argsort(-novelty_scores_pool)[:N]
-    if len(set(top_novelty_indices.tolist())) == N:
-        initial_chromosomes.append(top_novelty_indices.tolist())
-        
-    # Seed 3: Fill remaining population randomly
-    rng = np.random.default_rng(seed + int(user_idx))
-    while len(initial_chromosomes) < pop_size:
-        initial_chromosomes.append(list(rng.choice(pool_size, size=N, replace=False)))
-        
-    initial_chromosomes = np.array(initial_chromosomes, dtype=int)
-    
-    # Convert to pymoo Population object
-    pop = Population.new("X", initial_chromosomes)
-    
-    # 3. Setup NSGA2 Algorithm
-    algorithm = NSGA2(
-        pop_size=pop_size,
-        sampling=pop,
-        crossover=OrderCrossover(prob=0.9),
-        mutation=MSRSIVTargetedMutation(
-            prob=0.1,
-            ncf_scores=ncf_scores_pool,
-            novelty_scores=novelty_scores_pool,
-            pool_size=pool_size
-        ),
-        eliminate_duplicates=True
-    )
-    
-    # 4. Optimize
-    res = minimize(
-        problem,
-        algorithm,
-        termination=('n_gen', n_generations),
-        seed=seed + int(user_idx),
-        verbose=False
-    )
-    
-    # 5. Extract Pareto frontier and select a balanced recommendation list
-    pareto_solutions = res.X
-    pareto_fitness = res.F
-    
-    if pareto_solutions is None or len(pareto_solutions) == 0:
-        return [candidate_pool[idx] for idx in top_ncf_indices], None
-        
-    # Choose compromise solution closest to the ideal point
-    pareto_F = np.atleast_2d(pareto_fitness)
-    pareto_X = np.atleast_2d(pareto_solutions)
-    
-    ideal = np.min(pareto_F, axis=0)
-    nadir = np.max(pareto_F, axis=0)
-    spread = np.where(nadir - ideal == 0, 1.0, nadir - ideal)
-    normalized = (pareto_F - ideal) / spread
-    best_idx = int(np.argmin(np.linalg.norm(normalized, axis=1)))
-    
-    best_chromosome = pareto_X[best_idx].astype(int)
-    best_movie_list = [candidate_pool[idx] for idx in best_chromosome]
-    
-    # Return best list and full Pareto fitness logs for analysis
-    pareto_metrics = []
-    for f in pareto_F:
-        pareto_metrics.append({
-            "dopm": float(-f[0]),
-            "serendipity": float(-f[1]),
-            "fairness": float(-f[2])
-        })
-        
-    return best_movie_list, pareto_metrics
-
 
 

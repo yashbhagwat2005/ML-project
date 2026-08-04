@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import pymoo; print\\(pymoo.__version__\\)\")",
+      "Bash(py -0p)",
+      "Bash(\"C:/Users/thana/AppData/Local/Programs/Python/Python314/python.exe\" \"C:/Users/thana/AppData/Local/Temp/claude/c--Users-thana-OneDrive-Desktop-Projects-recommender-systems/489923f6-0ff4-4599-95bf-4d57d3a0324e/scratchpad/smoke_ga.py\")",
+      "Bash(./.venv/Scripts/python.exe \"C:\\\\Users\\\\thana\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-thana-OneDrive-Desktop-Projects-recommender-systems\\\\c2fc2d1c-15f9-492d-9f5a-9eaeef8d247b\\\\scratchpad\\\\rank_models.py\")",
+      "Bash(./.venv/Scripts/python.exe -c ' *)",
+      "Bash(.venv/Scripts/python.exe \"C:\\\\Users\\\\thana\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-thana-OneDrive-Desktop-Projects-recommender-systems\\\\924380df-a5ee-4640-9d57-cca93a009edc\\\\scratchpad\\\\stakeholder_analysis.py\")",
+      "Bash(.venv/Scripts/python.exe \"C:\\\\Users\\\\thana\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-thana-OneDrive-Desktop-Projects-recommender-systems\\\\df7b6cfa-2803-4cbd-949a-8b8f8bf9e61b\\\\scratchpad\\\\balanced_score.py\")",
+      "PowerShell(python \"C:\\\\Users\\\\thana\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-thana-OneDrive-Desktop-Projects-recommender-systems\\\\7fdebe74-4399-4d3e-a9dd-b5d434701156\\\\scratchpad\\\\balance_rank.py\")",
+      "PowerShell(& \"c:\\\\Users\\\\thana\\\\OneDrive\\\\Desktop\\\\Projects\\\\recommender-systems\\\\.venv\\\\Scripts\\\\python.exe\" \"C:\\\\Users\\\\thana\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-thana-OneDrive-Desktop-Projects-recommender-systems\\\\7fdebe74-4399-4d3e-a9dd-b5d434701156\\\\scratchpad\\\\balance_rank.py\")"
+    ]
+  }
+}

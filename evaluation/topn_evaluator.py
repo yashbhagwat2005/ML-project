@@ -1,47 +1,92 @@
 """
-evaluation/topn_evaluator.py
-Runs evaluation at multiple top-N cutoffs for generating top-N curve plots.
+Top-N evaluator: computes all metrics at multiple cutoffs (k = 5, 10, 15, 20, 25, 30)
+for each model, enabling the scatter-plot figures (Fig. 5, Fig. 6) from the paper.
 """
 
+from __future__ import annotations
+
+from typing import Dict, List
+
 import numpy as np
-from evaluation.evaluator import evaluate_recommender
+import pandas as pd
+
+from .evaluator import Evaluator
 
 
-def evaluate_at_multiple_cutoffs(recommendations_extended, data, user_indices, R_hat,
-                                  genre_matrix, test_relevant, train_history,
-                                  dopm_system, serendipity_system, fairness_model,
-                                  cutoffs=(5, 10, 15, 20, 25, 30)):
+TOP_N_VALUES = [5, 10, 15, 20, 25, 30]
+
+
+class TopNEvaluator:
     """
-    Evaluate recommendations at multiple top-N cutoffs.
-    
-    Args:
-        recommendations_extended: dict[user_idx -> list of item indices (length >= max(cutoffs))]
-        data, user_indices, R_hat, genre_matrix, test_relevant, train_history,
-        dopm_system, serendipity_system, fairness_model: same as evaluate_recommender
-        cutoffs: tuple of N values to evaluate at
-    
-    Returns:
-        dict: metric_name -> dict[cutoff -> float]
-        Example: {"Precision": {5: 0.12, 10: 0.09, ...}, ...}
+    Wraps an Evaluator and computes metrics across multiple cutoffs.
+
+    Usage
+    -----
+    tn_eval = TopNEvaluator(evaluator)
+    results = tn_eval.evaluate_all(model_recommendations, predicted_ratings)
+    # results: {k: {metric: value, ...}, ...}
     """
-    all_results = {}
 
-    for n in cutoffs:
-        # Truncate recommendations to cutoff n
-        truncated = {}
-        for u_idx, rec_list in recommendations_extended.items():
-            truncated[u_idx] = list(rec_list)[:n]
+    def __init__(self, evaluator: Evaluator, top_n_values: List[int] = None):
+        self.evaluator = evaluator
+        self.top_n_values = top_n_values or TOP_N_VALUES
 
-        result = evaluate_recommender(
-            truncated, data, user_indices, R_hat,
-            genre_matrix, test_relevant, train_history,
-            dopm_system, serendipity_system, fairness_model,
-            n=n
-        )
+    def evaluate_all(
+        self,
+        recommendations: Dict[int, List],
+        predicted_ratings: Dict[int, Dict[int, float]] = None,
+    ) -> Dict[int, Dict[str, float]]:
+        """
+        Returns {k: metrics_dict} for each k in top_n_values.
+        Recommendations should already be the full top-30 (or max k) list.
+        """
+        results = {}
+        for k in self.top_n_values:
+            truncated = {uid: recs[:k] for uid, recs in recommendations.items()}
+            results[k] = self.evaluator.evaluate(truncated, predicted_ratings, k=k)
+        return results
 
-        for metric_name, value in result.items():
-            if metric_name not in all_results:
-                all_results[metric_name] = {}
-            all_results[metric_name][n] = value
+    def evaluate_model(
+        self,
+        model,
+        n_recommend: int = 30,
+    ) -> Dict[int, Dict[str, float]]:
+        """Convenience: run model.recommend() for each test user then evaluate all k."""
+        recommendations = {}
+        predicted_ratings = {}
+        for uid in self.evaluator.test_ground_truth:
+            history = set(self.evaluator.user_train_histories.get(uid, []))
+            recs, scores = model.recommend(uid, n=n_recommend, exclude=history)
+            recommendations[uid] = recs
+            predicted_ratings[uid] = dict(zip(recs, scores))
+        return self.evaluate_all(recommendations, predicted_ratings)
 
-    return all_results
+    def to_dataframe(
+        self,
+        results_by_model: Dict[str, Dict[int, Dict[str, float]]],
+        metric: str,
+    ) -> pd.DataFrame:
+        """
+        Build a DataFrame suitable for paper-style scatter/line plots.
+
+        Columns: model names
+        Index  : top-n values
+        """
+        rows = {}
+        for model_name, topn_results in results_by_model.items():
+            rows[model_name] = {
+                k: topn_results[k].get(metric, np.nan)
+                for k in self.top_n_values
+            }
+        return pd.DataFrame(rows, index=self.top_n_values)
+
+    def summary_table(
+        self,
+        results_by_model: Dict[str, Dict[int, Dict[str, float]]],
+        k: int = 10,
+    ) -> pd.DataFrame:
+        """Return a DataFrame of all metrics at a single cutoff k for all models."""
+        records = {}
+        for model_name, topn_results in results_by_model.items():
+            records[model_name] = topn_results.get(k, {})
+        return pd.DataFrame(records).T

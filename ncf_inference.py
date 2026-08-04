@@ -8,9 +8,17 @@ MODEL_SAVE = os.path.join(BASE_DIR, "saved_model", "ncf_model.pt")
 TOP_K = 10
 CANDIDATE_POOL = 200
 
-def load_trained_model(data):
+
+def model_path(dataset="ml-100k"):
+    """Per-dataset NCF checkpoint path (mirrors ncf_trainer.model_path)."""
+    name = "ncf_model.pt" if dataset == "ml-100k" else f"ncf_model_{dataset}.pt"
+    return os.path.join(BASE_DIR, "saved_model", name)
+
+
+def load_trained_model(data, save_path=None):
+    save_path = save_path or model_path(getattr(data, "dataset", "ml-100k"))
     model = NeuMF(data.n_users, data.n_items)
-    model.load_state_dict(torch.load(MODEL_SAVE, map_location="cpu"))
+    model.load_state_dict(torch.load(save_path, map_location="cpu"))
     model.eval()
     return model
 
