@@ -2,6 +2,7 @@ import numpy as np
 from pymoo.core.problem import Problem
 from pymoo.core.crossover import Crossover
 from pymoo.core.mutation import Mutation
+from pymoo.core.repair import Repair
 from pymoo.algorithms.moo.nsga2 import NSGA2
 from pymoo.optimize import minimize
 from pymoo.core.population import Population
@@ -47,9 +48,12 @@ class OrderCrossover(Crossover):
         return Y
 
 
-class SwapMutation(Mutation):
+class ReplacementMutation(Mutation):
     """
-    Swap mutation for permutation chromosomes.
+    Replacement mutation: with probability ``prob`` per gene, swap the item
+    for a random candidate-pool item not already in the list. This is what
+    lets new items enter the population (crossover only recombines items
+    already present in the parents).
     """
     def __init__(self, prob):
         super().__init__(prob=1.0)
@@ -58,19 +62,39 @@ class SwapMutation(Mutation):
     def _do(self, problem, X, *args, random_state=None, **kwargs):
         Y = X.copy().astype(int)
         n_individuals, n_var = Y.shape
-
-        if n_var < 2:
-            return Y
+        pool_size = problem.xu[0] + 1 if np.ndim(problem.xu) else problem.xu + 1
+        pool_size = int(pool_size)
 
         for i in range(n_individuals):
-            for j in range(n_var):
-                if random_state.random() < self.prob_gene:
-                    swap_idx = random_state.integers(0, n_var)
-                    while swap_idx == j:
-                        swap_idx = random_state.integers(0, n_var)
+            mutate_positions = np.flatnonzero(random_state.random(n_var) < self.prob_gene)
+            if len(mutate_positions) == 0:
+                continue
 
-                    Y[i, j], Y[i, swap_idx] = Y[i, swap_idx], Y[i, j]
+            outside = np.setdiff1d(np.arange(pool_size), Y[i])
+            if len(outside) == 0:
+                continue
 
+            n_mut = min(len(mutate_positions), len(outside))
+            replacements = random_state.choice(outside, size=n_mut, replace=False)
+            Y[i, mutate_positions[:n_mut]] = replacements
+
+        return Y
+
+
+class SortByScoreRepair(Repair):
+    """
+    Canonicalize every chromosome by sorting its genes by NCF score
+    (highest first). Two lists with the same items become identical, so
+    NSGA-II's duplicate elimination works on the item *set*, and the final
+    list comes out already ranked best-first (helps NDCG@k / MAP@k).
+    """
+    def _do(self, problem, X, **kwargs):
+        Y = X.copy().astype(int)
+        for i in range(len(Y)):
+            genes = Y[i]
+            scores = problem.pool_scores[genes]
+            # lexsort: primary key = score desc, tie-break = gene index asc
+            Y[i] = genes[np.lexsort((genes, -scores))]
         return Y
 
 
@@ -97,7 +121,12 @@ class RecommendationListProblem(Problem):
         self.fairness_model = fairness_model
         self.user_history = user_history
         self.N = N
-        
+
+        # NCF score of each candidate-pool position (used by SortByScoreRepair)
+        self.pool_scores = np.asarray(
+            [float(ncf_scores[m]) for m in candidate_pool], dtype=np.float64
+        )
+
         # Precompute user preference vector for fast semantic relevance calculations
         self.user_pref_vector = self.serendipity.compute_user_preference_vector(user_history)
         
@@ -195,7 +224,8 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
         pop_size=pop_size,
         sampling=pop,  # Seed with our high-quality PSNR population
         crossover=OrderCrossover(prob=0.9),
-        mutation=SwapMutation(prob=1.0/N),
+        mutation=ReplacementMutation(prob=1.0/N),
+        repair=SortByScoreRepair(),
         eliminate_duplicates=True
     )
     
@@ -205,7 +235,7 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
         algorithm,
         termination=('n_gen', n_generations),
         seed=42,
-        verbose=True
+        verbose=False
     )
     
     # 4. Extract Pareto frontier and select a balanced recommendation list

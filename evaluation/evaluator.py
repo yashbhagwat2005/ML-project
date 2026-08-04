@@ -1,88 +1,197 @@
 """
-evaluation/evaluator.py
-Runs evaluation for any recommender at a single cutoff, computing all 10 metrics.
+Unified evaluator: wraps a model's recommendation output and computes all
+system-stakeholder metrics using the shared metric functions.
 """
 
+from __future__ import annotations
+
+import os
+from typing import Any, Dict, List, Optional, Set
+
 import numpy as np
-from evaluation.metrics import (
-    precision_at_n, recall_at_n, ndcg_at_n, map_at_n, f1_at_n,
-    diversity_score, explainability_score, novelty_score,
-    compute_fairness_for_list, compute_serendipity_for_list
-)
+import pandas as pd
+
+from .metrics import compute_all_metrics
+from .stakeholder_metrics import compute_producer_metrics, compute_system_metrics
 
 
-def evaluate_recommender(recommendations, data, user_indices, R_hat,
-                         genre_matrix, test_relevant, train_history,
-                         dopm_system, serendipity_system, fairness_model,
-                         n=10):
+class Evaluator:
     """
-    Evaluate a set of recommendations across all 10 metrics.
-    
-    Args:
-        recommendations: dict[user_idx -> list of item indices]
-        data: MovieLensData instance
-        user_indices: list of user indices to evaluate
-        R_hat: NCF predicted rating matrix (n_users, n_items) — used for fairness
-        genre_matrix: np.ndarray (n_items, n_genres)
-        test_relevant: dict[user_idx -> set of relevant item indices]
-        train_history: dict[user_idx -> set of training item indices]
-        dopm_system: fitted DOPMRecommender
-        serendipity_system: fitted SerendipityModel
-        fairness_model: fitted FairnessObjective
-        n: cutoff
-    
-    Returns:
-        dict: metric_name -> float (averaged across users)
+    Holds all shared evaluation context derived from the dataset once, then
+    evaluates any model by accepting its recommendation dict.
+
+    Parameters
+    ----------
+    ratings_df      : user-item rating DataFrame (user_id, item_id, rating, [timestamp])
+    items_df        : item metadata DataFrame (item_id, genres as list or pipe-separated str)
+    train_users     : set of user_ids used for training
+    test_ground_truth : {user_id -> set of relevant item_ids} from held-out set
+    user_train_histories : {user_id -> list of item_ids seen during training}
+    item_features   : (n_items, n_features) np.ndarray for diversity / explainability
+    item_index      : {item_id -> row in item_features}
+    interaction_hours : {user_id -> most frequent interaction hour (0-23)}
+    serendipity_threshold : minimum predicted rating for serendipity gate (default 3.5)
     """
-    metrics = {
-        "Precision": [],
-        "Recall": [],
-        "NDCG": [],
-        "MAP": [],
-        "F1": [],
-        "Diversity": [],
-        "Explainability": [],
-        "Novelty": [],
-        "Fairness": [],
-        "Serendipity": [],
-    }
 
-    for u_idx in user_indices:
-        rec = recommendations.get(u_idx, [])
-        if not rec:
-            continue
+    def __init__(
+        self,
+        ratings_df: pd.DataFrame,
+        items_df: pd.DataFrame,
+        test_ground_truth: Dict[int, Set],
+        user_train_histories: Dict[int, List],
+        item_features: np.ndarray,
+        item_index: Dict[int, int],
+        interaction_hours: Dict[int, int],
+        serendipity_threshold: float = 3.5,
+    ):
+        self.test_ground_truth = test_ground_truth
+        self.user_train_histories = user_train_histories
+        self.item_features = item_features
+        self.item_index = item_index
+        self.interaction_hours = interaction_hours
+        self.serendipity_threshold = serendipity_threshold
 
-        relevant = test_relevant.get(u_idx, set())
-        history = train_history.get(u_idx, set())
+        # Item popularity (train ratings count)
+        pop_series = ratings_df.groupby("item_id")["rating"].count()
+        self.item_popularity: Dict[int, int] = pop_series.to_dict()
+        self.max_popularity = int(pop_series.max()) if len(pop_series) > 0 else 1
 
-        # Accuracy metrics (only for users with at least 1 relevant item)
-        if relevant:
-            metrics["Precision"].append(precision_at_n(rec, relevant, n))
-            metrics["Recall"].append(recall_at_n(rec, relevant, n))
-            metrics["NDCG"].append(ndcg_at_n(rec, relevant, n))
-            metrics["MAP"].append(map_at_n(rec, relevant, n))
-            metrics["F1"].append(f1_at_n(rec, relevant, n))
+        # Genre info
+        self.item_genres = self._parse_genres(items_df)
+        self.global_genre_dist = self._compute_global_genre_dist(ratings_df)
 
-        # Beyond-accuracy metrics (for all users)
-        metrics["Diversity"].append(diversity_score(rec, genre_matrix, n))
-        metrics["Explainability"].append(explainability_score(rec, history, genre_matrix, n))
-        metrics["Novelty"].append(novelty_score(rec, data.item_popularity, data.pop_max, n))
+        # ---- Provider / system stakeholder context ----
+        # Providers = item IDs (paper Table 2: "providers (items)"). The full
+        # catalog is the union of items with metadata and items seen in training.
+        self.all_items: Set = set(self.item_genres) | set(self.item_popularity)
+        # Identity provider map: each catalog item is its own provider.
+        self.providers_of_item: Dict[int, int] = {i: i for i in self.all_items}
+        self.all_providers: Set = set(self.all_items)
+        # Catalog supply share of each provider (uniform: one item per provider).
+        n_providers = max(len(self.all_providers), 1)
+        self.supply_dist: Dict = {p: 1.0 / n_providers for p in self.all_providers}
+        self.all_genres: Set = set(self.global_genre_dist)
 
-        # Fairness (uses existing MSRS models)
-        R_hat_row = R_hat[u_idx] if u_idx < len(R_hat) else np.zeros(data.n_items)
-        fair = compute_fairness_for_list(
-            rec, u_idx, R_hat_row, dopm_system, serendipity_system,
-            fairness_model, list(history), n
+    # ------------------------------------------------------------------
+    def _parse_genres(self, items_df: pd.DataFrame) -> Dict[int, List[str]]:
+        genre_col = None
+        for col in ["genres", "genre", "Genres", "Genre"]:
+            if col in items_df.columns:
+                genre_col = col
+                break
+        if genre_col is None:
+            return {}
+        result = {}
+        for _, row in items_df.iterrows():
+            item_id = int(row["item_id"]) if "item_id" in row.index else int(row.name)
+            raw = row[genre_col]
+            if isinstance(raw, list):
+                genres = raw
+            elif isinstance(raw, str):
+                genres = [g.strip() for g in raw.replace("|", ",").split(",") if g.strip()]
+            else:
+                genres = []
+            result[item_id] = genres
+        return result
+
+    def _compute_global_genre_dist(self, ratings_df: pd.DataFrame) -> Dict[str, float]:
+        from collections import Counter
+        counts: Counter = Counter()
+        for item_id, genres in self.item_genres.items():
+            for g in genres:
+                counts[g] += 1
+        total = sum(counts.values())
+        if total == 0:
+            return {}
+        return {g: c / total for g, c in counts.items()}
+
+    # ------------------------------------------------------------------
+    def evaluate(
+        self,
+        recommendations: Dict[int, List],
+        predicted_ratings: Optional[Dict[int, Dict[int, float]]] = None,
+        k: int = 10,
+    ) -> Dict[str, float]:
+        """
+        Compute all metrics for ``recommendations`` at cutoff k, across the three
+        stakeholders (consumer / producer / system), returned as one flat dict.
+
+        recommendations : {user_id -> [item_id, ...]} ordered list of top-N items
+        predicted_ratings : {user_id -> {item_id -> score}} — used for serendipity gate.
+                            Defaults to all zeros if None.
+        k : recommendation cutoff
+        """
+        if predicted_ratings is None:
+            predicted_ratings = {}
+
+        # Filter to users that appear in ground truth
+        eval_recs = {
+            uid: recs for uid, recs in recommendations.items()
+            if uid in self.test_ground_truth
+        }
+
+        # 1. Consumer-stakeholder metrics (accuracy/ranking + list experience).
+        consumer = compute_all_metrics(
+            recommendations=eval_recs,
+            ground_truth=self.test_ground_truth,
+            user_histories=self.user_train_histories,
+            item_popularity=self.item_popularity,
+            max_popularity=self.max_popularity,
+            item_features=self.item_features,
+            item_index=self.item_index,
+            item_genres=self.item_genres,
+            global_genre_dist=self.global_genre_dist,
+            predicted_ratings=predicted_ratings,
+            interaction_hours=self.interaction_hours,
+            k=k,
+            serendipity_threshold=self.serendipity_threshold,
         )
-        metrics["Fairness"].append(fair)
 
-        # Serendipity (uses existing MSRS SerendipityModel)
-        ser = compute_serendipity_for_list(rec, history, serendipity_system, n)
-        metrics["Serendipity"].append(ser)
+        # 2. Producer/provider-stakeholder metrics (item-side exposure equity).
+        producer = compute_producer_metrics(
+            recommendations=eval_recs,
+            providers_of_item=self.providers_of_item,
+            all_providers=self.all_providers,
+            supply_dist=self.supply_dist,
+            all_items=self.all_items,
+            item_popularity=self.item_popularity,
+            k=k,
+        )
 
-    # Average across users
-    result = {}
-    for key, values in metrics.items():
-        result[key] = float(np.mean(values)) if values else 0.0
+        # 3. System/platform-stakeholder metrics (balancing indices). The
+        # genre-aware Fairness value (Eq. 7) is computed in the consumer pass.
+        fairness_value = consumer.get("Fairness", 0.0)
+        system = compute_system_metrics(
+            recommendations=eval_recs,
+            providers_of_item=self.providers_of_item,
+            all_providers=self.all_providers,
+            supply_dist=self.supply_dist,
+            item_genres=self.item_genres,
+            all_genres=self.all_genres,
+            consumer_metrics=consumer,
+            fairness_value=fairness_value,
+            k=k,
+        )
 
-    return result
+        # Flat dict containing all three stakeholders' metrics. ``Fairness`` is
+        # kept for backward compatibility (previously a system-stakeholder key).
+        merged = dict(consumer)
+        merged.update(producer)
+        merged.update(system)
+        return merged
+
+    def evaluate_model(
+        self,
+        model,
+        k: int = 10,
+        n_recommend: int = 30,
+    ) -> Dict[str, float]:
+        """Convenience: call model.recommend() for each test user then evaluate."""
+        recommendations = {}
+        predicted_ratings = {}
+        for uid in self.test_ground_truth:
+            history = set(self.user_train_histories.get(uid, []))
+            recs, scores = model.recommend(uid, n=n_recommend, exclude=history)
+            recommendations[uid] = recs
+            predicted_ratings[uid] = dict(zip(recs, scores))
+        return self.evaluate(recommendations, predicted_ratings, k=k)

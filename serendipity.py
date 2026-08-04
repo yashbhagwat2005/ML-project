@@ -25,7 +25,12 @@ class SerendipityModel:
         self.decay_rate = np.float32(decay_rate)
         
         self.data_dir = self.linker.data_dir
-        self.embeddings_path = os.path.join(self.data_dir, "movie_embeddings.npy")
+        self.dataset = getattr(data, "dataset", "ml-100k")
+        emb_name = (
+            "movie_embeddings.npy" if self.dataset == "ml-100k"
+            else f"movie_embeddings_{self.dataset}.npy"
+        )
+        self.embeddings_path = os.path.join(self.data_dir, emb_name)
         
         # Memoization caches to prevent duplicate evaluations
         self.jac_cache = {}
@@ -49,7 +54,7 @@ class SerendipityModel:
         Uses fast column-based iteration for optimal loading speed.
         """
         ratings_file = os.path.join(self.data_dir, "ml-100k", "u.data")
-        if os.path.exists(ratings_file):
+        if self.dataset == "ml-100k" and os.path.exists(ratings_file):
             df = pd.read_csv(ratings_file, sep="\t", names=["user_id", "item_id", "rating", "timestamp"])
             # Fast vectorized iteration
             for u_id, i_id in zip(df["user_id"], df["item_id"]):
@@ -57,9 +62,11 @@ class SerendipityModel:
                 if item_idx is not None:
                     self.movie_audiences.setdefault(item_idx, set()).add(u_id)
         else:
-            ratings_df = self.data.train_df
-            for u_idx, i_idx in zip(ratings_df["user_idx"], ratings_df["item_idx"]):
-                self.movie_audiences.setdefault(int(i_idx), set()).add(int(u_idx))
+            # Generic path (ml-1m and any non-100k dataset): build co-watching
+            # audiences from the full interaction history in idx-space.
+            for u_idx, items in self.data.user_history.items():
+                for i_idx in items:
+                    self.movie_audiences.setdefault(int(i_idx), set()).add(int(u_idx))
 
     def _load_or_compute_embeddings(self, model_name):
         n_items = self.data.n_items
@@ -83,10 +90,14 @@ class SerendipityModel:
                 text = re.sub(r"\s+", " ", text).strip()
                 return text
                 
+            # IMDb review linking is only valid for ML-100K item ids; for any
+            # other dataset we fall back to title/genre descriptions.
+            use_reviews = self.dataset == "ml-100k"
+
             for item_idx in range(n_items):
                 item_id = self.data.idx2item[item_idx]
-                reviews = self.linker.get_reviews(item_id)
-                
+                reviews = self.linker.get_reviews(item_id) if use_reviews else []
+
                 if reviews:
                     # Apply preprocessing and collect reviews (up to 3 reviews for performance)
                     for r in reviews[:3]:

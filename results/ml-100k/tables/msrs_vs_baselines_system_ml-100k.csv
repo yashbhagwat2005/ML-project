@@ -1,0 +1,6 @@
+,MSRS,Best baseline,Best model,MSRS improvement %,MSRS wins
+Fairness,0.9633,0.9749,MOREM,-1.19,False
+ExposureGini,0.873,0.6612,MaORA-IMF,-32.03,False
+JSDivergence,0.588,0.3185,MOREM,-84.62,False
+GenreCoverage,0.9474,1.0,CHMAOR,-5.26,False
+SystemUtility,0.1594,0.1787,MaORA-IMF,-10.8,False

@@ -1,243 +1,338 @@
 """
-evaluation/metrics.py
-All 10 evaluation metric functions for recommender system comparison.
-- Accuracy metrics: Precision@N, Recall@N, NDCG@N, MAP@N, F1@N
-- Beyond-accuracy metrics: Diversity, Explainability, Novelty, Fairness, Serendipity
+Consumer-stakeholder (accuracy / ranking + list-experience) and shared genre
+fairness metrics from the paper:
+"Developing Fairness, Accuracy, and Serendipity Objective Functions for
+Recommendation System" (FAS-MOEA, IPM 2026).
+
+Producer- and system-stakeholder metrics live in ``stakeholder_metrics.py``.
+All formulas reference equations in the paper.
 """
 
+import math
+from collections import Counter
+from typing import Dict, List, Set
+
 import numpy as np
+from sklearn.metrics.pairwise import cosine_similarity
 
 
-# =====================================================================
-# Accuracy / Ranking Metrics
-# =====================================================================
+# ---------------------------------------------------------------------------
+# Accuracy / Ranking metrics  (Eqs. 23-28)
+# ---------------------------------------------------------------------------
 
-def precision_at_n(recommended, relevant, n=10):
-    """
-    Precision@N = |relevant ∩ recommended_top_n| / N
-    """
-    rec = list(recommended)[:n]
-    if not rec:
-        return 0.0
-    hits = len(set(rec) & set(relevant))
-    return hits / n
+def precision_at_k(recommended: List, relevant: Set, k: int) -> float:
+    """Eq. 23 — fraction of top-k recs that are relevant."""
+    top_k = recommended[:k]
+    hits = sum(1 for item in top_k if item in relevant)
+    return hits / k if k > 0 else 0.0
 
 
-def recall_at_n(recommended, relevant, n=10):
-    """
-    Recall@N = |relevant ∩ recommended_top_n| / |relevant|
-    """
-    rec = list(recommended)[:n]
+def recall_at_k(recommended: List, relevant: Set, k: int) -> float:
+    """Eq. 24 — fraction of relevant items captured in top-k."""
     if not relevant:
         return 0.0
-    hits = len(set(rec) & set(relevant))
+    top_k = recommended[:k]
+    hits = sum(1 for item in top_k if item in relevant)
     return hits / len(relevant)
 
 
-def ndcg_at_n(recommended, relevant, n=10):
-    """
-    NDCG@N = DCG@N / IDCG@N
-    DCG@N = Σ_{k=1}^{N} rel_k / log2(k+1)   where rel_k ∈ {0,1}
-    """
-    rec = list(recommended)[:n]
-    relevant_set = set(relevant)
+def ndcg_at_k(recommended: List, relevant: Set, k: int) -> float:
+    """Eq. 25 — Normalised Discounted Cumulative Gain."""
+    top_k = recommended[:k]
+    dcg = sum(
+        1.0 / math.log2(rank + 2)
+        for rank, item in enumerate(top_k)
+        if item in relevant
+    )
+    # Ideal DCG: all |relevant| hits at the top positions
+    ideal_hits = min(len(relevant), k)
+    idcg = sum(1.0 / math.log2(rank + 2) for rank in range(ideal_hits))
+    return dcg / idcg if idcg > 0 else 0.0
 
-    dcg = 0.0
-    for k, item in enumerate(rec, start=1):
-        if item in relevant_set:
-            dcg += 1.0 / np.log2(k + 1)
 
-    # Ideal DCG: all relevant items at the top
-    n_relevant = min(len(relevant_set), n)
-    idcg = sum(1.0 / np.log2(k + 1) for k in range(1, n_relevant + 1))
-
-    if idcg == 0.0:
+def average_precision_at_k(recommended: List, relevant: Set, k: int) -> float:
+    """Eq. 27 — A@P_k for a single user."""
+    if not relevant:
         return 0.0
-    return dcg / idcg
+    hits = 0
+    precision_sum = 0.0
+    for rank, item in enumerate(recommended[:k], start=1):
+        if item in relevant:
+            hits += 1
+            precision_sum += hits / rank
+    return precision_sum / len(relevant)
 
 
-def map_at_n(recommended, relevant, n=10):
+def map_at_k(recommended_lists: List[List], relevant_sets: List[Set], k: int) -> float:
+    """Eq. 26 — Mean Average Precision."""
+    n = len(recommended_lists)
+    if n == 0:
+        return 0.0
+    return sum(
+        average_precision_at_k(rec, rel, k)
+        for rec, rel in zip(recommended_lists, relevant_sets)
+    ) / n
+
+
+def f1_score(prec: float, rec: float) -> float:
+    """Eq. 28 — harmonic mean of precision and recall."""
+    if prec + rec == 0:
+        return 0.0
+    return 2 * prec * rec / (prec + rec)
+
+
+# ---------------------------------------------------------------------------
+# Beyond-accuracy metrics  (Table 4, Eqs. 7, 14, 29, 30, 16)
+# ---------------------------------------------------------------------------
+
+def novelty(recommended: List, item_popularity: Dict, max_popularity: int) -> float:
     """
-    MAP@N = (1/|relevant|) * Σ_{k=1}^{N} P@k * rel_k
+    Eq. 14 — average novelty of recommended items.
+    N(m) = 1 - log(popularity(m)+1) / log(max_popularity+1)
     """
-    rec = list(recommended)[:n]
-    relevant_set = set(relevant)
+    if not recommended or max_popularity == 0:
+        return 0.0
+    log_max = math.log(max_popularity + 1)
+    scores = []
+    for item in recommended:
+        pop = item_popularity.get(item, 0)
+        scores.append(1.0 - math.log(pop + 1) / log_max)
+    return float(np.mean(scores))
 
-    if not relevant_set:
+
+def diversity(recommended: List, item_features: np.ndarray,
+              item_index: Dict) -> float:
+    """
+    Eq. 29 — intra-list diversity = 1 - mean pairwise cosine similarity.
+    item_features: (n_items, n_features) feature matrix.
+    item_index: mapping item_id -> row in item_features.
+    """
+    indices = [item_index[i] for i in recommended if i in item_index]
+    if len(indices) < 2:
+        return 0.0
+    vecs = item_features[indices]
+    sim_matrix = cosine_similarity(vecs)
+    n = len(indices)
+    total_sim = 0.0
+    count = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            total_sim += sim_matrix[i, j]
+            count += 1
+    avg_sim = total_sim / count if count > 0 else 0.0
+    return 1.0 - avg_sim
+
+
+def explainability(recommended: List, user_history: List,
+                   item_features: np.ndarray, item_index: Dict) -> float:
+    """
+    Eq. 30 — cosine similarity between recommended items and user history items,
+    normalised by the maximum possible similarity.
+    """
+    rec_indices = [item_index[i] for i in recommended if i in item_index]
+    hist_indices = [item_index[i] for i in user_history if i in item_index]
+    if not rec_indices or not hist_indices:
+        return 0.0
+    rec_vecs = item_features[rec_indices]
+    hist_vecs = item_features[hist_indices]
+    sim_matrix = cosine_similarity(rec_vecs, hist_vecs)
+    # Per-recommended-item max similarity to any history item
+    per_item_sim = sim_matrix.max(axis=1).mean()
+    return float(np.clip(per_item_sim, 0.0, 1.0))
+
+
+def _genre_distribution(items: List, item_genres: Dict[int, List[str]]) -> Counter:
+    """Count genre occurrences across items, normalised to a probability distribution."""
+    counts: Counter = Counter()
+    for item in items:
+        for genre in item_genres.get(item, []):
+            counts[genre] += 1
+    total = sum(counts.values())
+    if total > 0:
+        return Counter({g: c / total for g, c in counts.items()})
+    return counts
+
+
+def fairness(
+    recommendations: Dict[int, List],
+    user_histories: Dict[int, List],
+    item_genres: Dict[int, List[str]],
+    global_genre_dist: Dict[str, float],
+) -> float:
+    """
+    Eq. 7 — weighted per-user genre fairness.
+
+    F = 1 - (1/(2N)) * sum_u [ w_Ui * sum_g |P_Ui(g) - P_global(g)| ]
+
+    w_Ui (Eq. 10) = user's genre preference weight from watch history.
+    P_Ui(g) (Eq. 8) = proportion of genre g in user Ui's recommendations.
+    P_global(g) (Eq. 9) = global genre distribution.
+    """
+    n_users = len(recommendations)
+    if n_users == 0:
         return 0.0
 
-    cumulative_hits = 0
-    sum_precision = 0.0
+    all_genres = set(global_genre_dist.keys())
+    total_deviation = 0.0
 
-    for k, item in enumerate(rec, start=1):
-        if item in relevant_set:
-            cumulative_hits += 1
-            sum_precision += cumulative_hits / k
+    for user_id, recs in recommendations.items():
+        if not recs:
+            continue
 
-    return sum_precision / len(relevant_set)
+        # P_Ui(g): genre distribution of this user's recommendations
+        rec_dist = _genre_distribution(recs, item_genres)
 
+        # w_Ui(g): genre preference weights from history (Eq. 10)
+        hist = user_histories.get(user_id, [])
+        hist_counts: Counter = Counter()
+        for item in hist:
+            for genre in item_genres.get(item, []):
+                hist_counts[genre] += 1
+        hist_total = sum(hist_counts.values())
 
-def f1_at_n(recommended, relevant, n=10):
-    """
-    F1@N = 2 * Precision@N * Recall@N / (Precision@N + Recall@N)
-    """
-    p = precision_at_n(recommended, relevant, n)
-    r = recall_at_n(recommended, relevant, n)
-    if p + r == 0:
-        return 0.0
-    return 2.0 * p * r / (p + r)
-
-
-# =====================================================================
-# Beyond-Accuracy Metrics
-# =====================================================================
-
-def diversity_score(recommended, genre_matrix, n=10):
-    """
-    Mean pairwise genre Jaccard distance between all item pairs in the list.
-    Diversity = (2 / (N*(N-1))) * Σ_{i<j} d_jac(i,j)
-    
-    Args:
-        recommended: list of item indices
-        genre_matrix: np.ndarray of shape (n_items, n_genres), binary
-        n: cutoff
-    """
-    rec = list(recommended)[:n]
-    N = len(rec)
-    if N < 2:
-        return 0.0
-
-    total_dist = 0.0
-    n_pairs = 0
-    for i in range(N):
-        for j in range(i + 1, N):
-            g_i = set(np.where(genre_matrix[rec[i]] > 0)[0])
-            g_j = set(np.where(genre_matrix[rec[j]] > 0)[0])
-            if not g_i and not g_j:
-                dist = 1.0
+        # genre-level deviation weighted by user preference
+        deviation = 0.0
+        for genre in all_genres:
+            p_rec = rec_dist.get(genre, 0.0)
+            p_global = global_genre_dist.get(genre, 0.0)
+            if hist_total > 0:
+                w = hist_counts.get(genre, 0) / hist_total
             else:
-                intersection = len(g_i & g_j)
-                union = len(g_i | g_j)
-                dist = 1.0 - (intersection / union) if union > 0 else 1.0
-            total_dist += dist
-            n_pairs += 1
+                w = 1.0 / max(len(all_genres), 1)
+            deviation += w * abs(p_rec - p_global)
 
-    return total_dist / n_pairs if n_pairs > 0 else 0.0
+        total_deviation += deviation
+
+    return float(1.0 - total_deviation / (2.0 * n_users))
 
 
-def explainability_score(recommended, user_history_items, genre_matrix, n=10):
+def serendipity(
+    recommendations: Dict[int, List],
+    user_histories: Dict[int, List],
+    ground_truth: Dict[int, Set],
+    item_popularity: Dict[int, int],
+    max_popularity: int,
+    interaction_hours: Dict[int, int],
+    predicted_ratings: Dict[int, Dict[int, float]] = None,
+    threshold: float = 3.5,
+) -> float:
     """
-    Mean cosine similarity between each recommended item's genre vector and 
-    the user's history genre distribution vector. Normalised to [0,1].
-    
-    Args:
-        recommended: list of item indices
-        user_history_items: set/list of item indices in user's training history
-        genre_matrix: np.ndarray of shape (n_items, n_genres), binary
-        n: cutoff
+    Eqs. 14-16 — context-sensitive serendipity.
+
+    For each user Ui and recommended item m, the item contributes when it is
+    both *unexpected* (not in the user's history) and *relevant*:
+      - item must not be in user history
+      - item must be relevant — a held-out ground-truth item for the user.
+        (Relevance is taken from ground truth rather than a predicted-rating
+        threshold: model prediction scores are on incompatible scales, so an
+        absolute 3.5 gate silently zeroed serendipity for every non-CF-scale
+        model. ``predicted_ratings``/``threshold`` are retained only as an
+        optional fallback when no ground truth is supplied.)
+      - contribution = novelty(m) * c_Ui
+    where c_Ui (Eq. 15) is the time-of-day context multiplier.
+
+    Final score normalised by 10 * len(solutions).
     """
-    rec = list(recommended)[:n]
-    if not rec or not user_history_items:
-        return 0.0
+    def _context_multiplier(hour: int) -> float:
+        if 18 <= hour <= 23:
+            return 1.2
+        if 6 <= hour <= 12:
+            return 1.0
+        return 0.8
 
-    # Build user genre distribution: sum of genre vectors of all history items, then normalize
-    history_list = list(user_history_items)
-    user_genre_dist = np.sum(genre_matrix[history_list], axis=0).astype(np.float64)
-    norm_user = np.linalg.norm(user_genre_dist)
-    if norm_user == 0:
-        return 0.0
+    log_max = math.log(max_popularity + 1) if max_popularity > 0 else 1.0
+    ground_truth = ground_truth or {}
+    predicted_ratings = predicted_ratings or {}
+    use_ground_truth = len(ground_truth) > 0
 
-    scores = []
-    for item_idx in rec:
-        item_genre = genre_matrix[item_idx].astype(np.float64)
-        norm_item = np.linalg.norm(item_genre)
-        if norm_item == 0:
-            scores.append(0.0)
-        else:
-            cos_sim = np.dot(user_genre_dist, item_genre) / (norm_user * norm_item)
-            # Clamp to [0, 1] (genre vectors are non-negative so cos_sim >= 0)
-            scores.append(float(np.clip(cos_sim, 0.0, 1.0)))
+    total_score = 0.0
+    n_solutions = len(recommendations)
 
-    return float(np.mean(scores))
+    for user_id, recs in recommendations.items():
+        hist = set(user_histories.get(user_id, []))
+        c_ui = _context_multiplier(interaction_hours.get(user_id, 12))
+        relevant = ground_truth.get(user_id, set())
+        user_preds = predicted_ratings.get(user_id, {})
 
+        for item in recs:
+            if item in hist:
+                continue
+            # Relevance gate: ground-truth membership (preferred) or, only if no
+            # ground truth is available, the predicted-rating threshold.
+            if use_ground_truth:
+                if item not in relevant:
+                    continue
+            elif user_preds.get(item, 0.0) < threshold:
+                continue
+            pop = item_popularity.get(item, 0)
+            n_m = 1.0 - math.log(pop + 1) / log_max
+            total_score += n_m * c_ui
 
-def novelty_score(recommended, item_popularity, pop_max, n=10):
-    """
-    Mean (1 - pop(i)/pop_max) for items in list.
-    
-    Args:
-        recommended: list of item indices
-        item_popularity: dict mapping item_idx -> rating count
-        pop_max: maximum popularity value
-        n: cutoff
-    """
-    rec = list(recommended)[:n]
-    if not rec or pop_max == 0:
-        return 0.0
-
-    scores = []
-    for item_idx in rec:
-        pop = item_popularity.get(item_idx, 0)
-        scores.append(1.0 - pop / pop_max)
-
-    return float(np.mean(scores))
+    norm = 10.0 * n_solutions if n_solutions > 0 else 1.0
+    return float(total_score / norm)
 
 
-def compute_fairness_for_list(recommended, user_idx, R_hat_row,
-                               dopm_system, serendipity_system, fairness_model,
-                               user_history, n=10):
-    """
-    Compute fairness for a recommendation list using the existing MSRS fairness pipeline.
-    
-    For baselines, we compute DOPM and serendipity scores for their recommended items
-    using the existing fitted models, then pass to FairnessObjective.compute_fairness().
-    
-    Args:
-        recommended: list of item indices
-        user_idx: user index
-        R_hat_row: NCF predicted rating row for this user (1D array)
-        dopm_system: fitted DOPMRecommender
-        serendipity_system: fitted SerendipityModel
-        fairness_model: fitted FairnessObjective
-        user_history: list of item indices in user's history
-        n: cutoff
-    """
-    rec = list(recommended)[:n]
-    if not rec:
-        return 0.0
+# ---------------------------------------------------------------------------
+# Convenience: compute all metrics for one model's output
+# ---------------------------------------------------------------------------
 
-    user_pref_vec = serendipity_system.compute_user_preference_vector(set(user_history))
+def compute_all_metrics(
+    recommendations: Dict[int, List],
+    ground_truth: Dict[int, Set],
+    user_histories: Dict[int, List],
+    item_popularity: Dict[int, int],
+    max_popularity: int,
+    item_features: np.ndarray,
+    item_index: Dict[int, int],
+    item_genres: Dict[int, List[str]],
+    global_genre_dist: Dict[str, float],
+    predicted_ratings: Dict[int, Dict[int, float]],
+    interaction_hours: Dict[int, int],
+    k: int = 10,
+    serendipity_threshold: float = 3.5,
+) -> Dict[str, float]:
+    """Return all system-stakeholder metrics at cutoff k."""
+    all_recs = list(recommendations.values())
+    all_rel = [ground_truth.get(uid, set()) for uid in recommendations]
 
-    dopm_dict = {}
-    ser_dict = {}
-    for m in rec:
-        predicted_rating = float(R_hat_row[m]) if m < len(R_hat_row) else 0.0
-        dopm_dict[m] = dopm_system.calculate_dopm(user_idx, m, predicted_rating)
-        ser_dict[m] = serendipity_system.calculate_serendipity(user_history, user_pref_vec, m)
+    prec = float(np.mean([
+        precision_at_k(r, rel, k) for r, rel in zip(all_recs, all_rel)
+    ]))
+    rec = float(np.mean([
+        recall_at_k(r, rel, k) for r, rel in zip(all_recs, all_rel)
+    ]))
+    ndcg = float(np.mean([
+        ndcg_at_k(r, rel, k) for r, rel in zip(all_recs, all_rel)
+    ]))
+    _map = map_at_k(all_recs, all_rel, k)
+    f1 = f1_score(prec, rec)
 
-    return fairness_model.compute_fairness(rec, dopm_dict, ser_dict)
+    div = float(np.mean([
+        diversity(r, item_features, item_index) for r in all_recs
+    ]))
+    nov = float(np.mean([
+        novelty(r, item_popularity, max_popularity) for r in all_recs
+    ]))
+    expl = float(np.mean([
+        explainability(r, user_histories.get(uid, []), item_features, item_index)
+        for uid, r in recommendations.items()
+    ]))
+    fair = fairness(recommendations, user_histories, item_genres, global_genre_dist)
+    seren = serendipity(
+        recommendations, user_histories, ground_truth,
+        item_popularity, max_popularity, interaction_hours,
+        predicted_ratings=predicted_ratings, threshold=serendipity_threshold,
+    )
 
-
-def compute_serendipity_for_list(recommended, user_history, serendipity_system, n=10):
-    """
-    Compute mean serendipity for a recommendation list using the existing SerendipityModel.
-    
-    Args:
-        recommended: list of item indices
-        user_history: list/set of item indices in user's history
-        serendipity_system: fitted SerendipityModel
-        n: cutoff
-    """
-    rec = list(recommended)[:n]
-    if not rec:
-        return 0.0
-
-    history_list = list(user_history)
-    user_pref_vec = serendipity_system.compute_user_preference_vector(set(user_history))
-
-    scores = []
-    for m in rec:
-        s = serendipity_system.calculate_serendipity(history_list, user_pref_vec, m)
-        scores.append(s)
-
-    return float(np.mean(scores))
+    return {
+        f"Precision@{k}": round(prec, 4),
+        f"Recall@{k}": round(rec, 4),
+        f"NDCG@{k}": round(ndcg, 4),
+        f"MAP@{k}": round(_map, 4),
+        "F1-Score": round(f1, 4),
+        "Diversity": round(div, 4),
+        "Explainability": round(expl, 4),
+        "Novelty": round(nov, 4),
+        "Fairness": round(fair, 4),
+        "Serendipity": round(seren, 4),
+    }

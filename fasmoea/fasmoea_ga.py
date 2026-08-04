@@ -1,241 +1,215 @@
 """
-NSGA-II setup for FAS-MOEA.
+FAS-MOEA genetic algorithm operators and NSGA-II implementation.
+Reference: Khaitan & Shrivastava (2026), IPM 104604, Section 4.4.
 
-Chromosomes are unique integer indices into a per-user candidate pool. pymoo
-minimizes, so all three maximization objectives are negated.
+Implements:
+  - Non-dominated sorting
+  - Crowding distance
+  - Tournament selection
+  - Per-user list crossover (swap entire user recommendation sub-lists)
+  - Targeted novelty-injection mutation
+  - Hypervolume evolution tracking
+  - Weighted utility selection (Eq. 22)
 """
 
+from __future__ import annotations
+
+import math
+import random
+from typing import Dict, List, Optional, Set, Tuple
+
 import numpy as np
-from pymoo.algorithms.moo.nsga2 import NSGA2
-from pymoo.core.crossover import Crossover
-from pymoo.core.mutation import Mutation
-from pymoo.core.population import Population
-from pymoo.core.problem import Problem
-from pymoo.optimize import minimize
+
+from .fasmoea_model import FASMOEAObjectives
 
 
-def _rng_from_state(random_state=None, seed=None):
-    if random_state is None:
-        return np.random.default_rng(seed)
-    if hasattr(random_state, "integers"):
-        return np.random.default_rng(int(random_state.integers(0, 2**31 - 1)))
-    return np.random.default_rng(int(random_state.randint(0, 2**31 - 1)))
+# Type alias: a "chromosome" is {user_id -> [item_id, ...]}
+Chromosome = Dict[int, List[int]]
+Fitness = Tuple[float, float, float]   # (accuracy, fairness, serendipity)
 
 
-class FASCrossover(Crossover):
-    """One-point crossover that preserves unique genes where possible."""
+# ---------------------------------------------------------------------------
+# NSGA-II core
+# ---------------------------------------------------------------------------
 
-    def __init__(self, prob=0.9):
-        super().__init__(n_parents=2, n_offsprings=2, prob=prob)
-
-    @staticmethod
-    def _make_child(parent_a, parent_b, rng, n_var):
-        if n_var < 2:
-            return parent_a.copy()
-        split = int(rng.integers(1, n_var))
-        seen = set(parent_a[:split].tolist())
-        fill = [gene for gene in parent_b if gene not in seen]
-        child = np.concatenate([parent_a[:split], np.asarray(fill[: n_var - split])])
-        if len(child) < n_var:
-            fallback = [gene for gene in parent_a if gene not in set(child.tolist())]
-            child = np.concatenate([child, np.asarray(fallback[: n_var - len(child)])])
-        if len(child) < n_var:
-            return parent_a.copy()
-        return child[:n_var]
-
-    def _do(self, problem, X, *args, random_state=None, **kwargs):
-        _, n_matings, n_var = X.shape
-        rng = _rng_from_state(random_state)
-        Y = np.empty((self.n_offsprings, n_matings, n_var), dtype=X.dtype)
-        for k in range(n_matings):
-            parent_a = X[0, k].astype(int)
-            parent_b = X[1, k].astype(int)
-            Y[0, k] = self._make_child(parent_a, parent_b, rng, n_var)
-            Y[1, k] = self._make_child(parent_b, parent_a, rng, n_var)
-        return Y
+def dominates(a: Fitness, b: Fitness) -> bool:
+    """True if a weakly dominates b in all objectives and strictly in at least one."""
+    return (
+        a[0] >= b[0] and a[1] >= b[1] and a[2] >= b[2]
+        and (a[0] > b[0] or a[1] > b[1] or a[2] > b[2])
+    )
 
 
-class FASMutation(Mutation):
+def fast_non_dominated_sort(fitnesses: List[Fitness]) -> List[List[int]]:
+    """Return list of fronts (each front is a list of population indices)."""
+    n = len(fitnesses)
+    dom_count = [0] * n
+    dominated_by: List[List[int]] = [[] for _ in range(n)]
+    fronts: List[List[int]] = [[]]
+
+    for i in range(n):
+        for j in range(n):
+            if i == j:
+                continue
+            if dominates(fitnesses[i], fitnesses[j]):
+                dominated_by[i].append(j)
+            elif dominates(fitnesses[j], fitnesses[i]):
+                dom_count[i] += 1
+        if dom_count[i] == 0:
+            fronts[0].append(i)
+
+    f = 0
+    while fronts[f]:
+        next_front: List[int] = []
+        for i in fronts[f]:
+            for j in dominated_by[i]:
+                dom_count[j] -= 1
+                if dom_count[j] == 0:
+                    next_front.append(j)
+        f += 1
+        fronts.append(next_front)
+
+    return [fr for fr in fronts if fr]
+
+
+def crowding_distance(
+    indices: List[int],
+    fitnesses: List[Fitness],
+) -> Dict[int, float]:
+    """Compute crowding distance for solutions in one front."""
+    dist = {i: 0.0 for i in indices}
+    n_obj = 3
+    for obj in range(n_obj):
+        srt = sorted(indices, key=lambda x: fitnesses[x][obj])
+        dist[srt[0]] = float("inf")
+        dist[srt[-1]] = float("inf")
+        f_min = fitnesses[srt[0]][obj]
+        f_max = fitnesses[srt[-1]][obj]
+        f_range = (f_max - f_min) or 1.0
+        for k in range(1, len(srt) - 1):
+            dist[srt[k]] += (
+                fitnesses[srt[k + 1]][obj] - fitnesses[srt[k - 1]][obj]
+            ) / f_range
+    return dist
+
+
+def hypervolume(fitnesses: List[Fitness], ref: Tuple[float, float, float] = (0.0, 0.0, 0.0)) -> float:
     """
-    Replace the lowest-scored selected item with the highest-novelty item outside
-    the chromosome.
+    Approximate hypervolume dominated by a Pareto front relative to a reference point.
+    Uses Monte-Carlo sampling for 3-D (fast enough for monitoring).
     """
-
-    def __init__(self, prob=0.1, ncf_scores=None, novelty_scores=None, pool_size=None):
-        super().__init__(prob=1.0)
-        self.prob_ind = prob
-        self.ncf_scores = ncf_scores
-        self.novelty_scores = novelty_scores
-        self.pool_size = pool_size
-
-    def _do(self, problem, X, *args, random_state=None, **kwargs):
-        rng = _rng_from_state(random_state)
-        Y = X.copy().astype(int)
-        pool_size = self.pool_size
-        if pool_size is None:
-            if self.ncf_scores is not None:
-                pool_size = len(self.ncf_scores)
-            elif self.novelty_scores is not None:
-                pool_size = len(self.novelty_scores)
-            else:
-                pool_size = problem.xu + 1
-
-        for i in range(len(Y)):
-            if rng.random() > self.prob_ind:
-                continue
-            chromosome = Y[i]
-            if len(chromosome) == 0:
-                continue
-
-            if self.ncf_scores is not None:
-                worst_pos = int(np.argmin(self.ncf_scores[chromosome]))
-            else:
-                worst_pos = int(rng.integers(0, len(chromosome)))
-
-            in_list = set(chromosome.tolist())
-            candidates_outside = [idx for idx in range(pool_size) if idx not in in_list]
-            if not candidates_outside:
-                continue
-
-            if self.novelty_scores is not None:
-                novelty_values = self.novelty_scores[candidates_outside]
-                replacement = candidates_outside[int(np.argmax(novelty_values))]
-            else:
-                replacement = int(rng.choice(candidates_outside))
-            Y[i, worst_pos] = replacement
-        return Y
+    if not fitnesses:
+        return 0.0
+    n_samples = 500
+    ub = (1.0, 1.0, 1.0)
+    rng = np.random.default_rng(0)
+    points = rng.uniform(
+        low=ref, high=ub, size=(n_samples, 3)
+    )
+    F = np.array(fitnesses)
+    dominated = np.any(
+        np.all(F[None, :, :] >= points[:, None, :], axis=2), axis=1
+    )
+    vol = float(dominated.mean()) * math.prod(ub[d] - ref[d] for d in range(3))
+    return vol
 
 
-class FASProblem(Problem):
-    """pymoo wrapper for one user's FAS-MOEA recommendation problem."""
+# ---------------------------------------------------------------------------
+# Genetic operators (Section 4.4)
+# ---------------------------------------------------------------------------
 
-    def __init__(self, user_idx, candidate_pool, objectives, N=10):
-        self.user_idx = user_idx
-        self.candidate_pool = candidate_pool
-        self.objectives = objectives
-        self.N = N
-        super().__init__(
-            n_var=N,
-            n_obj=3,
-            n_ieq_constr=0,
-            xl=0,
-            xu=len(candidate_pool) - 1,
-            vtype=int,
+def crossover(
+    parent1: Chromosome,
+    parent2: Chromosome,
+    crossover_point: int,
+    user_order: List[int],
+) -> Tuple[Chromosome, Chromosome]:
+    """
+    Per-user list crossover (Section 4.4):
+    Split after ``crossover_point`` in the user axis.
+    Child C1 = parent1[:pt] + parent2[pt:]
+    Child C2 = parent2[:pt] + parent1[pt:]
+    """
+    child1: Chromosome = {}
+    child2: Chromosome = {}
+    for k, uid in enumerate(user_order):
+        if k < crossover_point:
+            child1[uid] = parent1[uid].copy()
+            child2[uid] = parent2[uid].copy()
+        else:
+            child1[uid] = parent2[uid].copy()
+            child2[uid] = parent1[uid].copy()
+    return child1, child2
+
+
+def mutate(
+    chrom: Chromosome,
+    item_novelty: Dict[int, float],
+    all_items: List[int],
+    exclude_per_user: Dict[int, Set[int]],
+    mutation_prob: float = 0.2,
+    rng: Optional[random.Random] = None,
+) -> Chromosome:
+    """
+    Targeted novelty-injection mutation (Section 4.4):
+    For each user with probability `mutation_prob`, replace the item with the
+    lowest predicted score in the user's list with the highest-novelty unseen item
+    from the candidate pool.
+    """
+    rng = rng or random.Random()
+    mutated: Chromosome = {}
+    for uid, recs in chrom.items():
+        if not recs or rng.random() > mutation_prob:
+            mutated[uid] = recs.copy()
+            continue
+        # Find lowest-novelty (most popular) item to replace
+        swap_idx = int(np.argmin([item_novelty.get(i, 0.0) for i in recs]))
+        exclude = exclude_per_user.get(uid, set()) | set(recs)
+        # Novel candidates sorted by novelty descending
+        novel_cands = sorted(
+            [i for i in all_items if i not in exclude],
+            key=lambda i: -item_novelty.get(i, 0.0),
         )
-
-    def _evaluate(self, X, out, *args, **kwargs):
-        F = np.zeros((len(X), 3), dtype=float)
-        pool_size = len(self.candidate_pool)
-        for row_idx, chromosome in enumerate(X):
-            rec_list = [
-                self.candidate_pool[int(gene)]
-                for gene in chromosome
-                if 0 <= int(gene) < pool_size
-            ]
-            scores = self.objectives.compute_all(self.user_idx, rec_list)
-            F[row_idx, 0] = -scores["accuracy"]
-            F[row_idx, 1] = -scores["fairness"]
-            F[row_idx, 2] = -scores["serendipity"]
-        out["F"] = F
+        new_recs = recs.copy()
+        if novel_cands:
+            new_recs[swap_idx] = novel_cands[0]
+        mutated[uid] = new_recs
+    return mutated
 
 
-def run_fasmoea_for_user(
-    user_idx,
-    candidate_pool,
-    objectives,
-    R_hat_user,
-    N=10,
-    pop_size=50,
-    n_generations=100,
-    seed=42,
-):
+def tournament_select(
+    population: List[Chromosome],
+    fitnesses: List[Fitness],
+    front_ranks: Dict[int, int],
+    crowd_dists: Dict[int, float],
+    rng: random.Random,
+    k: int = 2,
+) -> Chromosome:
+    """Binary (or k-way) tournament selection."""
+    candidates = rng.sample(range(len(population)), min(k, len(population)))
+    best = min(
+        candidates,
+        key=lambda i: (front_ranks.get(i, 999), -crowd_dists.get(i, 0.0)),
+    )
+    return population[best]
+
+
+# ---------------------------------------------------------------------------
+# Weighted utility selection (Eq. 22)
+# ---------------------------------------------------------------------------
+
+def select_operating_point(
+    pareto_front: List[Chromosome],
+    pareto_fits: List[Fitness],
+    weights: Tuple[float, float, float] = (0.5, 0.3, 0.2),
+) -> Chromosome:
     """
-    Run FAS-MOEA for one user.
-
-    Returns a best compromise recommendation list of item_idx values and Pareto
-    objective logs with positive accuracy/fairness/serendipity scores.
+    Eq. 22: x* = argmin_{x in P} (w1*f1 + w2*f2 + w3*f3)
+    Since we maximise, argmax here.
     """
-    pool_size = len(candidate_pool)
-    if pool_size == 0:
-        return [], []
-    if pool_size <= N:
-        rec_list = [int(item_idx) for item_idx in candidate_pool]
-        return rec_list, [objectives.compute_all(user_idx, rec_list)]
-
-    novelty_scores_pool = np.asarray(
-        [objectives._novelty_score(item_idx) for item_idx in candidate_pool],
-        dtype=np.float32,
-    )
-    ncf_scores_pool = np.asarray(
-        [float(R_hat_user[item_idx]) if item_idx < len(R_hat_user) else 0.0
-         for item_idx in candidate_pool],
-        dtype=np.float32,
-    )
-
-    actual_pop_size = max(pop_size, 2)
-    rng = np.random.default_rng(seed + int(user_idx))
-    initial = []
-
-    top_n_indices = np.argsort(-ncf_scores_pool)[:N]
-    initial.append(top_n_indices.tolist())
-
-    novelty_seed = np.argsort(-novelty_scores_pool)[:N]
-    if len(set(novelty_seed.tolist())) == N:
-        initial.append(novelty_seed.tolist())
-
-    while len(initial) < actual_pop_size:
-        initial.append(rng.choice(pool_size, size=N, replace=False).tolist())
-
-    pop0 = Population.new("X", np.asarray(initial[:actual_pop_size], dtype=int))
-    problem = FASProblem(user_idx, candidate_pool, objectives, N=N)
-
-    algorithm = NSGA2(
-        pop_size=actual_pop_size,
-        sampling=pop0,
-        crossover=FASCrossover(prob=0.9),
-        mutation=FASMutation(
-            prob=0.1,
-            ncf_scores=ncf_scores_pool,
-            novelty_scores=novelty_scores_pool,
-            pool_size=pool_size,
-        ),
-        eliminate_duplicates=True,
-    )
-
-    res = minimize(
-        problem,
-        algorithm,
-        termination=("n_gen", n_generations),
-        seed=seed + int(user_idx),
-        verbose=False,
-    )
-
-    if res.X is None or len(res.X) == 0:
-        best = [int(candidate_pool[idx]) for idx in top_n_indices]
-        return best, []
-
-    pareto_F = np.atleast_2d(res.F)
-    pareto_X = np.atleast_2d(res.X)
-
-    ideal = np.min(pareto_F, axis=0)
-    nadir = np.max(pareto_F, axis=0)
-    spread = np.where(nadir - ideal == 0, 1.0, nadir - ideal)
-    normalized = (pareto_F - ideal) / spread
-    best_idx = int(np.argmin(np.linalg.norm(normalized, axis=1)))
-
-    best_chromosome = pareto_X[best_idx].astype(int)
-    best_rec_list = [
-        int(candidate_pool[idx])
-        for idx in best_chromosome
-        if 0 <= idx < pool_size
-    ]
-
-    pareto_metrics = [
-        {
-            "accuracy": float(-row[0]),
-            "fairness": float(-row[1]),
-            "serendipity": float(-row[2]),
-        }
-        for row in pareto_F
-    ]
-    return best_rec_list, pareto_metrics
+    if not pareto_front:
+        raise ValueError("Empty Pareto front.")
+    w1, w2, w3 = weights
+    scores = [w1 * f[0] + w2 * f[1] + w3 * f[2] for f in pareto_fits]
+    best_idx = int(np.argmax(scores))
+    return pareto_front[best_idx]
