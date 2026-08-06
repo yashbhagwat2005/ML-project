@@ -1,14 +1,16 @@
-from .pmoea import PMOEA
-from .chmaor import CHMAOR
-from .maora_imf import MaORAIMF
-from .morem import MOREM
-from .cmoea_penn import CMOEAPeNN
-from .ae_mc_nsga2 import AEMCNsga2
-from .moea_miae import MOEAMiAE
-from .crossgcl import CrossGCL
-from .dcrlrec import DCRLRec
+"""
+Baseline recommenders compared against MSRS.
 
-__all__ = [
-    "PMOEA", "CHMAOR", "MaORAIMF", "MOREM", "CMOEAPeNN",
-    "AEMCNsga2", "MOEAMiAE", "CrossGCL", "DCRLRec",
-]
+Each class is a thin adapter over the official implementation of its paper —
+see ``external/README.md`` for the source repository, commit, and provenance of
+every vendored file.
+"""
+
+from .neumf import NeuMF
+from .lightgcn import LightGCN
+from .simgcl import SimGCL
+from .xsimgcl import XSimGCL
+from .sgl import SGL
+from .lightgcl import LightGCL
+
+__all__ = ["NeuMF", "LightGCN", "SimGCL", "XSimGCL", "SGL", "LightGCL"]

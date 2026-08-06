@@ -1,0 +1,19 @@
+# LightGCN — https://arxiv.org/abs/2002.02126
+# Values from the official SELFRec config: external/selfrec/conf/LightGCN.yaml
+# Dataset paths are omitted: the split is supplied in memory by compare_models.py.
+name: LightGCN
+
+# Shared SELFRec training settings
+emb_size: 64
+max_epoch: 30          # upstream default is 500; lowered for CPU-only runs
+batch_size: 2048
+lr: 0.001
+reg: 0.0001
+
+# Fraction of TRAIN interactions held out for the official best-epoch selection,
+# so the real evaluation hold-out stays unseen.
+val_frac: 0.1
+
+# Model-specific section (upstream: LightGCN.n_layer)
+params:
+  n_layer: 2

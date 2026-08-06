@@ -8,20 +8,23 @@ Running ``python main.py`` will, for EACH dataset (ML-100K and ML-1M):
   1. Load the dataset and build one canonical train/test split.
   2. Train the NCF model if no checkpoint exists yet (cached per dataset; reused
      on subsequent runs).
-  3. Run the MSRS pipeline (PSNR-filtered NSGA-II over the fairness / DOPM /
-     serendipity objectives).
-  4. Run all 9 paper baselines + the 2 FAS-MOEA variants on the SAME split.
+  3. Run the MSRS pipeline (PSNR-filtered NSGA-II over the DOPM / serendipity
+     objectives).
+  4. Run all 6 baselines (NeuMF, LightGCN, SimGCL, XSimGCL, SGL, LightGCL) on
+     the SAME split, each wrapping its paper's official implementation.
   5. Evaluate every model on ALL THREE stakeholders from the paper's
      multi-stakeholder framing (Section 5 / 5.6.4):
-        - Consumer (users)  : Precision, Recall, NDCG, MAP, F1, Diversity,
-                              Explainability, Novelty, Serendipity
-        - Producer (items)  : Provider Reach, Catalog/Long-tail Coverage,
+        - Consumer (users)  : Precision, Recall, F1, MAP, NDCG, Novelty,
+                              Serendipity, Genre Entropy, ILD, Diversity,
+                              Explainability
+        - Producer (items)  : DOPM, Provider Reach, Catalog/Long-tail Coverage,
                               Mean Provider Exposure, Provider Gini,
                               Provider Exposure Error (Eq. 12)
         - System (platform) : Fairness (Eq. 7), Exposure Gini, JS Divergence,
                               Genre Coverage, System Utility
-     and emit one table + one top-n figure per stakeholder (plus the paper's
-     original Table 3 / Table 4 and Figures 5-6) — all MSRS-vs-baselines.
+     then emit the comparison tables, the 13 comparison figures, a long-format
+     CSV of every metric, and paired significance tests of each baseline
+     against MSRS.
 
 Results are written into a per-dataset folder:
 
@@ -32,8 +35,7 @@ Useful environment variables
 -----------------------------
     DATASETS=ml-100k,ml-1m     which datasets to run (default: both)
     EVAL_USER_LIMIT=200        cap the number of evaluation users (speed)
-    COMPARE_POP_SIZE=50        baseline / FAS-MOEA population size
-    COMPARE_GENERATIONS=100    baseline / FAS-MOEA generations
+    BASELINE_EPOCHS=5          override every baseline's epoch budget (speed)
     MSRS_POP_SIZE / MSRS_GENERATIONS / MSRS_VARIATIONS ...  (MSRS pipeline)
 """
 
@@ -49,7 +51,6 @@ from sklearn.model_selection import train_test_split
 from data_loader import MovieLensData
 from dataset_linker import DatasetLinker
 from dopm import DOPMRecommender
-from fairness import FairnessObjective
 from genetic_algorithm import run_nsga2_optimization
 from ncf_inference import get_pure_signal, load_trained_model
 from ncf_trainer import model_path as ncf_model_path, train_ncf
@@ -71,12 +72,9 @@ MSRS_ROULETTE_POOL_SIZE = int(os.environ.get("MSRS_ROULETTE_POOL_SIZE", "50"))
 MSRS_POP_SIZE = int(os.environ.get("MSRS_POP_SIZE", "50"))
 MSRS_GENERATIONS = int(os.environ.get("MSRS_GENERATIONS", "200"))
 
-# Number of evaluation users whose full NSGA-II Pareto front (DOPM / Serendipity /
-# Fairness per non-dominated solution) is retained for the 3D Pareto plot.
+# Number of evaluation users whose full NSGA-II Pareto front (DOPM / Serendipity
+# per non-dominated solution) is retained for the Pareto plot.
 MSRS_PARETO_SAMPLE = int(os.environ.get("MSRS_PARETO_SAMPLE", "100"))
-
-COMPARE_POP_SIZE = int(os.environ.get("COMPARE_POP_SIZE", "50"))
-COMPARE_GENERATIONS = int(os.environ.get("COMPARE_GENERATIONS", "100"))
 
 DATASETS = [d.strip() for d in os.environ.get("DATASETS", "ml-100k,ml-1m").split(",") if d.strip()]
 
@@ -220,10 +218,7 @@ def initialize_shared_models(data, linker):
 
     serendipity_model = SerendipityModel(data=data, linker=linker)
 
-    fairness_model = FairnessObjective(data)
-    fairness_model.fit()
-
-    return dopm_model, serendipity_model, fairness_model
+    return dopm_model, serendipity_model
 
 
 def ensure_recommendation_length(rec_list, fallback_pool, n=N_MAX_REC):
@@ -248,7 +243,7 @@ def ensure_recommendation_length(rec_list, fallback_pool, n=N_MAX_REC):
     return cleaned
 
 
-def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model):
+def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model):
     """Run the PSNR-filtered MSRS NSGA-II pipeline for the evaluation users (idx-space).
 
     Returns (msrs_recs, pareto_fronts), where pareto_fronts holds the full set of
@@ -258,6 +253,17 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
     print("\n=== [MSRS] Running PSNR-filtered NSGA-II optimization per user ===")
     msrs_recs = {}
     pareto_fronts = {}
+
+    # Diagnostics only — records how much work the PSNR sweet-spot filter is
+    # actually doing. Purely observational: nothing here feeds back into the
+    # pipeline. Written to results/<dataset>/psnr_filter_stats.json.
+    psnr_stats = {
+        "users_filtered": 0,      # users that reached the PSNR stage
+        "users_fallback": 0,      # users where every variant was rejected
+        "variants_in": 0,         # roulette variants offered to the filter
+        "variants_accepted": 0,   # variants that survived the filter
+        "per_user_accept_rate": [],
+    }
 
     for pos, user_idx in enumerate(eval_users, start=1):
         print(f"  MSRS user {user_idx} ({pos}/{len(eval_users)})", end="\r")
@@ -304,6 +310,18 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
             for variant in accepted_variants
             if variant.get("list")
         ]
+
+        # --- diagnostics (observational only) ---
+        n_offered = len(roulette_lists.get(int(user_idx), []))
+        psnr_stats["users_filtered"] += 1
+        psnr_stats["variants_in"] += n_offered
+        psnr_stats["variants_accepted"] += len(initial_variants)
+        if n_offered:
+            psnr_stats["per_user_accept_rate"].append(len(initial_variants) / n_offered)
+        if not initial_variants:
+            psnr_stats["users_fallback"] += 1
+        # --- end diagnostics ---
+
         if not initial_variants:
             initial_variants = [original_ncf_list]
 
@@ -314,7 +332,6 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
             ncf_scores=R_hat[user_idx],
             dopm_recommender=dopm_model,
             serendipity_model=serendipity_model,
-            fairness_model=fairness_model,
             user_history=list(data.user_history.get(user_idx, set())),
             initial_population_variants=initial_variants,
             N=rec_size,
@@ -328,11 +345,33 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
             pareto_fronts[int(user_idx)] = pareto_metrics
 
     print(f"\n[MSRS] Complete for {len(eval_users)} users.")
-    return msrs_recs, pareto_fronts
+
+    # PSNR filter diagnostics — how much the sweet-spot filter actually did.
+    filtered = psnr_stats["users_filtered"]
+    if filtered:
+        fallback = psnr_stats["users_fallback"]
+        offered = psnr_stats["variants_in"]
+        kept = psnr_stats["variants_accepted"]
+        rates = psnr_stats["per_user_accept_rate"]
+        psnr_stats["overall_accept_rate"] = (kept / offered) if offered else 0.0
+        psnr_stats["mean_per_user_accept_rate"] = float(np.mean(rates)) if rates else 0.0
+        psnr_stats["fallback_rate"] = fallback / filtered
+
+        print(f"[MSRS/PSNR] users reaching filter : {filtered}")
+        print(f"[MSRS/PSNR] variants offered      : {offered:,}")
+        print(f"[MSRS/PSNR] variants accepted     : {kept:,} "
+              f"({psnr_stats['overall_accept_rate']:.1%})")
+        print(f"[MSRS/PSNR] mean per-user accept  : {psnr_stats['mean_per_user_accept_rate']:.1%}")
+        print(f"[MSRS/PSNR] users falling back to plain NCF top-N : "
+              f"{fallback} ({psnr_stats['fallback_rate']:.1%})")
+        if fallback == filtered:
+            print("[MSRS/PSNR] WARNING: every user fell back — the PSNR filter "
+                  "contributed nothing to this run.")
+
+    return msrs_recs, pareto_fronts, psnr_stats
 
 
-def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model,
-                    fairness_model, dataset):
+def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model, dataset):
     """Load cached MSRS predictions (+ Pareto fronts) for a dataset, or run and cache them."""
     pred_path = os.path.join(predictions_dir(dataset), "msrs_recommendations.json")
     pareto_path = os.path.join(predictions_dir(dataset), "msrs_pareto_fronts.json")
@@ -346,12 +385,15 @@ def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model,
                 pareto_fronts = {int(k): v for k, v in json.load(f).items()}
         else:
             print(f"[MSRS] No cached Pareto fronts at {pareto_path} "
-                  f"(re-run MSRS to backfill — 3D Pareto plot will be skipped).")
+                  f"(re-run MSRS to backfill — Pareto plot will be skipped).")
         return msrs_recs, pareto_fronts
 
-    msrs_recs, pareto_fronts = run_msrs_pipeline(
-        data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model,
+    msrs_recs, pareto_fronts, psnr_stats = run_msrs_pipeline(
+        data, R_hat, eval_users, dopm_model, serendipity_model,
     )
+    stats_path = os.path.join(dataset_out_dir(dataset), "psnr_filter_stats.json")
+    save_json(stats_path, psnr_stats)
+    print(f"[MSRS/PSNR] Saved filter diagnostics to {stats_path}")
     save_json(pred_path, msrs_recs)
     print(f"[MSRS] Saved predictions to {pred_path}")
     if pareto_fronts:
@@ -396,18 +438,18 @@ def run_dataset(dataset, linker):
     print(f"R_hat shape {R_hat.shape} in {time.perf_counter() - t0:.2f}s")
 
     # 3. MSRS pipeline
-    dopm_model, serendipity_model, fairness_model = initialize_shared_models(data, linker)
+    dopm_model, serendipity_model = initialize_shared_models(data, linker)
     msrs_recs_idx, pareto_fronts = get_or_run_msrs(
-        data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model, dataset,
+        data, R_hat, eval_users, dopm_model, serendipity_model, dataset,
     )
 
-    # 3b. Real 3D Pareto front for MSRS only (DOPM / Serendipity / Fairness).
+    # 3b. Real Pareto front for MSRS only (DOPM / Serendipity).
     if pareto_fronts:
         try:
-            from pareto3d import generate_msrs_pareto_3d
-            generate_msrs_pareto_3d(dataset, pareto_fronts, out_dir=out_dir)
+            from pareto3d import generate_msrs_pareto_front
+            generate_msrs_pareto_front(dataset, pareto_fronts, out_dir=out_dir)
         except Exception as e:
-            print(f"  WARNING: MSRS 3D Pareto front generation failed: {e}")
+            print(f"  WARNING: MSRS Pareto front generation failed: {e}")
     else:
         print("  (no Pareto fronts captured — skipping 3D Pareto plot)")
 
@@ -430,8 +472,8 @@ def run_dataset(dataset, linker):
     # 5. Items metadata for the evaluator (id-space, pipe-separated genres)
     items_for_eval = data.items_df.reset_index()[["item_id", "genres"]]
 
-    # 6. Full comparison: baselines + FAS-MOEA + MSRS -> tables + figures
-    print(f"\n=== Running baselines + FAS-MOEA + MSRS comparison for {dataset} ===")
+    # 6. Full comparison: baselines + MSRS -> tables + figures
+    print(f"\n=== Running baselines + MSRS comparison for {dataset} ===")
     run_full_comparison(
         dataset=dataset,
         train_df=split["train_df_id"],
@@ -442,8 +484,6 @@ def run_dataset(dataset, linker):
         msrs_recs=msrs_recs_id,
         msrs_predicted_ratings=msrs_pred_r_id,
         n_recommend=N_MAX_REC,
-        pop_size=COMPARE_POP_SIZE,
-        n_generations=COMPARE_GENERATIONS,
         seed=SEED,
     )
     print(f"\n=== Finished {dataset}. Results in {out_dir} ===")
@@ -466,12 +506,12 @@ def main():
         try:
             run_dataset(dataset, linker)
         except FileNotFoundError as e:
-            print(f"\n⚠  Skipping {dataset}: {e}")
+            print(f"\n[WARN] Skipping {dataset}: {e}")
         except Exception as e:
-            print(f"\n⚠  {dataset} failed: {e}")
+            print(f"\n[WARN] {dataset} failed: {e}")
             raise
 
-    print(f"\n✓ All datasets complete. Total runtime: {time.perf_counter() - start_all:.2f}s")
+    print(f"\n[OK] All datasets complete. Total runtime: {time.perf_counter() - start_all:.2f}s")
 
 
 if __name__ == "__main__":

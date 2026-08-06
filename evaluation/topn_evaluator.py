@@ -46,6 +46,17 @@ class TopNEvaluator:
             results[k] = self.evaluator.evaluate(truncated, predicted_ratings, k=k)
         return results
 
+    def evaluate_per_user_all(
+        self,
+        recommendations: Dict[int, List],
+        predicted_ratings: Dict[int, Dict[int, float]] = None,
+    ) -> Dict[int, Dict[str, Dict[int, float]]]:
+        """Per-user metric values at every cutoff: ``{k: {metric: {user: value}}}``."""
+        return {
+            k: self.evaluator.evaluate_per_user(recommendations, predicted_ratings, k=k)
+            for k in self.top_n_values
+        }
+
     def evaluate_model(
         self,
         model,

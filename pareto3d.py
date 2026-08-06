@@ -1,25 +1,24 @@
 """
 pareto3d.py
 ===========
-Real 3D Pareto front plot for MSRS only.
+Real Pareto front plot for MSRS only.
 
 MSRS's per-user NSGA-II search (genetic_algorithm.py::run_nsga2_optimization)
-optimizes three objectives simultaneously — DOPM (genre novelty), Serendipity,
-and Fairness — and already returns the full set of non-dominated solutions
-found for each user. This module combines that real optimization output across
-a sample of users into one 3D scatter showing the MSRS trade-off surface.
+optimizes two objectives simultaneously — DOPM (genre novelty) and Serendipity
+— and already returns the full set of non-dominated solutions found for each
+user. This module combines that real optimization output across a sample of
+users into one scatter showing the MSRS trade-off curve.
 
-This intentionally does NOT plot FAS-MOEA or any baseline — every other figure
-in this project (plot_results.py) already compares MSRS against every baseline;
-this one is MSRS-only, matching the request that Pareto-front diagnostics stay
-scoped to the proposed model.
+This intentionally does NOT plot any baseline — every other figure in this
+project (plot_results.py) already compares MSRS against all of them; this one
+is MSRS-only, keeping Pareto-front diagnostics scoped to the proposed model.
 
 Usage
 -----
     python pareto3d.py --dataset ml-100k
     python pareto3d.py --dataset ml-1m
 
-Can also be called programmatically via generate_msrs_pareto_3d().
+Can also be called programmatically via generate_msrs_pareto_front().
 """
 
 from __future__ import annotations
@@ -32,7 +31,6 @@ from typing import Dict, List
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D  # noqa: F401  (registers the '3d' projection)
 import numpy as np
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -48,8 +46,8 @@ FRONTIER_COLOR = "#e41a1c"   # highlight colour for the combined non-dominated f
 
 def _non_dominated_mask(points: np.ndarray) -> np.ndarray:
     """
-    Boolean mask over ``points`` (n, 3), True where the point is not dominated
-    by any other point. All three objectives (DOPM, Serendipity, Fairness) are
+    Boolean mask over ``points`` (n, m), True where the point is not dominated
+    by any other point. All objectives (DOPM, Serendipity) are
     maximized, matching the sign convention already used in
     genetic_algorithm.py (pymoo minimizes the negated objectives internally;
     the returned pareto_metrics are already the un-negated, maximize-me values).
@@ -76,18 +74,18 @@ def _non_dominated_mask(points: np.ndarray) -> np.ndarray:
 # Main entry point
 # ---------------------------------------------------------------------------
 
-def generate_msrs_pareto_3d(
+def generate_msrs_pareto_front(
     dataset: str,
     pareto_fronts: Dict[int, List[Dict[str, float]]],
     out_dir: str = None,
 ) -> None:
     """
-    Render the combined MSRS 3D Pareto front (DOPM / Serendipity / Fairness)
-    across a sample of users and save it to ``<out_dir>/figures``.
+    Render the combined MSRS Pareto front (DOPM vs Serendipity) across a sample
+    of users and save it to ``<out_dir>/figures``.
 
-    pareto_fronts : {user_id -> [{"dopm":, "serendipity":, "fairness":}, ...]}
-                    as captured by main.py::run_msrs_pipeline for a sample of
-                    evaluation users (MSRS_PARETO_SAMPLE).
+    pareto_fronts : {user_id -> [{"dopm":, "serendipity":}, ...]} as captured by
+                    main.py::run_msrs_pipeline for a sample of evaluation users
+                    (MSRS_PARETO_SAMPLE).
     out_dir       : if given, the figure is written to <out_dir>/figures instead
                     of the default results/figures (per-dataset result folders).
     """
@@ -96,57 +94,60 @@ def generate_msrs_pareto_3d(
 
     dataset_label = dataset.upper().replace("-", " ")
 
-    points = []
-    for solutions in pareto_fronts.values():
-        for sol in solutions:
-            points.append((sol["dopm"], sol["serendipity"], sol["fairness"]))
-
+    points = [
+        (sol["dopm"], sol["serendipity"])
+        for solutions in pareto_fronts.values()
+        for sol in solutions
+    ]
     if not points:
-        print(f"  [pareto3d] No MSRS Pareto solutions to plot for {dataset_label} — skipping.")
+        print(f"  [pareto] No MSRS Pareto solutions to plot for {dataset_label} - skipping.")
         return
 
     points = np.asarray(points, dtype=np.float64)
     frontier_mask = _non_dominated_mask(points)
 
-    fig = plt.figure(figsize=(8, 7))
-    ax = fig.add_subplot(111, projection="3d")
+    fig, ax = plt.subplots(figsize=(8, 6.5))
 
     dominated = points[~frontier_mask]
     frontier = points[frontier_mask]
+    # Sort the frontier so it can be drawn as a monotone trade-off curve.
+    frontier = frontier[np.argsort(frontier[:, 0])]
 
     if len(dominated) > 0:
         ax.scatter(
-            dominated[:, 0], dominated[:, 1], dominated[:, 2],
-            c="lightgrey", s=14, alpha=0.5, label=f"MSRS sampled solutions (n={len(dominated)})",
-            depthshade=True,
+            dominated[:, 0], dominated[:, 1],
+            c="lightgrey", s=16, alpha=0.55,
+            label=f"MSRS sampled solutions (n={len(dominated)})",
         )
+    ax.plot(
+        frontier[:, 0], frontier[:, 1],
+        color=MSRS_COLOR, linewidth=1.2, alpha=0.7, zorder=2,
+    )
     ax.scatter(
-        frontier[:, 0], frontier[:, 1], frontier[:, 2],
-        c=FRONTIER_COLOR, s=45, alpha=0.95, edgecolor=MSRS_COLOR, linewidth=0.4,
-        label=f"MSRS non-dominated front (n={len(frontier)})",
-        depthshade=True,
+        frontier[:, 0], frontier[:, 1],
+        c=FRONTIER_COLOR, s=48, alpha=0.95, edgecolor=MSRS_COLOR, linewidth=0.5,
+        label=f"MSRS non-dominated front (n={len(frontier)})", zorder=3,
     )
 
-    ax.set_xlabel("DOPM Score", fontsize=11, labelpad=10)
-    ax.set_ylabel("Serendipity Score", fontsize=11, labelpad=10)
-    ax.set_zlabel("Fairness Score", fontsize=11, labelpad=10)
-    ax.set_title(f"MSRS Pareto Front — {dataset_label}\n"
+    ax.set_xlabel("DOPM Score", fontsize=11)
+    ax.set_ylabel("Serendipity Score", fontsize=11)
+    ax.set_title(f"MSRS Pareto Front - {dataset_label}\n"
                  f"({len(pareto_fronts)} users, {len(points)} solutions)",
                  fontsize=12, fontweight="bold")
-    ax.legend(loc="upper left", fontsize=9)
-    ax.view_init(elev=22, azim=-60)
+    ax.legend(loc="best", fontsize=9)
+    ax.grid(alpha=0.3, linestyle="--", linewidth=0.6)
 
-    out = os.path.join(fig_dir, f"pareto3d_msrs_{dataset.replace(' ', '_').lower()}.png")
+    out = os.path.join(fig_dir, f"pareto_msrs_{dataset.replace(' ', '_').lower()}.png")
     plt.tight_layout()
-    plt.savefig(out, dpi=150, bbox_inches="tight", pad_inches=0.8)
+    plt.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    print(f"  [pareto3d] Saved {out}")
+    print(f"  [pareto] Saved {out}")
 
 
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Regenerate the MSRS 3D Pareto front from cached results.")
+    parser = argparse.ArgumentParser(description="Regenerate the MSRS Pareto front from cached results.")
     parser.add_argument("--dataset", default="ml-100k", choices=["ml-100k", "ml-1m"])
     args = parser.parse_args()
 
@@ -160,5 +161,5 @@ if __name__ == "__main__":
         pareto_fronts_raw = json.load(f)
     pareto_fronts = {int(k): v for k, v in pareto_fronts_raw.items()}
 
-    generate_msrs_pareto_3d(args.dataset, pareto_fronts, out_dir=os.path.join(RESULTS_DIR, args.dataset))
+    generate_msrs_pareto_front(args.dataset, pareto_fronts, out_dir=os.path.join(RESULTS_DIR, args.dataset))
     print("Done.")

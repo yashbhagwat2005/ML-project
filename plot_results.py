@@ -1,13 +1,18 @@
 """
 plot_results.py
 ===============
-Generate MSRS-comparison figures (MSRS vs FAS-MOEA vs baselines):
+Publication-quality figures comparing MSRS against NeuMF, LightGCN, SimGCL,
+XSimGCL, SGL, and LightGCL.
 
-  Figure 5 — Top-n accuracy metric scatter/line plots (Precision, Recall, NDCG, MAP, F1)
-  Figure 6 — Top-n beyond-accuracy scatter/line plots (Diversity, Explainability, Novelty, Fairness, Serendipity)
+The 13 comparison figures
+-------------------------
+Twelve metric-vs-Top-N line plots (Top-N on the x-axis):
+    Precision@K, Recall@K, F1@K, MAP@K, NDCG@K, Novelty@K, Serendipity@K,
+    ILD@K, Genre Entropy@K, Long Tail Coverage@K, Fairness@K, DOPM@K
+plus one Catalog Coverage bar chart at K=10.
 
-FAS-MOEA-only diagnostics (Pareto fronts, hypervolume evolution) are intentionally
-omitted — the focus is MSRS, and every figure here compares all models against it.
+Also emitted: grouped accuracy / beyond-accuracy overviews and the three
+per-stakeholder panels (consumer / producer / system).
 
 Usage
 -----
@@ -38,65 +43,55 @@ TOP_N_VALUES = [5, 10, 15, 20, 25, 30]
 
 # ── Colour / marker / line-style palette ─────────────────────────────────────
 MODEL_COLORS = {
-    "PMOEA":              "#e41a1c",
-    "CHMAOR":             "#ff7f00",
-    "MaORA-IMF":          "#a65628",
-    "MOREM":              "#984ea3",
-    "CMOEA-PeNN":         "#999999",
-    "AE-MC+NSGA-II":      "#4daf4a",
-    "MOEA-MIAE":          "#f781bf",
-    "CrossGCL":           "#377eb8",
-    "DCRLRec":            "#1b9e77",
-    "FAS-MOEA (Item-CF)": "#d95f02",
-    "FAS-MOEA (User-CF)": "#e7298a",
-    "MSRS":               "#000000",
+    "NeuMF":    "#e41a1c",
+    "LightGCN": "#377eb8",
+    "SimGCL":   "#4daf4a",
+    "XSimGCL":  "#984ea3",
+    "SGL":      "#ff7f00",
+    "LightGCL": "#1b9e77",
+    "MSRS":     "#000000",
 }
 
 MODEL_MARKERS = {
-    "PMOEA":              "o",
-    "CHMAOR":             "s",
-    "MaORA-IMF":          "^",
-    "MOREM":              "D",
-    "CMOEA-PeNN":         "v",
-    "AE-MC+NSGA-II":      "P",
-    "MOEA-MIAE":          "X",
-    "CrossGCL":           "h",
-    "DCRLRec":            "*",
-    "FAS-MOEA (Item-CF)": "<",
-    "FAS-MOEA (User-CF)": ">",
-    "MSRS":               "8",
+    "NeuMF":    "o",
+    "LightGCN": "s",
+    "SimGCL":   "^",
+    "XSimGCL":  "D",
+    "SGL":      "v",
+    "LightGCL": "P",
+    "MSRS":     "8",
 }
 
 LINE_STYLES = {
-    "PMOEA":              "--",
-    "CHMAOR":             "-.",
-    "MaORA-IMF":          ":",
-    "MOREM":              "--",
-    "CMOEA-PeNN":         "-.",
-    "AE-MC+NSGA-II":      ":",
-    "MOEA-MIAE":          "--",
-    "CrossGCL":           "-.",
-    "DCRLRec":            ":",
-    "FAS-MOEA (Item-CF)": "-",
-    "FAS-MOEA (User-CF)": "-",
-    "MSRS":               "-",
+    "NeuMF":    "--",
+    "LightGCN": "-.",
+    "SimGCL":   ":",
+    "XSimGCL":  "--",
+    "SGL":      "-.",
+    "LightGCL": ":",
+    "MSRS":     "-",
 }
 
-MODEL_ORDER = [
-    "PMOEA", "CHMAOR", "MaORA-IMF", "MOREM", "CMOEA-PeNN",
-    "AE-MC+NSGA-II", "MOEA-MIAE", "CrossGCL", "DCRLRec",
-    "FAS-MOEA (Item-CF)", "FAS-MOEA (User-CF)", "MSRS",
-]
+MODEL_ORDER = ["NeuMF", "LightGCN", "SimGCL", "XSimGCL", "SGL", "LightGCL", "MSRS"]
+
+#: Legend text. Only MSRS differs from its dict key, which stays "MSRS"
+#: everywhere else so it keeps matching the tables and pickles.
+LEGEND_LABELS = {"MSRS": "MSRS (Proposed)"}
+
+
+def _legend_label(name: str) -> str:
+    return LEGEND_LABELS.get(name, name)
 
 
 def _style(name: str) -> dict:
+    proposed = name == "MSRS"
     return dict(
         color=MODEL_COLORS.get(name, "grey"),
         marker=MODEL_MARKERS.get(name, "o"),
         linestyle=LINE_STYLES.get(name, "-"),
-        linewidth=2.5 if ("FAS-MOEA" in name or name == "MSRS") else 1.5,
-        markersize=8 if ("FAS-MOEA" in name or name == "MSRS") else 6,
-        zorder=5 if ("FAS-MOEA" in name or name == "MSRS") else 3,
+        linewidth=2.5 if proposed else 1.5,
+        markersize=8 if proposed else 6,
+        zorder=5 if proposed else 3,
     )
 
 
@@ -139,7 +134,7 @@ def _plot_topn_group(
                 continue
             topn_res = all_topn_results[model_name]
             ys = [_lookup(topn_res.get(k, {}), mb, k) for k in TOP_N_VALUES]
-            ax.plot(TOP_N_VALUES, ys, label=model_name, **_style(model_name))
+            ax.plot(TOP_N_VALUES, ys, label=_legend_label(model_name), **_style(model_name))
 
         ax.set_xlabel("Top-N", fontsize=11)
         ax.set_ylabel(label, fontsize=11)
@@ -169,37 +164,34 @@ def _plot_topn_group(
 
 
 # ---------------------------------------------------------------------------
-# Figure 5 — Top-n accuracy metrics
+# Grouped overview figures (accuracy / beyond-accuracy)
 # ---------------------------------------------------------------------------
 
-def plot_figure5(
+def plot_accuracy_overview(
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
     dataset_label: str,
 ) -> None:
-    """Figure 5: Precision, Recall, NDCG, MAP, F1 vs top-n (all models)."""
+    """Precision, Recall, F1, MAP, NDCG vs top-n, side by side."""
     _plot_topn_group(
         all_topn_results,
-        metric_bases=["Precision", "Recall", "NDCG", "MAP", "F1-Score"],
-        subplot_labels=["Precision", "Recall", "NDCG", "MAP", "F1-Score"],
-        fig_name="figure5_topn_accuracy",
+        metric_bases=["Precision", "Recall", "F1", "MAP", "NDCG"],
+        subplot_labels=["Precision", "Recall", "F1-Score", "MAP", "NDCG"],
+        fig_name="overview_accuracy",
         dataset_label=dataset_label,
     )
 
 
-# ---------------------------------------------------------------------------
-# Figure 6 — Top-n beyond-accuracy metrics
-# ---------------------------------------------------------------------------
-
-def plot_figure6(
+def plot_beyond_accuracy_overview(
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
     dataset_label: str,
 ) -> None:
-    """Figure 6: Diversity, Explainability, Novelty, Fairness, Serendipity vs top-n."""
+    """Novelty, Serendipity, ILD, Genre Entropy, Long-tail Coverage vs top-n."""
     _plot_topn_group(
         all_topn_results,
-        metric_bases=["Diversity", "Explainability", "Novelty", "Fairness", "Serendipity"],
-        subplot_labels=["Diversity", "Explainability", "Novelty", "Fairness", "Serendipity"],
-        fig_name="figure6_topn_beyond_accuracy",
+        metric_bases=["Novelty", "Serendipity", "ILD", "GenreEntropy", "LongTailCoverage"],
+        subplot_labels=["Novelty", "Serendipity", "ILD (Genre Diversity)",
+                        "Genre Entropy", "Long-tail Coverage"],
+        fig_name="overview_beyond_accuracy",
         dataset_label=dataset_label,
     )
 
@@ -212,10 +204,10 @@ def plot_consumer_stakeholder(all_topn_results, dataset_label) -> None:
     """Consumer stakeholder: accuracy + list-experience metrics vs top-n."""
     _plot_topn_group(
         all_topn_results,
-        metric_bases=["Precision", "Recall", "NDCG", "MAP", "F1-Score",
-                      "Diversity", "Explainability", "Novelty", "Serendipity"],
-        subplot_labels=["Precision", "Recall", "NDCG", "MAP", "F1-Score",
-                        "Diversity", "Explainability", "Novelty", "Serendipity"],
+        metric_bases=["Precision", "Recall", "F1", "MAP", "NDCG",
+                      "Novelty", "Serendipity", "GenreEntropy", "ILD"],
+        subplot_labels=["Precision", "Recall", "F1-Score", "MAP", "NDCG",
+                        "Novelty", "Serendipity", "Genre Entropy", "ILD"],
         fig_name="stakeholder_consumer",
         dataset_label=dataset_label,
     )
@@ -225,9 +217,9 @@ def plot_producer_stakeholder(all_topn_results, dataset_label) -> None:
     """Producer/provider stakeholder: item-side exposure equity vs top-n."""
     _plot_topn_group(
         all_topn_results,
-        metric_bases=["ProviderReach", "CatalogCoverage", "LongTailCoverage",
+        metric_bases=["DOPM", "ProviderReach", "CatalogCoverage", "LongTailCoverage",
                       "MeanProviderExposure", "ProviderGini", "ProviderExposureError"],
-        subplot_labels=["Provider Reach", "Catalog Coverage", "Long-tail Coverage",
+        subplot_labels=["DOPM", "Provider Reach", "Catalog Coverage", "Long-tail Coverage",
                         "Mean Provider Exposure", "Provider Gini ↓", "Provider Exposure Error ↓"],
         fig_name="stakeholder_producer",
         dataset_label=dataset_label,
@@ -248,75 +240,111 @@ def plot_system_stakeholder(all_topn_results, dataset_label) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Bonus: Fairness bar chart (system-stakeholder highlight for MSRS)
+# Single-metric figures — one per requested comparison plot
 # ---------------------------------------------------------------------------
 
-def plot_fairness_bar(
+def plot_metric_vs_topn(
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
+    metric_base: str,
+    axis_label: str,
     dataset_label: str,
-    k: int = 10,
+    file_stem: str,
 ) -> None:
-    """Bar chart: Fairness@K across all models — highlights MSRS vs baselines."""
+    """One publication-size figure: ``metric`` vs Top-N, one line per model."""
     os.makedirs(FIG_DIR, exist_ok=True)
-    present = [m for m in MODEL_ORDER if m in all_topn_results]
-    scores = [_lookup(all_topn_results[m].get(k, {}), "Fairness", k) for m in present]
-    colors = [MODEL_COLORS.get(m, "grey") for m in present]
-    edge_widths = [2.5 if ("FAS-MOEA" in m or m == "MSRS") else 0.5 for m in present]
+    fig, ax = plt.subplots(figsize=(6.0, 4.6))
 
-    fig, ax = plt.subplots(figsize=(max(10, len(present) * 0.9), 4.5))
-    bars = ax.bar(present, scores, color=colors, edgecolor="black", linewidth=edge_widths)
-    ax.set_ylabel(f"Fairness@{k}", fontsize=12)
-    ax.set_title(f"System-Stakeholder Fairness@{k} — {dataset_label}", fontsize=12, fontweight="bold")
-    valid = [s for s in scores if not math.isnan(s)]
-    ax.set_ylim(0, min(1.05, max(valid, default=1.0) * 1.15))
-    ax.set_xticks(range(len(present)))
-    ax.set_xticklabels(present, rotation=35, ha="right", fontsize=9)
-    ax.grid(axis="y", linestyle="--", alpha=0.4)
-    for bar, val in zip(bars, scores):
-        if not math.isnan(val):
-            ax.text(bar.get_x() + bar.get_width() / 2, val + 0.005,
-                    f"{val:.3f}", ha="center", va="bottom", fontsize=8)
+    for model_name in MODEL_ORDER:
+        if model_name not in all_topn_results:
+            continue
+        topn_res = all_topn_results[model_name]
+        ys = [_lookup(topn_res.get(k, {}), metric_base, k) for k in TOP_N_VALUES]
+        ax.plot(TOP_N_VALUES, ys, label=_legend_label(model_name), **_style(model_name))
+
+    ax.set_xlabel("Top-N", fontsize=12)
+    ax.set_ylabel(axis_label, fontsize=12)
+    ax.set_xticks(TOP_N_VALUES)
+    ax.tick_params(labelsize=10)
+    ax.grid(True, linestyle="--", alpha=0.4)
+    ax.set_title(f"{axis_label} vs Top-N — {dataset_label}", fontsize=12, fontweight="bold")
+    ax.legend(fontsize=8.5, frameon=True, ncol=2)
+
     plt.tight_layout()
-    out = os.path.join(FIG_DIR, f"fairness_bar_{dataset_label.replace(' ', '_').lower()}_k{k}.png")
-    plt.savefig(out, dpi=150, bbox_inches="tight")
+    out = os.path.join(FIG_DIR, f"{file_stem}_{dataset_label.replace(' ', '_').lower()}.png")
+    plt.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print(f"  Saved {out}")
 
 
-# ---------------------------------------------------------------------------
-# Bonus: Serendipity bar chart
-# ---------------------------------------------------------------------------
-
-def plot_serendipity_bar(
+def plot_metric_bar(
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
+    metric_base: str,
+    axis_label: str,
     dataset_label: str,
+    file_stem: str,
     k: int = 10,
 ) -> None:
-    """Bar chart: Serendipity@K across all models."""
+    """One publication-size bar chart of ``metric``@k across all models."""
     os.makedirs(FIG_DIR, exist_ok=True)
     present = [m for m in MODEL_ORDER if m in all_topn_results]
-    scores = [_lookup(all_topn_results[m].get(k, {}), "Serendipity", k) for m in present]
+    scores = [_lookup(all_topn_results[m].get(k, {}), metric_base, k) for m in present]
     colors = [MODEL_COLORS.get(m, "grey") for m in present]
-    edge_widths = [2.5 if ("FAS-MOEA" in m or m == "MSRS") else 0.5 for m in present]
+    edge_widths = [2.5 if m == "MSRS" else 0.5 for m in present]
 
-    fig, ax = plt.subplots(figsize=(max(10, len(present) * 0.9), 4.5))
+    fig, ax = plt.subplots(figsize=(max(7.0, len(present) * 1.05), 4.6))
     bars = ax.bar(present, scores, color=colors, edgecolor="black", linewidth=edge_widths)
-    ax.set_ylabel(f"Serendipity@{k}", fontsize=12)
-    ax.set_title(f"System-Stakeholder Serendipity@{k} — {dataset_label}", fontsize=12, fontweight="bold")
+    ax.set_ylabel(f"{axis_label}@{k}", fontsize=12)
+    ax.set_title(f"{axis_label}@{k} — {dataset_label}", fontsize=12, fontweight="bold")
+
     valid = [s for s in scores if not math.isnan(s)]
-    ax.set_ylim(0, min(1.05, max(valid, default=1.0) * 1.15))
+    ax.set_ylim(0, max(valid, default=1.0) * 1.18)
     ax.set_xticks(range(len(present)))
-    ax.set_xticklabels(present, rotation=35, ha="right", fontsize=9)
+    ax.set_xticklabels([_legend_label(m) for m in present], rotation=25, ha="right", fontsize=9)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
+
+    span = max(valid, default=1.0)
     for bar, val in zip(bars, scores):
         if not math.isnan(val):
-            ax.text(bar.get_x() + bar.get_width() / 2, val + 0.002,
+            ax.text(bar.get_x() + bar.get_width() / 2, val + span * 0.015,
                     f"{val:.3f}", ha="center", va="bottom", fontsize=8)
+
     plt.tight_layout()
-    out = os.path.join(FIG_DIR, f"serendipity_bar_{dataset_label.replace(' ', '_').lower()}_k{k}.png")
-    plt.savefig(out, dpi=150, bbox_inches="tight")
+    out = os.path.join(FIG_DIR, f"{file_stem}_{dataset_label.replace(' ', '_').lower()}_k{k}.png")
+    plt.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print(f"  Saved {out}")
+
+
+#: The 12 vs-Top-N figures: (metric key base, axis label, output file stem).
+METRIC_FIGURES = [
+    ("Precision",        "Precision@K",           "01_precision"),
+    ("Recall",           "Recall@K",              "02_recall"),
+    ("F1",               "F1@K",                  "03_f1"),
+    ("MAP",              "MAP@K",                 "04_map"),
+    ("NDCG",             "NDCG@K",                "05_ndcg"),
+    ("Novelty",          "Novelty@K",             "06_novelty"),
+    ("Serendipity",      "Serendipity@K",         "07_serendipity"),
+    ("ILD",              "ILD@K (Genre Diversity)", "08_ild"),
+    ("GenreEntropy",     "Genre Entropy@K",       "09_genre_entropy"),
+    ("LongTailCoverage", "Long Tail Coverage@K",  "10_long_tail_coverage"),
+    ("Fairness",         "Fairness@K",            "12_fairness"),
+    ("DOPM",             "DOPM@K",                "13_dopm"),
+]
+
+
+def plot_comparison_figures(
+    all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
+    dataset_label: str,
+) -> None:
+    """The 13 MSRS-vs-baselines comparison figures."""
+    for metric_base, axis_label, file_stem in METRIC_FIGURES:
+        plot_metric_vs_topn(
+            all_topn_results, metric_base, axis_label, dataset_label, file_stem)
+
+    # Catalog coverage is a catalog-level property, so it reads as a bar chart.
+    plot_metric_bar(
+        all_topn_results, "CatalogCoverage", "Catalog Coverage",
+        dataset_label, "11_catalog_coverage")
 
 
 # ---------------------------------------------------------------------------
@@ -330,8 +358,9 @@ def generate_all_figures(
 ) -> None:
     """
     Called by main.py / compare_models.py after the comparison completes.
-    Generates Figures 5 & 6 plus bonus Fairness and Serendipity bar charts —
-    all MSRS-vs-baselines comparisons.
+
+    Generates the 13 single-metric comparison figures, plus grouped accuracy /
+    beyond-accuracy overviews and the three per-stakeholder panels.
 
     out_dir : if given, figures are written to <out_dir>/figures instead of the
               default results/figures (used for per-dataset result folders).
@@ -346,14 +375,12 @@ def generate_all_figures(
     os.makedirs(FIG_DIR, exist_ok=True)
 
     try:
-        plot_figure5(all_topn_results, dataset_label)
-        plot_figure6(all_topn_results, dataset_label)
-        # Per-stakeholder top-n figures (consumer / producer / system)
+        plot_comparison_figures(all_topn_results, dataset_label)
+        plot_accuracy_overview(all_topn_results, dataset_label)
+        plot_beyond_accuracy_overview(all_topn_results, dataset_label)
         plot_consumer_stakeholder(all_topn_results, dataset_label)
         plot_producer_stakeholder(all_topn_results, dataset_label)
         plot_system_stakeholder(all_topn_results, dataset_label)
-        plot_fairness_bar(all_topn_results, dataset_label)
-        plot_serendipity_bar(all_topn_results, dataset_label)
         print(f"  All figures saved to {FIG_DIR}")
     finally:
         FIG_DIR = prev_fig_dir
@@ -362,11 +389,12 @@ def generate_all_figures(
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Regenerate paper figures from saved results.")
+    parser = argparse.ArgumentParser(description="Regenerate figures from saved results.")
     parser.add_argument("--dataset", default="ml-100k", choices=["ml-100k", "ml-1m"])
     args = parser.parse_args()
 
-    topn_path = os.path.join(RESULTS_DIR, f"topn_results_{args.dataset}.pkl")
+    out_dir = os.path.join(RESULTS_DIR, args.dataset)
+    topn_path = os.path.join(out_dir, f"topn_results_{args.dataset}.pkl")
 
     if not os.path.exists(topn_path):
         print(f"\nNo results found at {topn_path}")
@@ -376,5 +404,5 @@ if __name__ == "__main__":
     with open(topn_path, "rb") as f:
         all_topn_results = pickle.load(f)
 
-    generate_all_figures(args.dataset, all_topn_results)
+    generate_all_figures(args.dataset, all_topn_results, out_dir=out_dir)
     print("Done.")

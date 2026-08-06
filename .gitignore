@@ -1,3 +1,14 @@
 data/
 __pycache__/
 *.pyc
+
+# SELFRec's Recommender base class writes a training log per run
+log/
+# and graph_recommender.evaluate() writes its own rec dumps here
+results/selfrec_output/
+
+# Per-run logs and prediction backups (transient, machine-specific)
+run_*.log
+run_*.err
+*.bak
+*.500users.bak

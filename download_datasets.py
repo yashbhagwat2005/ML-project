@@ -33,7 +33,11 @@ if __name__ == "__main__":
     # MovieLens 100k
     ml_url = "https://files.grouplens.org/datasets/movielens/ml-100k.zip"
     download_and_extract(ml_url, data_dir)
-    
+
+    # MovieLens 1M (the second evaluation dataset)
+    ml1m_url = "https://files.grouplens.org/datasets/movielens/ml-1m.zip"
+    download_and_extract(ml1m_url, data_dir)
+
     # MovieLens Latest Small (needed for IMDb ID linking)
     ml_small_url = "https://files.grouplens.org/datasets/movielens/ml-latest-small.zip"
     download_and_extract(ml_small_url, data_dir)

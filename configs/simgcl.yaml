@@ -1,0 +1,16 @@
+# SimGCL — https://arxiv.org/abs/2112.08679
+# Values from the official SELFRec config: external/selfrec/conf/SimGCL.yaml
+name: SimGCL
+
+emb_size: 64
+max_epoch: 30          # upstream default is 20
+batch_size: 2048
+lr: 0.001
+reg: 0.0001
+
+val_frac: 0.1
+
+params:
+  n_layer: 2
+  lambda: 0.5
+  eps: 0.1

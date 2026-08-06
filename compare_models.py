@@ -1,7 +1,11 @@
 """
 compare_models.py
 =================
-Orchestrates the full comparison of MSRS vs FAS-MOEA vs all baselines.
+Orchestrates the comparison of MSRS against the six baselines: NeuMF, LightGCN,
+SimGCL, XSimGCL, SGL, and LightGCL. Every baseline wraps its paper's official
+implementation (see ``external/README.md``) and is trained on the same split,
+with the same seed, the same candidate generation, and the same top-K
+evaluation, so the only difference between them is the model.
 
 Usage
 -----
@@ -9,22 +13,20 @@ Usage
     python compare_models.py --dataset ml-1m
     python compare_models.py --dataset ml-100k --msrs_results results/msrs_recs.json
 
-Outputs (in results/tables/ and results/figures/) — all MSRS-vs-baselines comparisons.
+Set ``BASELINE_EPOCHS`` to override every baseline's epoch budget at once
+(useful for quick runs — these are CPU-only full-graph GNNs).
 
-Per-stakeholder tables + top-n figures (paper Section 5 multi-stakeholder framing):
-    stakeholder_consumer_<ds> — Precision, Recall, NDCG, MAP, F1, Diversity,
-                                Explainability, Novelty, Serendipity
-    stakeholder_producer_<ds> — Provider Reach, Catalog/Long-tail Coverage,
-                                Mean Provider Exposure, Provider Gini,
-                                Provider Exposure Error (Eq. 12)
-    stakeholder_system_<ds>   — Fairness (Eq. 7), Exposure Gini, JS Divergence,
-                                Genre Coverage, System Utility
-
-Original paper artifacts (kept for continuity):
-    Table 3  — Precision, Recall, NDCG, MAP, F1  at @10
-    Table 4  — Diversity, Explainability, Novelty, Fairness, Serendipity at @10
-    Figure 5 — Top-n accuracy metric curves (n = 5, 10, 15, 20, 25, 30)
-    Figure 6 — Top-n beyond-accuracy metric curves
+Outputs, written under ``results/<dataset>/``
+---------------------------------------------
+tables/
+    stakeholder_{consumer,producer,system}_<ds>.csv  per-stakeholder metrics @10
+    accuracy_<ds>.csv / beyond_accuracy_<ds>.csv     consumer metric splits @10
+    msrs_vs_baselines_{...}_<ds>.csv                 MSRS vs best baseline
+    all_metrics_<ds>.csv                             every metric at every cutoff
+    significance_<ds>.csv                            paired tests vs MSRS
+figures/    the 13 comparison plots (see plot_results.py)
+predictions/<model>_recommendations.json
+topn_results_<ds>.pkl, peruser_results_<ds>.pkl
 """
 
 from __future__ import annotations
@@ -44,15 +46,18 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
-from baselines import (
-    PMOEA, CHMAOR, MaORAIMF, MOREM, CMOEAPeNN,
-    AEMCNsga2, MOEAMiAE, CrossGCL, DCRLRec,
-)
+import yaml
+
+from baselines import LightGCL, LightGCN, NeuMF, SGL, SimGCL, XSimGCL
 from baselines.base_recommender import BaseRecommender
-from evaluation import Evaluator, TopNEvaluator
-from evaluation import CONSUMER_METRICS, PRODUCER_METRICS, SYSTEM_METRICS, LOWER_IS_BETTER
+from evaluation import Evaluator, TopNEvaluator, derive_interaction_hours
+from evaluation import (
+    CONSUMER_METRICS, CONSUMER_ACCURACY_METRICS, CONSUMER_BEYOND_METRICS,
+    PRODUCER_METRICS, SYSTEM_METRICS, LOWER_IS_BETTER,
+)
 from evaluation.topn_evaluator import TOP_N_VALUES
-from fasmoea import FASMOEARunner
+
+CONFIG_DIR = os.path.join(BASE_DIR, "configs")
 
 
 # ---------------------------------------------------------------------------
@@ -214,43 +219,70 @@ def _print_table(df: pd.DataFrame, title: str) -> None:
 # Reusable building blocks (shared by main.py and the standalone CLI)
 # ---------------------------------------------------------------------------
 
-# Display order — baselines, then FAS-MOEA variants, then MSRS (added separately)
-BASELINE_ORDER = [
-    "PMOEA", "CHMAOR", "MaORA-IMF", "MOREM", "CMOEA-PeNN",
-    "AE-MC+NSGA-II", "MOEA-MIAE", "CrossGCL", "DCRLRec",
-    "FAS-MOEA (Item-CF)", "FAS-MOEA (User-CF)",
-]
+# Display order — baselines first, then MSRS (added separately after evaluation)
+BASELINE_ORDER = ["NeuMF", "LightGCN", "SimGCL", "XSimGCL", "SGL", "LightGCL"]
+
+#: Adapter class per baseline; each wraps that paper's official implementation.
+BASELINE_CLASSES = {
+    "NeuMF": NeuMF,
+    "LightGCN": LightGCN,
+    "SimGCL": SimGCL,
+    "XSimGCL": XSimGCL,
+    "SGL": SGL,
+    "LightGCL": LightGCL,
+}
+
+#: SELFRec-derived baselines share one adapter and one config shape.
+SELFREC_BASELINES = {"LightGCN", "SimGCL", "XSimGCL", "SGL"}
+
+
+def load_baseline_config(name: str) -> dict:
+    """Load ``configs/<name>.yaml`` — the official hyperparameters per baseline."""
+    path = os.path.join(CONFIG_DIR, f"{name.lower()}.yaml")
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
 
 def build_models(
-    pop_size: int = 50,
-    n_generations: int = 100,
     n_recommend: int = 30,
     seed: int = 42,
 ) -> Dict[str, BaseRecommender]:
-    """Instantiate all 9 baselines + the 2 FAS-MOEA variants.
+    """Instantiate all six baselines from their config files.
 
-    CrossGCL and DCRLRec are gradient-trained, not evolutionary, so
-    ``n_generations`` does not apply to them. They get an equivalent budget via
-    a training-epoch count, configurable with COMPARE_GNN_EPOCHS.
+    Every model gets the same seed and the same recommendation-list length, so
+    the only thing that differs between them is the model itself.
+
+    ``BASELINE_EPOCHS`` overrides the per-config epoch budget for every model at
+    once — useful for smoke runs, since these are CPU-only full-graph GNNs.
     """
-    common = dict(seed=seed, n_recommend=n_recommend)
-    gnn_epochs = int(os.environ.get("COMPARE_GNN_EPOCHS", "60"))
-    return {
-        "PMOEA":        PMOEA(pop_size=pop_size, n_generations=n_generations, **common),
-        "CHMAOR":       CHMAOR(pop_size=pop_size, n_generations=n_generations, **common),
-        "MaORA-IMF":    MaORAIMF(pop_size=pop_size, n_generations=n_generations, **common),
-        "MOREM":        MOREM(pop_size=pop_size, n_generations=n_generations, **common),
-        "CMOEA-PeNN":   CMOEAPeNN(pop_size=pop_size, n_generations=n_generations, **common),
-        "AE-MC+NSGA-II":AEMCNsga2(pop_size=pop_size, n_generations=n_generations, **common),
-        "MOEA-MIAE":    MOEAMiAE(sub_pop_size=pop_size, n_generations=n_generations, **common),
-        "CrossGCL":     CrossGCL(n_epochs=gnn_epochs, **common),
-        "DCRLRec":      DCRLRec(n_epochs=max(20, gnn_epochs // 2), **common),
-        "FAS-MOEA (Item-CF)": FASMOEARunner(
-            cf_mode="item", pop_size=pop_size, n_generations=n_generations, **common),
-        "FAS-MOEA (User-CF)": FASMOEARunner(
-            cf_mode="user", pop_size=pop_size, n_generations=n_generations, **common),
-    }
+    epoch_override = os.environ.get("BASELINE_EPOCHS")
+    models: Dict[str, BaseRecommender] = {}
+
+    for name in BASELINE_ORDER:
+        cfg = load_baseline_config(name)
+        params = dict(cfg.get("params", {}))
+        common = dict(seed=seed, n_recommend=n_recommend)
+
+        if name in SELFREC_BASELINES:
+            max_epoch = int(epoch_override or cfg["max_epoch"])
+            models[name] = BASELINE_CLASSES[name](
+                model_params=params,
+                emb_size=cfg["emb_size"],
+                max_epoch=max_epoch,
+                batch_size=cfg["batch_size"],
+                lr=cfg["lr"],
+                reg=cfg["reg"],
+                val_frac=cfg["val_frac"],
+                **common,
+            )
+        else:
+            # LightGCL and NeuMF take their hyperparameters flat.
+            if epoch_override:
+                epoch_key = "epoch" if name == "LightGCL" else "n_epochs"
+                params[epoch_key] = int(epoch_override)
+            models[name] = BASELINE_CLASSES[name](**params, **common)
+
+    return models
 
 
 def build_evaluator(
@@ -260,8 +292,6 @@ def build_evaluator(
     user_train_histories: Dict[int, List[int]],
 ) -> Tuple[Evaluator, TopNEvaluator]:
     """Build the shared Evaluator + TopNEvaluator for one dataset split."""
-    from fasmoea.fasmoea_model import derive_interaction_hours
-
     item_features, item_feat_idx = build_item_features(train_df)
     evaluator = Evaluator(
         ratings_df=train_df,
@@ -310,7 +340,7 @@ def _msrs_focus_summary(
     """MSRS-vs-best-baseline summary for one stakeholder table.
 
     For every metric column, compares MSRS against the best of all other models
-    (baselines + FAS-MOEA), honouring lower-is-better metrics, and reports the
+    baselines, honouring lower-is-better metrics, and reports the
     percentage improvement and whether MSRS wins. Keeps every stakeholder's
     output centred on the MSRS comparison.
     """
@@ -364,8 +394,8 @@ def _build_tables(
 ) -> Dict[str, pd.DataFrame]:
     """Build, print, and save one table per stakeholder (consumer/producer/system).
 
-    Also emits the paper's original Table 3 (accuracy) and Table 4
-    (beyond-accuracy) as subsets of the consumer stakeholder, for continuity.
+    Also emits the accuracy / beyond-accuracy splits of the consumer stakeholder
+    and a long-format CSV holding every metric at every cutoff.
     """
     # Preserve a stable, paper-like row order
     order = [m for m in BASELINE_ORDER if m in all_topn_results]
@@ -387,24 +417,52 @@ def _build_tables(
     _save_table(system_tbl, f"stakeholder_system_{dataset}", out_dir=out_dir)
 
     # MSRS-focused comparison summary for each stakeholder (MSRS vs best of all
-    # baselines + FAS-MOEA). Skipped automatically if MSRS is not present.
+    # baselines). Skipped automatically if MSRS is not present.
     _msrs_focus_summary(consumer_tbl, "consumer", dataset, out_dir)
     _msrs_focus_summary(producer_tbl, "producer", dataset, out_dir)
     _msrs_focus_summary(system_tbl, "system", dataset, out_dir)
 
-    # ---- Original paper tables (kept for continuity) ----
-    table3 = _stakeholder_table(
-        all_topn_results, order, ["Precision", "Recall", "NDCG", "MAP", "F1-Score"])
-    table4 = _stakeholder_table(
-        all_topn_results, order, ["Diversity", "Explainability", "Novelty", "Fairness", "Serendipity"])
-    _save_table(table3, f"table3_accuracy_{dataset}", out_dir=out_dir)
-    _save_table(table4, f"table4_beyond_accuracy_{dataset}", out_dir=out_dir)
+    # ---- Accuracy / beyond-accuracy splits at @10 ----
+    accuracy_tbl = _stakeholder_table(all_topn_results, order, CONSUMER_ACCURACY_METRICS)
+    beyond_tbl = _stakeholder_table(all_topn_results, order, CONSUMER_BEYOND_METRICS)
+    _save_table(accuracy_tbl, f"accuracy_{dataset}", out_dir=out_dir)
+    _save_table(beyond_tbl, f"beyond_accuracy_{dataset}", out_dir=out_dir)
+
+    # ---- Every metric at every cutoff, long format ----
+    _save_all_metrics_csv(all_topn_results, order, dataset, out_dir)
 
     return {
         "consumer": consumer_tbl,
         "producer": producer_tbl,
         "system": system_tbl,
     }
+
+
+def _save_all_metrics_csv(
+    all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
+    order: List[str],
+    dataset: str,
+    out_dir: str,
+) -> pd.DataFrame:
+    """Write one long-format CSV holding every model/cutoff/metric value."""
+    rows = []
+    for model_name in order:
+        for k, metrics_at_k in sorted(all_topn_results[model_name].items()):
+            for metric_key, value in metrics_at_k.items():
+                base = metric_key.split("@")[0]
+                rows.append({
+                    "Model": model_name,
+                    "K": k,
+                    "Metric": base,
+                    "MetricKey": metric_key,
+                    "Value": value,
+                })
+    df = pd.DataFrame(rows)
+    path = os.path.join(out_dir, "tables", f"all_metrics_{dataset}.csv")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    df.to_csv(path, index=False)
+    print(f"  Saved {path}  ({len(df):,} rows)")
+    return df
 
 
 def run_full_comparison(
@@ -417,17 +475,16 @@ def run_full_comparison(
     msrs_recs: Optional[Dict[int, List[int]]] = None,
     msrs_predicted_ratings: Optional[Dict[int, Dict[int, float]]] = None,
     n_recommend: int = 30,
-    pop_size: int = 50,
-    n_generations: int = 100,
     seed: int = 42,
     make_figures: bool = True,
 ) -> Dict[str, Dict[int, Dict[str, float]]]:
     """
     Core comparison routine shared by main.py and the standalone CLI.
 
-    Fits all baselines + FAS-MOEA on ``train_df`` (id-space), evaluates them and
+    Fits all six baselines on ``train_df`` (id-space), evaluates them and
     (optionally) a pre-computed MSRS recommendation dict against ``ground_truth``,
-    then writes Tables 3/4, raw pickles, and figures into ``out_dir``.
+    then writes tables, CSVs, raw pickles, significance tests, and figures into
+    ``out_dir``.
 
     Returns all_topn_results.
     """
@@ -444,10 +501,11 @@ def run_full_comparison(
         train_df, items_df, ground_truth, user_train_histories
     )
 
-    models = build_models(pop_size, n_generations, n_recommend, seed)
+    models = build_models(n_recommend, seed)
 
-    print("  Training and evaluating baselines + FAS-MOEA ...")
+    print("  Training and evaluating baselines ...")
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]] = {}
+    all_peruser_results: Dict[str, Dict[int, Dict[str, Dict[int, float]]]] = {}
 
     for model_name, model in models.items():
         t0 = time.time()
@@ -457,31 +515,44 @@ def run_full_comparison(
             test_user_ids, n=n_recommend, user_histories=user_train_histories
         )
 
-        safe_model_name = model_name.replace(" ", "_").replace("(", "").replace(")", "").replace("+", "plus").lower()
-        rec_path = os.path.join(predictions_dir, f"{safe_model_name}_recommendations.json")
+        rec_path = os.path.join(predictions_dir, f"{model_name.lower()}_recommendations.json")
         with open(rec_path, "w", encoding="utf-8") as f:
             json.dump({str(k): [int(i) for i in v] for k, v in recs.items()}, f, indent=2)
 
-        topn_res = topn_eval.evaluate_all(recs, predicted_ratings=pred_r)
-        all_topn_results[model_name] = topn_res
-        print(f"done ({time.time() - t0:.0f}s)  F1@10={topn_res[10].get('F1-Score', 0):.4f}  "
-              f"Fairness@10={topn_res[10].get('Fairness', 0):.4f}")
+        all_topn_results[model_name] = topn_eval.evaluate_all(recs, predicted_ratings=pred_r)
+        all_peruser_results[model_name] = topn_eval.evaluate_per_user_all(
+            recs, predicted_ratings=pred_r)
+        print(f"done ({time.time() - t0:.0f}s)  "
+              f"F1@10={all_topn_results[model_name][10].get('F1@10', 0):.4f}  "
+              f"Fairness@10={all_topn_results[model_name][10].get('Fairness@10', 0):.4f}")
 
     # MSRS (pre-computed elsewhere; passed in id-space)
     if msrs_recs:
         print("    -> MSRS ...", end=" ", flush=True)
-        msrs_topn = topn_eval.evaluate_all(msrs_recs, predicted_ratings=msrs_predicted_ratings)
-        all_topn_results["MSRS"] = msrs_topn
-        print(f"done  F1@10={msrs_topn[10].get('F1-Score', 0):.4f}  "
-              f"Fairness@10={msrs_topn[10].get('Fairness', 0):.4f}")
+        all_topn_results["MSRS"] = topn_eval.evaluate_all(
+            msrs_recs, predicted_ratings=msrs_predicted_ratings)
+        all_peruser_results["MSRS"] = topn_eval.evaluate_per_user_all(
+            msrs_recs, predicted_ratings=msrs_predicted_ratings)
+        print(f"done  F1@10={all_topn_results['MSRS'][10].get('F1@10', 0):.4f}  "
+              f"Fairness@10={all_topn_results['MSRS'][10].get('Fairness@10', 0):.4f}")
 
-    # Tables
+    # Tables + long-format CSV
     _build_tables(all_topn_results, dataset, out_dir)
 
     # Raw pickles (per-dataset)
     import pickle
     with open(os.path.join(out_dir, f"topn_results_{dataset}.pkl"), "wb") as f:
         pickle.dump(all_topn_results, f)
+    with open(os.path.join(out_dir, f"peruser_results_{dataset}.pkl"), "wb") as f:
+        pickle.dump(all_peruser_results, f)
+
+    # Paired significance tests of every baseline against MSRS
+    if "MSRS" in all_peruser_results:
+        try:
+            from significance_test import run_significance_tests
+            run_significance_tests(dataset, all_peruser_results, out_dir=out_dir)
+        except Exception as e:
+            print(f"  WARNING: significance testing failed: {e}")
 
     if make_figures:
         try:
@@ -495,21 +566,19 @@ def run_full_comparison(
 
 
 # ---------------------------------------------------------------------------
-# Standalone experiment (baselines + FAS-MOEA only, optional MSRS from JSON)
+# Standalone experiment (baselines only, optional MSRS loaded from JSON)
 # ---------------------------------------------------------------------------
 
 def run_experiment(
     dataset: str,
     msrs_recs_path: Optional[str],
     n_recommend: int = 30,
-    pop_size: int = 50,
-    n_generations: int = 100,
     seed: int = 42,
     verbose: bool = True,
 ) -> None:
     """
     Standalone entry point that loads its own split from the raw dataset files.
-    For the full MSRS + FAS-MOEA + baselines pipeline on both datasets, run
+    For the full MSRS + baselines pipeline on both datasets, run
     ``python main.py`` instead.
     """
     loader = LOADERS.get(dataset)
@@ -526,7 +595,7 @@ def run_experiment(
     msrs_recs_path = msrs_recs_path or os.path.join(RESULTS_DIR, "msrs_recs.json")
     msrs_recs = load_msrs_results(msrs_recs_path)
     if msrs_recs is None:
-        print(f"  (no MSRS results at {msrs_recs_path} — running baselines + FAS-MOEA only)")
+        print(f"  (no MSRS results at {msrs_recs_path} — running baselines only)")
 
     out_dir = os.path.join(RESULTS_DIR, dataset)
     print("[2/2] Running comparison ...")
@@ -539,22 +608,18 @@ def run_experiment(
         out_dir=out_dir,
         msrs_recs=msrs_recs,
         n_recommend=n_recommend,
-        pop_size=pop_size,
-        n_generations=n_generations,
         seed=seed,
     )
-    print(f"\n✓ Experiment complete for {dataset}.")
+    print(f"\n[OK] Experiment complete for {dataset}.")
 
 
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="FAS-MOEA vs Baselines comparison")
+    parser = argparse.ArgumentParser(description="MSRS vs baselines comparison")
     parser.add_argument("--dataset", choices=list(LOADERS), default="ml-100k")
     parser.add_argument("--msrs_results", default=None,
                         help="Path to MSRS recommendations JSON ({user_id: [item_ids]})")
-    parser.add_argument("--pop_size", type=int, default=50)
-    parser.add_argument("--n_generations", type=int, default=100)
     parser.add_argument("--n_recommend", type=int, default=30)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -563,7 +628,5 @@ if __name__ == "__main__":
         dataset=args.dataset,
         msrs_recs_path=args.msrs_results,
         n_recommend=args.n_recommend,
-        pop_size=args.pop_size,
-        n_generations=args.n_generations,
         seed=args.seed,
     )

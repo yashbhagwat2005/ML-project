@@ -5,14 +5,42 @@ system-stakeholder metrics using the shared metric functions.
 
 from __future__ import annotations
 
+import datetime
 import os
+from collections import Counter
 from typing import Any, Dict, List, Optional, Set
 
 import numpy as np
 import pandas as pd
 
-from .metrics import compute_all_metrics
-from .stakeholder_metrics import compute_producer_metrics, compute_system_metrics
+from .metrics import (
+    average_precision_at_k, compute_all_metrics, f1_score, genre_entropy,
+    ild_genre_diversity, ndcg_at_k, novelty, precision_at_k, recall_at_k,
+    serendipity,
+)
+from .stakeholder_metrics import (
+    build_genre_igf, compute_producer_metrics, compute_system_metrics, dopm_at_k,
+)
+
+
+def derive_interaction_hours(ratings_df: pd.DataFrame) -> Dict[int, int]:
+    """Dominant interaction hour per user, used by the serendipity context term.
+
+    Falls back to hour 12 when timestamps are unavailable or unparseable.
+    """
+    if "timestamp" not in ratings_df.columns:
+        return {int(uid): 12 for uid in ratings_df["user_id"].unique()}
+
+    hours: Dict[int, Counter] = {}
+    for _, row in ratings_df.iterrows():
+        uid = int(row["user_id"])
+        try:
+            hour = datetime.datetime.utcfromtimestamp(int(row["timestamp"])).hour
+        except Exception:
+            hour = 12
+        hours.setdefault(uid, Counter())[hour] += 1
+
+    return {uid: counts.most_common(1)[0][0] for uid, counts in hours.items()}
 
 
 class Evaluator:
@@ -59,6 +87,7 @@ class Evaluator:
         # Genre info
         self.item_genres = self._parse_genres(items_df)
         self.global_genre_dist = self._compute_global_genre_dist(ratings_df)
+        self.genre_igf = build_genre_igf(self.item_genres)
 
         # ---- Provider / system stakeholder context ----
         # Providers = item IDs (paper Table 2: "providers (items)"). The full
@@ -156,11 +185,14 @@ class Evaluator:
             all_items=self.all_items,
             item_popularity=self.item_popularity,
             k=k,
+            user_histories=self.user_train_histories,
+            item_genres=self.item_genres,
+            genre_igf=self.genre_igf,
         )
 
         # 3. System/platform-stakeholder metrics (balancing indices). The
         # genre-aware Fairness value (Eq. 7) is computed in the consumer pass.
-        fairness_value = consumer.get("Fairness", 0.0)
+        fairness_value = consumer.get(f"Fairness@{k}", 0.0)
         system = compute_system_metrics(
             recommendations=eval_recs,
             providers_of_item=self.providers_of_item,
@@ -179,6 +211,59 @@ class Evaluator:
         merged.update(producer)
         merged.update(system)
         return merged
+
+    def evaluate_per_user(
+        self,
+        recommendations: Dict[int, List],
+        predicted_ratings: Optional[Dict[int, Dict[int, float]]] = None,
+        k: int = 10,
+    ) -> Dict[str, Dict[int, float]]:
+        """Per-user values for the metrics that decompose to one number per user.
+
+        Returned as ``{metric: {user_id: value}}``, which the significance tests
+        pair up across models. Only the metrics in
+        ``stakeholder_metrics.PAIRED_TESTABLE_METRICS`` appear here — coverage,
+        Gini, and divergence are cross-user aggregates with no per-user value.
+        """
+        predicted_ratings = predicted_ratings or {}
+        results: Dict[str, Dict[int, float]] = {
+            f"{m}@{k}": {} for m in
+            ["Precision", "Recall", "F1", "MAP", "NDCG",
+             "Novelty", "Serendipity", "GenreEntropy", "ILD", "DOPM"]
+        }
+
+        for uid, recs in recommendations.items():
+            if uid not in self.test_ground_truth:
+                continue
+            relevant = self.test_ground_truth[uid]
+            top_k = recs[:k]
+
+            prec = precision_at_k(top_k, relevant, k)
+            rec = recall_at_k(top_k, relevant, k)
+            results[f"Precision@{k}"][uid] = prec
+            results[f"Recall@{k}"][uid] = rec
+            results[f"F1@{k}"][uid] = f1_score(prec, rec)
+            results[f"MAP@{k}"][uid] = average_precision_at_k(top_k, relevant, k)
+            results[f"NDCG@{k}"][uid] = ndcg_at_k(top_k, relevant, k)
+            results[f"Novelty@{k}"][uid] = novelty(
+                top_k, self.item_popularity, self.max_popularity)
+            results[f"GenreEntropy@{k}"][uid] = genre_entropy(top_k, self.item_genres)
+            results[f"ILD@{k}"][uid] = ild_genre_diversity(top_k, self.item_genres)
+
+            # Reuse the aggregate implementations on a single-user dict so the
+            # per-user and aggregate numbers cannot drift apart.
+            single = {uid: top_k}
+            results[f"Serendipity@{k}"][uid] = serendipity(
+                single, self.user_train_histories, self.test_ground_truth,
+                self.item_popularity, self.max_popularity, self.interaction_hours,
+                predicted_ratings=predicted_ratings,
+                threshold=self.serendipity_threshold,
+            )
+            results[f"DOPM@{k}"][uid] = dopm_at_k(
+                single, self.user_train_histories, self.item_genres, self.genre_igf, k,
+            )
+
+        return results
 
     def evaluate_model(
         self,

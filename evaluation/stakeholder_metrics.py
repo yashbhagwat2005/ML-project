@@ -35,14 +35,18 @@ import numpy as np
 # ---------------------------------------------------------------------------
 
 # Consumer: accuracy / ranking + the user's personal list experience.
-CONSUMER_METRICS = [
-    "Precision", "Recall", "NDCG", "MAP", "F1-Score",
-    "Diversity", "Explainability", "Novelty", "Serendipity",
+CONSUMER_ACCURACY_METRICS = ["Precision", "Recall", "F1", "MAP", "NDCG"]
+CONSUMER_BEYOND_METRICS = [
+    "Novelty", "Serendipity", "GenreEntropy", "ILD",
+    "CatalogCoverage", "LongTailCoverage",
+]
+CONSUMER_METRICS = CONSUMER_ACCURACY_METRICS + [
+    "Novelty", "Serendipity", "GenreEntropy", "ILD", "Diversity", "Explainability",
 ]
 
-# Producer / provider: item-side exposure equity (§5.6.4).
+# Producer / provider: item-side exposure equity (§5.6.4) plus DOPM.
 PRODUCER_METRICS = [
-    "ProviderReach", "CatalogCoverage", "LongTailCoverage",
+    "DOPM", "ProviderReach", "CatalogCoverage", "LongTailCoverage",
     "MeanProviderExposure", "ProviderGini", "ProviderExposureError",
 ]
 
@@ -51,8 +55,24 @@ SYSTEM_METRICS = [
     "Fairness", "ExposureGini", "JSDivergence", "GenreCoverage", "SystemUtility",
 ]
 
+# The 13 metrics reported in the MSRS-vs-baselines comparison figures.
+REPORTED_METRICS = [
+    "Precision", "Recall", "F1", "MAP", "NDCG",
+    "Novelty", "Serendipity", "ILD", "GenreEntropy",
+    "LongTailCoverage", "CatalogCoverage", "Fairness", "DOPM",
+]
+
 # Metrics for which lower is better (used when styling tables / picking winners).
 LOWER_IS_BETTER = {"ProviderGini", "ProviderExposureError", "ExposureGini", "JSDivergence"}
+
+# Metrics that decompose to a per-user value, so MSRS can be compared against a
+# baseline with a paired significance test. Everything else in the metric dict
+# is a cross-user aggregate (coverage, Gini, divergence) with a single value per
+# model, which no paired test applies to.
+PAIRED_TESTABLE_METRICS = [
+    "Precision", "Recall", "F1", "MAP", "NDCG",
+    "Novelty", "Serendipity", "GenreEntropy", "ILD", "DOPM",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -210,6 +230,76 @@ def mean_provider_exposure(exposure_counts: Counter, all_providers: Set) -> floa
     return float(np.mean([exposure_counts.get(p, 0) / total_slots for p in all_providers]))
 
 
+def build_genre_igf(item_genres: Dict[int, List[str]]) -> Dict[str, float]:
+    """Eq. 1 — Inverse Genre Frequency, IGF(g) = 1 + log(|T| / |T_g|).
+
+    Rare genres carry more weight, so exposing them counts for more.
+    """
+    n_items = len(item_genres)
+    if n_items == 0:
+        return {}
+    counts: Counter = Counter()
+    for genres in item_genres.values():
+        for g in genres:
+            counts[g] += 1
+    return {g: 1.0 + math.log(n_items / c) for g, c in counts.items() if c > 0}
+
+
+def dopm_at_k(
+    recommendations: Dict[int, List],
+    user_histories: Dict[int, List],
+    item_genres: Dict[int, List[str]],
+    genre_igf: Dict[str, float],
+    k: int,
+    epsilon: float = 0.01,
+) -> float:
+    """Eqs. 1-3 — Diversity-Oriented Personalised Metric, averaged over users.
+
+    For each recommended item, its genres are scored by the user's remaining
+    appetite for that genre (1 - the share of their history in it, floored at
+    ``epsilon``) weighted by the genre's IGF, then averaged over the item's
+    genres. Higher means the list serves genres the user is not already
+    saturated with, favouring under-exposed genres.
+
+    Unlike ``dopm.DOPMRecommender`` (the MSRS optimisation objective, which
+    multiplies by the model's predicted rating), this evaluation-side version
+    omits the rating factor: raw scores are on incompatible scales across model
+    families, so including them would compare units rather than behaviour. This
+    mirrors the reasoning already applied to the serendipity relevance gate.
+    """
+    if not recommendations:
+        return 0.0
+
+    user_scores = []
+    for user_id, recs in recommendations.items():
+        top_k = recs[:k]
+        if not top_k:
+            continue
+
+        # Genre fatigue from the user's training history (Eq. 2).
+        hist_counts: Counter = Counter()
+        for item in user_histories.get(user_id, []):
+            for g in item_genres.get(item, []):
+                hist_counts[g] += 1
+        hist_total = sum(hist_counts.values())
+
+        item_scores = []
+        for item in top_k:
+            genres = item_genres.get(item, [])
+            if not genres:
+                continue
+            total = 0.0
+            for g in genres:
+                fatigue = hist_counts.get(g, 0) / hist_total if hist_total else 0.0
+                total += max(epsilon, 1.0 - fatigue) * genre_igf.get(g, 1.0)
+            item_scores.append(total / len(genres))
+
+        if item_scores:
+            user_scores.append(float(np.mean(item_scores)))
+
+    return float(np.mean(user_scores)) if user_scores else 0.0
+
+
 def compute_producer_metrics(
     recommendations: Dict[int, List],
     providers_of_item: Dict[int, int],
@@ -218,6 +308,9 @@ def compute_producer_metrics(
     all_items: Set,
     item_popularity: Dict[int, int],
     k: int,
+    user_histories: Dict[int, List] = None,
+    item_genres: Dict[int, List[str]] = None,
+    genre_igf: Dict[str, float] = None,
 ) -> Dict[str, float]:
     """All producer/provider-stakeholder metrics at cutoff ``k``."""
     exposure_counts = _provider_exposure_counts(recommendations, providers_of_item, k)
@@ -232,13 +325,18 @@ def compute_producer_metrics(
     p_gini = gini_coefficient(exposure_vector)
     p_error = provider_exposure_error(exposure_counts, all_providers, supply_dist)
 
+    dopm = dopm_at_k(
+        recommendations, user_histories or {}, item_genres or {}, genre_igf or {}, k,
+    )
+
     return {
-        "ProviderReach": round(reach, 4),
-        "CatalogCoverage": round(cov, 4),
-        "LongTailCoverage": round(lt_cov, 4),
-        "MeanProviderExposure": round(mean_exp, 6),
-        "ProviderGini": round(p_gini, 4),
-        "ProviderExposureError": round(p_error, 6),
+        f"DOPM@{k}": round(dopm, 4),
+        f"ProviderReach@{k}": round(reach, 4),
+        f"CatalogCoverage@{k}": round(cov, 4),
+        f"LongTailCoverage@{k}": round(lt_cov, 4),
+        f"MeanProviderExposure@{k}": round(mean_exp, 6),
+        f"ProviderGini@{k}": round(p_gini, 4),
+        f"ProviderExposureError@{k}": round(p_error, 6),
     }
 
 
@@ -294,14 +392,14 @@ def compute_system_metrics(
 
     g_cov = genre_coverage(recommendations, item_genres, all_genres, k)
 
-    consumer_utility = consumer_metrics.get("F1-Score", 0.0)
+    consumer_utility = consumer_metrics.get(f"F1@{k}", 0.0)
     provider_equity = 1.0 - exposure_gini
     system_utility = _harmonic_mean([consumer_utility, fairness_value, provider_equity])
 
     return {
-        "Fairness": round(fairness_value, 4),
-        "ExposureGini": round(exposure_gini, 4),
-        "JSDivergence": round(js_div, 4),
-        "GenreCoverage": round(g_cov, 4),
-        "SystemUtility": round(system_utility, 4),
+        f"Fairness@{k}": round(fairness_value, 4),
+        f"ExposureGini@{k}": round(exposure_gini, 4),
+        f"JSDivergence@{k}": round(js_div, 4),
+        f"GenreCoverage@{k}": round(g_cov, 4),
+        f"SystemUtility@{k}": round(system_utility, 4),
     }

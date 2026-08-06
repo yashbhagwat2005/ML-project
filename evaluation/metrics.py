@@ -141,6 +141,43 @@ def explainability(recommended: List, user_history: List,
     return float(np.clip(per_item_sim, 0.0, 1.0))
 
 
+def genre_entropy(recommended: List, item_genres: Dict[int, List[str]]) -> float:
+    """Normalised Shannon entropy of the genre distribution of one list.
+
+    H = -sum_g p(g) log p(g), divided by log(n_distinct_genres) so the result is
+    in [0, 1] and comparable across lists of different genre breadth. Higher
+    means the list spreads its genre mass more evenly.
+    """
+    dist = _genre_distribution(recommended, item_genres)
+    probs = [p for p in dist.values() if p > 0]
+    if len(probs) < 2:
+        return 0.0
+    entropy = -sum(p * math.log(p) for p in probs)
+    return float(entropy / math.log(len(probs)))
+
+
+def ild_genre_diversity(recommended: List, item_genres: Dict[int, List[str]]) -> float:
+    """Intra-list distance over genres — mean pairwise (1 - Jaccard similarity).
+
+    Genre-based counterpart to :func:`diversity`, which measures distance in the
+    latent item-feature space instead. Higher means the recommended items share
+    fewer genres with each other.
+    """
+    genre_sets = [set(item_genres.get(item, [])) for item in recommended]
+    genre_sets = [g for g in genre_sets if g]
+    if len(genre_sets) < 2:
+        return 0.0
+
+    total, count = 0.0, 0
+    for i in range(len(genre_sets)):
+        for j in range(i + 1, len(genre_sets)):
+            union = genre_sets[i] | genre_sets[j]
+            jaccard = len(genre_sets[i] & genre_sets[j]) / len(union) if union else 0.0
+            total += 1.0 - jaccard
+            count += 1
+    return float(total / count) if count else 0.0
+
+
 def _genre_distribution(items: List, item_genres: Dict[int, List[str]]) -> Counter:
     """Count genre occurrences across items, normalised to a probability distribution."""
     counts: Counter = Counter()
@@ -310,6 +347,12 @@ def compute_all_metrics(
     div = float(np.mean([
         diversity(r, item_features, item_index) for r in all_recs
     ]))
+    ild = float(np.mean([
+        ild_genre_diversity(r, item_genres) for r in all_recs
+    ]))
+    g_entropy = float(np.mean([
+        genre_entropy(r, item_genres) for r in all_recs
+    ]))
     nov = float(np.mean([
         novelty(r, item_popularity, max_popularity) for r in all_recs
     ]))
@@ -329,10 +372,12 @@ def compute_all_metrics(
         f"Recall@{k}": round(rec, 4),
         f"NDCG@{k}": round(ndcg, 4),
         f"MAP@{k}": round(_map, 4),
-        "F1-Score": round(f1, 4),
-        "Diversity": round(div, 4),
-        "Explainability": round(expl, 4),
-        "Novelty": round(nov, 4),
-        "Fairness": round(fair, 4),
-        "Serendipity": round(seren, 4),
+        f"F1@{k}": round(f1, 4),
+        f"Diversity@{k}": round(div, 4),
+        f"ILD@{k}": round(ild, 4),
+        f"GenreEntropy@{k}": round(g_entropy, 4),
+        f"Explainability@{k}": round(expl, 4),
+        f"Novelty@{k}": round(nov, 4),
+        f"Fairness@{k}": round(fair, 4),
+        f"Serendipity@{k}": round(seren, 4),
     }
