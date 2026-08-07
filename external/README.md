@@ -11,68 +11,112 @@ The adapters that connect this code to the project's evaluation pipeline live in
 
 ## Provenance
 
-| Baseline | Upstream repository | Commit | Files vendored |
-|---|---|---|---|
-| LightGCN | https://github.com/Coder-Yu/SELFRec | `5b02294` | `model/graph/LightGCN.py`, `conf/LightGCN.yaml` |
-| SGL | https://github.com/Coder-Yu/SELFRec | `5b02294` | `model/graph/SGL.py`, `conf/SGL.yaml` |
-| SimGCL | https://github.com/Coder-Yu/SELFRec | `5b02294` | `model/graph/SimGCL.py`, `conf/SimGCL.yaml` |
-| XSimGCL | https://github.com/Coder-Yu/SELFRec | `5b02294` | `model/graph/XSimGCL.py`, `conf/XSimGCL.yaml` |
-| LightGCL | https://github.com/HKUDS/LightGCL | `5590453` | `model.py`, `utils.py`, `parser.py` |
-
-Shared SELFRec infrastructure imported by the four SELFRec models is vendored
-alongside them: `base/{recommender,graph_recommender,torch_interface}.py`,
-`data/{data,graph,ui_graph,augmentor,loader}.py`, and
-`util/{sampler,loss_torch,algorithm,conf,evaluation,logger,structure}.py`.
+| Baseline | Upstream repository | Branch | Commit | Files vendored |
+|---|---|---|---|---|
+| FairRec | https://github.com/gourabkumarpatro/FairRec | `master` | `1d14c80` | `FairRec.py`, `FairRecPlus.py`, `baselines.py` |
+| FairRec+ | https://github.com/gourabkumarpatro/FairRec | `master` | `1d14c80` | (same repo — `FairRecPlus.py`) |
+| CPFair | https://github.com/rahmanidashti/CPFairRecSys | `main` | — | `fair_model.ipynb` → `cpfair/fair_model.py` |
+| P-MMF | https://github.com/XuChen0427/P-MMF | **`master`** | `a388583` | `P-MMF.py` → `pmmf/p_mmf.py` |
+| FairSort | https://github.com/WuGL-CS/FairSort | `main` | `e928d6a` | `FairSort_OffLine/{FairSort_Offline.py, FairSort_Utils.py}` |
 
 ### Papers
 
-- LightGCN — https://arxiv.org/abs/2002.02126
-- SGL — https://arxiv.org/abs/2010.10783
-- SimGCL — https://arxiv.org/abs/2112.08679
-- XSimGCL — https://arxiv.org/abs/2209.02544
-- LightGCL — https://arxiv.org/abs/2302.08191
-- NeuMF / NCF — https://arxiv.org/abs/1708.05031
+- FairRec / FairRec+ — https://arxiv.org/abs/2002.10764 (WWW 2020)
+- CPFair — https://doi.org/10.1145/3477495.3531959 (SIGIR 2022)
+- P-MMF — https://arxiv.org/abs/2303.06660 (WWW 2023)
+- FairSort — https://arxiv.org/abs/2412.00424 (IEEE TKDE 2024)
 
-## Substitutions
+### Renames
 
-Two of the originally-requested repositories cannot run on this environment
-(Python 3.12), so a functionally equivalent official source was used instead:
+Two files could not keep their original names:
 
-- **LightGCN**: https://github.com/kuandeng/LightGCN is TensorFlow 1.x
-  (session/placeholder API). TF 1.x has no build for Python 3.12 — pip offers
-  only TF >= 2.16. SELFRec's PyTorch `LightGCN.py` is used instead: same paper,
-  actively maintained, and the same framework as the other three SELFRec models.
-- **SGL**: https://github.com/wujcan/SGL pins `tensorflow==1.12.3`,
-  `numpy==1.16.4`, and `pandas==0.17` — none of which build on Python 3.12.
-  SELFRec's PyTorch `SGL.py` is used instead, configured as SGL-ED
-  (`aug_type: 1`, edge dropout), the paper's primary variant.
-- **NeuMF**: https://github.com/hexiangnan/neural_collaborative_filtering is
-  Theano + Keras 1.x. Theano fails to build on Python 3.12
-  (`configparser.SafeConfigParser` was removed), and the Keras 1 API it uses
-  (`Merge`, `keras.initializations`) no longer exists. This project's own
-  `ncf_model.NeuMF` — the same GMF + MLP fusion architecture described in the
-  paper — is wrapped as the NeuMF baseline instead. It therefore lives in
-  `../ncf_model.py`, not here.
+- `P-MMF.py` → `pmmf/p_mmf.py` — a hyphen is not a legal Python identifier, so
+  the original name is not importable. Contents unchanged.
+- CPFair ships its implementation inside `fair_model.ipynb`; the
+  `fairness_optimisation()` cell is extracted verbatim into
+  `cpfair/fair_model.py`.
 
-## The only modification made to vendored files
+---
 
-Every upstream file calls `.cuda()` unconditionally. This project runs on a
-CPU-only PyTorch build, so those calls raise `RuntimeError` immediately and no
-baseline could train at all. The single mechanical change applied is:
+## Patches applied
 
-- SELFRec models: `.cuda()` → `.to(DEVICE)`, with `from util.device import DEVICE`
-  added. `util/device.py` is a new shim file (clearly marked as such) that
-  resolves to CUDA when available and CPU otherwise.
-- LightGCL: `.cuda(torch.device(x))` → `.to(torch.device(x))`. These files
-  already carried a `device` variable, so no shim was needed.
+Every change below is mechanical and required to make the code **run** on this
+environment. None alters an algorithm, an objective, a hyperparameter, or a
+training loop. Each is marked with a `DEVIATION` comment at its site.
 
-No architecture, loss function, hyperparameter, propagation math, or training
-loop was altered. `git diff` against the upstream files shows only the lines
-above.
+### `cpfair/fair_model.py`
 
-## Compatibility note
+1. **`k` was hardcoded to 10** inside `fairness_optimisation()`. This project
+   builds lists of length 30 and evaluates at K = 5..30, so `k` is read from the
+   module-level `K_RECOMMEND` instead. It is still assigned to a local `k` in the
+   same place, because the original rebinds `k` in later `for k in V3/V4` loops
+   and that scoping must be preserved.
+2. **`user_idcg_i` was hardcoded to `7.137938133620551`** — the ideal DCG for
+   k = 10 only. It is now computed from `k`:
+   `sum(1/log2(i+2) for i in range(k))`.
 
-These repos use `torch.sparse.FloatTensor`, which is deprecated in modern
-PyTorch but still functional (it emits a `UserWarning`). Verified working on
-torch 2.12 along with `torch.sparse.mm`, `torch.spmm`, and `torch.svd_lowrank`
-on sparse input. The warning is expected and harmless.
+### `pmmf/p_mmf.py`
+
+1. **`np.int` / `np.float`** (4 sites) → `int` / `float`. Both aliases were
+   removed in NumPy 1.24 and are a hard error on the NumPy 2.x this project runs.
+   `np.int is int` was always true, so the change is semantically identical.
+2. **`from cvxpylayers.torch import CvxpyLayer` made optional.** `cvxpylayers`
+   depends on `diffcp`, which requires a C++ toolchain and does not build on
+   Windows. It is used *only* by `GPU_layer` (the `--gpu=true` path). This
+   project uses the CPU path, which the authors' own README documents as a
+   first-class option (`python P-MMF.py --gpu=false`) and which needs only
+   `cvxpy`. `GPU_layer` will fail if actually used.
+3. **`pmmf_allocate()` added** (pure addition, appended at end of file). The
+   official `P_MMF_CPU()` welds three things together: loading `tmp/*.npy` +
+   `dataset/*.inter`, running the allocation, and evaluating it — so it cannot be
+   called on another dataset. `pmmf_allocate()` is the **allocation loop only**,
+   lifted verbatim from `P_MMF_CPU` (the `mu_t` / `B_t` / `result_x` block).
+   Every line inside the loop is unchanged: the dual update, the availability
+   mask, the argsort re-allocation, the momentum gradient, and the
+   `compute_next_dual` call. Only the inputs are passed in rather than read from
+   disk. `CPU_layer` and `compute_next_dual` are untouched.
+
+### `fairsort/FairSort_Offline.py`
+
+1. **`provider_quality` pickle load replaced by the authors' own computation.**
+   The original loaded
+   `"../datasets/Temp_Value/TFROM_<dataset>_provider_quality.pkl"`, a file
+   shipped only for the authors' datasets (amazon / ctrip / google). It does not
+   exist for MovieLens and the load crashes. The loop that *computes*
+   `provider_quality` is the authors' own code, commented out directly above the
+   load; it is restored verbatim (minus a per-user progress `print`).
+2. **Per-user re-ranked lists are now collected** into a module-level
+   `_fairsort_rerank_lists` dict. Purely additive: `FairSortForTheWhole()`
+   returns only aggregate statistics (`row`) and discards the lists it produces,
+   which would make the actual recommendations unreachable.
+
+---
+
+## Dependencies these add
+
+| Package | Needed by | Notes |
+|---|---|---|
+| `mip` | CPFair | Free CBC solver bundled — **no Gurobi licence required** |
+| `cvxpy` | P-MMF | Used by `CPU_layer` for the dual projection QP |
+| `cvxpylayers` | P-MMF (GPU path only) | **Not installed / not required** — see patch 2 above |
+
+---
+
+## Runtime note for P-MMF
+
+`CPU_layer` builds a quadratic program with **one constraint per provider** and
+solves it once per user, so cost grows steeply with the provider count. Measured
+on this machine:
+
+| Providers | Time per user |
+|---|---|
+| 50 | ~0.10 s |
+| 200 | ~0.31 s |
+| 1682 | **~54 s** |
+
+1682 is the ML-100K catalog size, i.e. what `provider_mode="item"` (identity
+providers, matching `Evaluator.providers_of_item`) implies — roughly 4.5 h for
+300 users. P-MMF was designed for datasets where providers are businesses or
+sellers and are far fewer than items. `provider_mode="genre"` groups items by
+primary genre (~19 providers) and is dramatically faster. **State which mode was
+used when reporting results.**

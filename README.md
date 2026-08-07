@@ -6,7 +6,7 @@ This repository implements and evaluates multi-objective recommendation list opt
 
 A third **Provider Exposure Fairness** objective was previously wired in and has been **removed** — it was a function of the other two objectives and collapsed the Pareto front by ~48%. See [`FAIRNESS_OBJECTIVE_README.md`](FAIRNESS_OBJECTIVE_README.md) for the evidence and for how to add a replacement correctly.
 
-MSRS is compared against three **two-sided fairness re-ranking** baselines, each wrapping that paper's **official implementation**.
+MSRS is compared against five **two-sided fairness re-ranking** baselines, each wrapping that paper's **official implementation**.
 
 ---
 
@@ -45,8 +45,10 @@ Its base recommender is a NeuMF model (GMF + MLP fusion) producing predictions i
 | **FairRec** | [arXiv:2002.10764](https://arxiv.org/abs/2002.10764) | WWW 2020 | [gourabkumarpatro/FairRec](https://github.com/gourabkumarpatro/FairRec) (commit `1d14c80`) |
 | **FairRec+** | [arXiv:2002.10764](https://arxiv.org/abs/2002.10764) | WWW 2020 | same repo — `FairRecPlus.py` |
 | **CPFair** | [doi:10.1145/3477495.3531959](https://doi.org/10.1145/3477495.3531959) | SIGIR 2022 | [rahmanidashti/CPFairRecSys](https://github.com/rahmanidashti/CPFairRecSys) ("[Official Codes]") |
+| **P-MMF** | [arXiv:2303.06660](https://arxiv.org/abs/2303.06660) | WWW 2023 | [XuChen0427/P-MMF](https://github.com/XuChen0427/P-MMF) (commit `a388583`) |
+| **FairSort** | [arXiv:2412.00424](https://arxiv.org/abs/2412.00424) | **IEEE TKDE 2024** | [WuGL-CS/FairSort](https://github.com/WuGL-CS/FairSort) (commit `e928d6a`) |
 
-All three are **re-rankers**, not learners: they re-order an existing recommender's relevance
+All five are **re-rankers**, not learners: they re-order an existing recommender's relevance
 scores rather than training their own model. Each is therefore handed the **same NCF score matrix
 that MSRS re-ranks**, so the only difference between MSRS and any baseline is the re-ranking
 strategy itself. This makes the comparison unusually well controlled — every method starts from an
@@ -55,12 +57,14 @@ identical base signal and an identical candidate set.
 The official code is vendored **verbatim** under `external/`; see
 [`external/README.md`](external/README.md) for exact commits, files taken, and every patch applied.
 The adapters in `baselines/` connect that code to the shared evaluation pipeline without altering
-it. Both fairness notions are represented: FairRec/FairRec+ guarantee each provider a share of
-exposure (envy-freeness + max-min share), while CPFair jointly optimises consumer and producer
-fairness as a linear program.
+it. Four distinct fairness notions are represented: FairRec/FairRec+ guarantee each provider a
+share of exposure (envy-freeness + max-min share); CPFair jointly optimises consumer and producer
+fairness as a linear program; P-MMF maximises the worst-off provider's exposure (Rawlsian max-min);
+and FairSort trades user fairness, provider fairness and utility subject to an NDCG floor.
 
-To add **P-MMF** (WWW'23) and **FairSort** (TKDE'24) next, see
-[`ARNAV_README.md`](ARNAV_README.md).
+⚠ **Before reporting numbers, read [`ARNAV_README.md`](ARNAV_README.md) §8**: at their official
+default parameters, CPFair, P-MMF (in `genre` mode) and FairSort reproduce a plain top-K ranking
+almost exactly — their fairness terms do not bind at this dataset scale and must be re-tuned.
 
 ---
 
@@ -74,7 +78,7 @@ Every model — baselines and MSRS alike — sees exactly the same conditions:
 - **Identical candidate generation**: each model scores the full item catalog, minus that user's training history.
 - **Identical top-K evaluation** through `evaluation/` at K = 5, 10, 15, 20, 25, 30.
 
-Baselines never see the evaluation hold-out. All three are re-rankers over the shared NCF scores, so they have no training loop and no epoch selection at all.
+Baselines never see the evaluation hold-out. All five are re-rankers over the shared NCF scores, so they have no training loop and no epoch selection at all.
 
 Hyperparameters live in `configs/*.yaml`, one per baseline, taken from each project's official defaults.
 
@@ -95,27 +99,40 @@ and the vendored code in `external/` is untouched.
 | | `topk` | 50 | candidate list handed to the LP |
 | | `short_head_frac` | 0.2 | top 20% most-rated items = shorthead |
 | | `active_user_frac` | 0.05 | top 5% most-active users = active group |
+| `configs/pmmf.yaml` | `lambd` / `eta` / `alpha` | 1.0 / 0.001 / 0.1 | official `P-MMF.py` argparse defaults |
+| | `batch_size` | 256 | official `--Time` default |
+| | `provider_mode` | `item` | identity providers, matching the evaluator |
+| `configs/fairsort.yaml` | `ndcg_low_bound` | 0.9 | accuracy floor — FairSort's headline knob |
+| | `lam` / `gap` / `ratio` | 1.0 / 0.01 / 1.0 | binary-search bounds and precision |
+| | `fair_regulation` | 1 | exposure proportional to provider item count |
 
-None of the three has an epoch budget or a learning rate — they are combinatorial/LP re-rankers,
-not gradient-trained models. There is consequently no undertraining risk and no tuning grid.
+None has an epoch budget or a learning rate — they are combinatorial/LP re-rankers, not
+gradient-trained models, so there is no undertraining risk.
 
-CPFair requires the `mip` package (free CBC solver, bundled — **no Gurobi licence needed**); it is
-listed in `requirements.txt`.
+Extra dependencies: `mip` (CPFair — free CBC solver bundled, **no Gurobi licence needed**) and
+`cvxpy` (P-MMF). Both are in `requirements.txt`.
 
-### What to expect
+### What to expect — and a warning
 
-FairRec and FairRec+ trade accuracy for provider exposure **by construction**. Measured on
-ML-100K with the shared NCF scores:
+Measured on ML-100K, 60 eval users, all sharing the same NCF scores. The last row is a plain top-K
+ranking of those scores with **no fairness applied at all**:
 
-| Model | Precision@10 | NDCG@10 | LongTailCoverage@10 |
-|---|---|---|---|
-| FairRec | 0.0738 | 0.1225 | **0.6525** |
-| FairRec+ | 0.0675 | 0.1132 | — |
-| CPFair | 0.1850 | 0.2380 | — |
+| Model | P@10 | NDCG@10 | LongTail@10 | CatCov@10 | Time |
+|---|---|---|---|---|---|
+| FairRec | 0.0850 | 0.1428 | **0.6550** | 0.2747 | 179 s |
+| FairRec+ | 0.0800 | 0.1350 | **0.7000** | 0.2771 | 413 s |
+| CPFair | 0.2017 | 0.2578 | 0.0383 | 0.1260 | 11 s |
+| P-MMF (`genre`) | 0.2017 | 0.2579 | 0.0383 | 0.1260 | 60 s |
+| FairSort | 0.2000 | 0.2496 | 0.0433 | 0.1302 | 182 s |
+| **plain top-K (no fairness)** | **0.2017** | **0.2578** | **0.0383** | **0.1260** | — |
 
-Lower accuracy alongside far higher long-tail coverage is the intended behaviour of a fairness
-re-ranker, not a misconfiguration. These methods map the accuracy–fairness frontier that MSRS is
-competing on.
+FairRec and FairRec+ behave as intended: they trade accuracy for a large gain in long-tail
+coverage, mapping the frontier MSRS competes on.
+
+⚠ **CPFair and P-MMF(`genre`) reproduce plain top-K to four decimal places**, and FairSort is
+within noise of it — at their official defaults, their fairness terms do not bind at this dataset
+scale. See [`ARNAV_README.md`](ARNAV_README.md) §8 for why and how to fix each. Do not report those
+three as fairness baselines until their parameters are re-tuned.
 
 ---
 

@@ -2,6 +2,12 @@
 
 **Audience:** whoever (or whatever AI assistant) integrates the next two fairness baselines.
 
+> ## ✅ STATUS: BOTH ARE NOW INTEGRATED
+> P-MMF and FairSort are implemented (`baselines/pmmf.py`, `baselines/fairsort.py`), vendored
+> (`external/pmmf/`, `external/fairsort/`), wired into `compare_models.py`, and verified against
+> real ML-100K NCF scores. This document is kept as the record of *how*, and because
+> **§8 documents a parameter problem you must fix before reporting results.**
+
 **What already exists:** three two-sided fairness re-rankers are integrated, tested and working —
 **FairRec**, **FairRec+** (WWW'20) and **CPFair** (SIGIR'22). P-MMF and FairSort are the same
 *kind* of thing, so most of the hard work is already done and you should reuse it rather than
@@ -340,3 +346,48 @@ Both are pure numpy/pandas. Neither needs a solver, a GPU, or training.
 **Reference implementations in this repo:** `baselines/fairrec.py` (simplest — official code with
 module-level globals) and `baselines/cpfair.py` (most complex — builds structured inputs, handles
 groups, documents deviations). Read both before starting.
+
+
+---
+
+## 8. ⚠ AFTER INTEGRATION: the default parameters are no-ops on ML-100K
+
+Measured on ML-100K, 60 eval users, all sharing the same NCF scores. The last row is a plain
+top-K ranking of those scores with **no fairness at all**:
+
+| Model | P@10 | NDCG@10 | LongTail@10 | CatCov@10 | Time |
+|---|---|---|---|---|---|
+| FairRec | 0.0850 | 0.1428 | **0.6550** | 0.2747 | 179 s |
+| FairRec+ | 0.0800 | 0.1350 | **0.7000** | 0.2771 | 413 s |
+| CPFair | 0.2017 | 0.2578 | 0.0383 | 0.1260 | 11 s |
+| P-MMF (`genre`) | 0.2017 | 0.2579 | 0.0383 | 0.1260 | 60 s |
+| FairSort | 0.2000 | 0.2496 | 0.0433 | 0.1302 | 182 s |
+| **plain top-K (no fairness)** | **0.2017** | **0.2578** | **0.0383** | **0.1260** | — |
+
+**CPFair and P-MMF(genre) reproduce plain top-K to four decimal places.** Their fairness terms are
+not binding. FairSort is within noise of it. Only FairRec/FairRec+ genuinely re-rank.
+
+This is the same lesson as the GNN baselines' epoch budgets: **defaults tuned on the authors'
+datasets do not transfer to a 100K-interaction dataset.** Three fixes:
+
+**CPFair — raise the epsilons.** The objective is
+`maximize Σ(S·W) − uepsilon·(consumer gap) − iepsilon·(producer gap)`. With S ≈ 0.9 over
+60 users × 50 candidates, the relevance term is ~10³ while the penalty at the official
+`uepsilon=5e-6` / `iepsilon=5e-7` is ~10⁻³ — six orders of magnitude too small to matter. Sweep
+both upward (try 1e-2 … 1e0) until the trade-off appears, and report the value used.
+
+**P-MMF — use `provider_mode="item"`, not `genre`.** With ~19 genre providers the budget
+`B_t = T·K·ρ` carries `(1 + 1/19)` slack and never binds, so the availability mask is always open
+and the allocation degenerates to relevance ranking. With identity providers (1682) it **does**
+bind — measured on 8 users: 68% top-10 overlap with plain top-K (i.e. a third of each list
+changes) and 240 distinct items vs 178.
+⚠ The cost is **~64 s/user** (≈5.4 h for 300 users), because `CPU_layer` builds a QP with one
+constraint per provider. That is inherent to the method at this provider granularity, not a bug.
+
+**FairSort — lower `ndcg_low_bound`.** At the shipped 0.9 the accuracy floor blocks nearly all
+re-ranking. Sweep it down (0.9 → 0.5) to expose the trade-off; this is FairSort's headline knob and
+sweeping it gives you a fairness–accuracy frontier from a single model.
+
+**Do not report the default-parameter numbers as fairness baselines** — three of them are plain
+relevance ranking wearing a fairness label, and a reviewer who checks will notice they match top-K
+exactly.

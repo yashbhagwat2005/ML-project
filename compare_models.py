@@ -49,7 +49,7 @@ RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
 import yaml
 
-from baselines import BaseScores, CPFair, FairRec, FairRecPlus
+from baselines import BaseScores, CPFair, FairRec, FairRecPlus, FairSort, PMMF
 from baselines.base_recommender import BaseRecommender
 from evaluation import Evaluator, TopNEvaluator, derive_interaction_hours
 from evaluation import (
@@ -221,13 +221,15 @@ def _print_table(df: pd.DataFrame, title: str) -> None:
 # ---------------------------------------------------------------------------
 
 # Display order — baselines first, then MSRS (added separately after evaluation)
-BASELINE_ORDER = ["FairRec", "FairRec+", "CPFair"]
+BASELINE_ORDER = ["FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort"]
 
 #: Adapter class per baseline; each wraps that paper's official implementation.
 BASELINE_CLASSES = {
     "FairRec": FairRec,
     "FairRec+": FairRecPlus,
     "CPFair": CPFair,
+    "P-MMF": PMMF,
+    "FairSort": FairSort,
 }
 
 #: Config file stem per baseline (names contain characters YAML paths can't use).
@@ -235,6 +237,8 @@ BASELINE_CONFIG_STEM = {
     "FairRec": "fairrec",
     "FairRec+": "fairrecplus",
     "CPFair": "cpfair",
+    "P-MMF": "pmmf",
+    "FairSort": "fairsort",
 }
 
 
@@ -251,7 +255,7 @@ def build_models(
     seed: int = 42,
     base_scores: Optional[BaseScores] = None,
 ) -> Dict[str, BaseRecommender]:
-    """Instantiate all three baselines from their config files.
+    """Instantiate all five baselines from their config files.
 
     Every model gets the same seed, the same recommendation-list length, and the
     same base relevance scores, so the only thing that differs between them —

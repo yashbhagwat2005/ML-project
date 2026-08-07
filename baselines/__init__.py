@@ -7,11 +7,15 @@ and MSRS is the re-ranking strategy.
 
     FairRec, FairRec+  -- Patro et al., WWW 2020
     CPFair             -- Naghiaei, Rahmani & Deldjoo, SIGIR 2022
+    P-MMF              -- Xu et al., WWW 2023
+    FairSort           -- Wu et al., IEEE TKDE 2024
 """
 
 from ._reranker import BaseScores, RerankerBaseline
 from .cpfair import CPFair
 from .fairrec import FairRec, FairRecPlus
+from .fairsort import FairSort
+from .pmmf import PMMF
 
 __all__ = [
     "BaseScores",
@@ -19,4 +23,6 @@ __all__ = [
     "FairRec",
     "FairRecPlus",
     "CPFair",
+    "PMMF",
+    "FairSort",
 ]

@@ -1,0 +1,11 @@
+# P-MMF — https://arxiv.org/abs/2303.06660  (WWW 2023)
+# Values from the official argparse defaults in P-MMF.py.
+name: P-MMF
+
+params:
+  lambd: 1.0             # max-min fairness regulariser strength
+  eta: 0.001             # dual learning rate (official --eta default)
+  alpha: 0.1             # momentum coefficient (official --alpha default)
+  batch_size: 256        # official --Time default (users per allocation batch)
+  provider_mode: item    # 'item' = identity providers (matches the evaluator)
+                         # 'genre' = group items by primary genre (far faster)

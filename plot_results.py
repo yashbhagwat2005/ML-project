@@ -45,6 +45,8 @@ MODEL_COLORS = {
     "FairRec":  "#e41a1c",
     "FairRec+": "#377eb8",
     "CPFair":   "#4daf4a",
+    "P-MMF":    "#984ea3",
+    "FairSort": "#ff7f00",
     "MSRS":     "#000000",
 }
 
@@ -52,6 +54,8 @@ MODEL_MARKERS = {
     "FairRec":  "o",
     "FairRec+": "s",
     "CPFair":   "^",
+    "P-MMF":    "D",
+    "FairSort": "v",
     "MSRS":     "8",
 }
 
@@ -59,10 +63,12 @@ LINE_STYLES = {
     "FairRec":  "--",
     "FairRec+": "-.",
     "CPFair":   ":",
+    "P-MMF":    "--",
+    "FairSort": "-.",
     "MSRS":     "-",
 }
 
-MODEL_ORDER = ["FairRec", "FairRec+", "CPFair", "MSRS"]
+MODEL_ORDER = ["FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "MSRS"]
 
 #: Legend text. Only MSRS differs from its dict key, which stays "MSRS"
 #: everywhere else so it keeps matching the tables and pickles.

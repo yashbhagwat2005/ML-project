@@ -1,0 +1,13 @@
+# FairSort — https://arxiv.org/abs/2412.00424  (IEEE TKDE 2024)
+# FairSort binary-searches the fairness strength per user subject to an NDCG floor.
+name: FairSort
+
+params:
+  lam: 1.0               # upper bound of the lambda binary search
+  ndcg_low_bound: 0.9    # accuracy floor: NDCG may not fall below this
+  ratio: 1.0             # fraction of the candidate list eligible for re-ranking
+  gap: 0.01              # binary-search precision
+  fair_regulation: 1     # 0 = exposure ~ provider value, 1 = exposure ~ item count
+  force: 1.0             # differentiation strength of the fairness demand (>= 1)
+  topk: 100              # candidate list length handed to the algorithm
+  provider_mode: item    # 'item' = identity providers (matches the evaluator)
