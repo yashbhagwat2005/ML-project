@@ -224,7 +224,9 @@ topn_results_<ds>.pkl, peruser_results_<ds>.pkl
 
 ### The 13 comparison figures
 
-Twelve metric-vs-Top-N line plots — Precision, Recall, F1, MAP, NDCG, Novelty, Serendipity, ILD, Genre Entropy, Long Tail Coverage, Fairness, DOPM — plus a Catalog Coverage bar chart at K=10. Legend: FairRec, FairRec+, CPFair, **MSRS (Proposed)**.
+Twelve metric-vs-Top-N line plots — Precision, Recall, F1, MAP, NDCG, Novelty, Serendipity, ILD, Genre Entropy, Long Tail Coverage, Fairness, DOPM — plus a Catalog Coverage bar chart at K=10. Legend: Pure NCF, FairRec, FairRec+, CPFair, P-MMF, FairSort, **MSRS (Proposed)** (bold red, star marker). All 13 are metric-vs-Top-N line plots at N = 5, 10, 15, 20, 25, 30, matching the paper's figure conventions. Catalog Coverage is additionally emitted as a bar chart at K=10 (`11b_catalog_coverage_bar_*`).
+
+**Pure NCF** is the un-re-ranked base recommender, plotted as a dashed cyan reference line. Every other model (MSRS included) re-ranks exactly these scores, so it is the control: a re-ranker whose curve sits on top of Pure NCF is not doing anything.
 
 ---
 

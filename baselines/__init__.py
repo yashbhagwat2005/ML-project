@@ -9,12 +9,16 @@ and MSRS is the re-ranking strategy.
     CPFair             -- Naghiaei, Rahmani & Deldjoo, SIGIR 2022
     P-MMF              -- Xu et al., WWW 2023
     FairSort           -- Wu et al., IEEE TKDE 2024
+
+Plus ``PureNCF``: the un-re-ranked base recommender, included as the reference
+row so a re-ranker that does nothing can be identified as such.
 """
 
 from ._reranker import BaseScores, RerankerBaseline
 from .cpfair import CPFair
 from .fairrec import FairRec, FairRecPlus
 from .fairsort import FairSort
+from .purencf import PureNCF
 from .pmmf import PMMF
 
 __all__ = [
@@ -25,4 +29,5 @@ __all__ = [
     "CPFair",
     "PMMF",
     "FairSort",
+    "PureNCF",
 ]

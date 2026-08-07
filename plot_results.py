@@ -42,33 +42,36 @@ TOP_N_VALUES = [5, 10, 15, 20, 25, 30]
 
 # ── Colour / marker / line-style palette ─────────────────────────────────────
 MODEL_COLORS = {
-    "FairRec":  "#e41a1c",
+    "Pure NCF": "#17becf",   # cyan dashed reference line, as in the paper figures
+    "FairRec":  "#ff7f00",
     "FairRec+": "#377eb8",
     "CPFair":   "#4daf4a",
     "P-MMF":    "#984ea3",
-    "FairSort": "#ff7f00",
-    "MSRS":     "#000000",
+    "FairSort": "#a65628",
+    "MSRS":     "#e41a1c",   # the proposed model: bold red, as in the paper figures
 }
 
 MODEL_MARKERS = {
+    "Pure NCF": "<",
     "FairRec":  "o",
     "FairRec+": "s",
     "CPFair":   "^",
     "P-MMF":    "D",
     "FairSort": "v",
-    "MSRS":     "8",
+    "MSRS":     "*",
 }
 
 LINE_STYLES = {
-    "FairRec":  "--",
-    "FairRec+": "-.",
-    "CPFair":   ":",
-    "P-MMF":    "--",
-    "FairSort": "-.",
+    "Pure NCF": "--",
+    "FairRec":  "-",
+    "FairRec+": "-",
+    "CPFair":   "-",
+    "P-MMF":    "-",
+    "FairSort": "-",
     "MSRS":     "-",
 }
 
-MODEL_ORDER = ["FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "MSRS"]
+MODEL_ORDER = ["Pure NCF", "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "MSRS"]
 
 #: Legend text. Only MSRS differs from its dict key, which stays "MSRS"
 #: everywhere else so it keeps matching the tables and pickles.
@@ -86,7 +89,7 @@ def _style(name: str) -> dict:
         marker=MODEL_MARKERS.get(name, "o"),
         linestyle=LINE_STYLES.get(name, "-"),
         linewidth=2.5 if proposed else 1.5,
-        markersize=8 if proposed else 6,
+        markersize=11 if proposed else 6,
         zorder=5 if proposed else 3,
     )
 
@@ -257,12 +260,13 @@ def plot_metric_vs_topn(
         ys = [_lookup(topn_res.get(k, {}), metric_base, k) for k in TOP_N_VALUES]
         ax.plot(TOP_N_VALUES, ys, label=_legend_label(model_name), **_style(model_name))
 
-    ax.set_xlabel("Top-N", fontsize=12)
-    ax.set_ylabel(axis_label, fontsize=12)
+    ax.set_xlabel("Top-N Recommendations", fontsize=12)
+    ax.set_ylabel(Y_AXIS_LABELS.get(axis_label, axis_label), fontsize=12)
     ax.set_xticks(TOP_N_VALUES)
     ax.tick_params(labelsize=10)
     ax.grid(True, linestyle="--", alpha=0.4)
-    ax.set_title(f"{axis_label} vs Top-N — {dataset_label}", fontsize=12, fontweight="bold")
+    ax.set_title(f"{axis_label} vs Top-N Recommendations — {dataset_label}",
+                 fontsize=12, fontweight="bold")
     ax.legend(fontsize=8.5, frameon=True, ncol=2)
 
     plt.tight_layout()
@@ -312,6 +316,19 @@ def plot_metric_bar(
 
 
 #: The 12 vs-Top-N figures: (metric key base, axis label, output file stem).
+#: Descriptive y-axis names (the reference figures label the axis with the
+#: quantity, and the title with the metric).
+Y_AXIS_LABELS = {
+    "ILD@K (Genre Diversity)": "Intra-List Diversity",
+    "DOPM@K": "DOPM Score",
+    "Catalog Coverage@K": "Catalog Coverage",
+    "Long Tail Coverage@K": "Long Tail Coverage",
+    "Genre Entropy@K": "Genre Entropy",
+    "Serendipity@K": "Serendipity Score",
+    "Novelty@K": "Novelty Score",
+    "Fairness@K": "Fairness Score",
+}
+
 METRIC_FIGURES = [
     ("Precision",        "Precision@K",           "01_precision"),
     ("Recall",           "Recall@K",              "02_recall"),
@@ -323,6 +340,7 @@ METRIC_FIGURES = [
     ("ILD",              "ILD@K (Genre Diversity)", "08_ild"),
     ("GenreEntropy",     "Genre Entropy@K",       "09_genre_entropy"),
     ("LongTailCoverage", "Long Tail Coverage@K",  "10_long_tail_coverage"),
+    ("CatalogCoverage",  "Catalog Coverage@K",    "11_catalog_coverage"),
     ("Fairness",         "Fairness@K",            "12_fairness"),
     ("DOPM",             "DOPM@K",                "13_dopm"),
 ]
@@ -332,15 +350,15 @@ def plot_comparison_figures(
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
     dataset_label: str,
 ) -> None:
-    """The 13 MSRS-vs-baselines comparison figures."""
+    """The 13 MSRS-vs-baselines comparison figures (all metric-vs-Top-N lines)."""
     for metric_base, axis_label, file_stem in METRIC_FIGURES:
         plot_metric_vs_topn(
             all_topn_results, metric_base, axis_label, dataset_label, file_stem)
 
-    # Catalog coverage is a catalog-level property, so it reads as a bar chart.
+    # Catalog coverage additionally as a bar chart at K=10, for the tables.
     plot_metric_bar(
         all_topn_results, "CatalogCoverage", "Catalog Coverage",
-        dataset_label, "11_catalog_coverage")
+        dataset_label, "11b_catalog_coverage_bar")
 
 
 # ---------------------------------------------------------------------------

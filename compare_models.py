@@ -49,7 +49,7 @@ RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
 import yaml
 
-from baselines import BaseScores, CPFair, FairRec, FairRecPlus, FairSort, PMMF
+from baselines import BaseScores, CPFair, FairRec, FairRecPlus, FairSort, PMMF, PureNCF
 from baselines.base_recommender import BaseRecommender
 from evaluation import Evaluator, TopNEvaluator, derive_interaction_hours
 from evaluation import (
@@ -221,10 +221,11 @@ def _print_table(df: pd.DataFrame, title: str) -> None:
 # ---------------------------------------------------------------------------
 
 # Display order — baselines first, then MSRS (added separately after evaluation)
-BASELINE_ORDER = ["FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort"]
+BASELINE_ORDER = ["Pure NCF", "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort"]
 
 #: Adapter class per baseline; each wraps that paper's official implementation.
 BASELINE_CLASSES = {
+    "Pure NCF": PureNCF,
     "FairRec": FairRec,
     "FairRec+": FairRecPlus,
     "CPFair": CPFair,
@@ -234,6 +235,7 @@ BASELINE_CLASSES = {
 
 #: Config file stem per baseline (names contain characters YAML paths can't use).
 BASELINE_CONFIG_STEM = {
+    "Pure NCF": "purencf",
     "FairRec": "fairrec",
     "FairRec+": "fairrecplus",
     "CPFair": "cpfair",

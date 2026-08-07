@@ -1,0 +1,6 @@
+# Pure NCF — the un-re-ranked base recommender (reference / control row).
+# Not a published method: it is the NCF top-N with no fairness treatment, and
+# exists so that any re-ranker matching it can be identified as a no-op.
+name: Pure NCF
+
+params: {}
