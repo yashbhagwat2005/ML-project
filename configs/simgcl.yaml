@@ -3,7 +3,7 @@
 name: SimGCL
 
 emb_size: 64
-max_epoch: 30          # upstream default is 20
+max_epoch: 20          # official SELFRec default (conf/SimGCL.yaml: max.epoch)
 batch_size: 2048
 lr: 0.001
 reg: 0.0001

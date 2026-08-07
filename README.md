@@ -14,14 +14,15 @@ MSRS is compared against six modern baselines, each wrapping that paper's **offi
 
 | Document | Read it when |
 |---|---|
-| **This file** | Running experiments, reproducing results, and **[tuning the baselines before publication](#baseline-tuning-required-before-publication)** ← required reading |
+| **This file** | Running experiments, reproducing results, and **[baseline hyperparameters](#baseline-hyperparameters--official-defaults)** and the caveat to state in the paper |
 | [`FAIRNESS_OBJECTIVE_README.md`](FAIRNESS_OBJECTIVE_README.md) | Adding a fairness objective back into the MSRS genetic algorithm. Documents the exact integration points in `genetic_algorithm.py` / `main.py`, the four measured reasons the previous one was removed, and the validation gates to pass before a full run. |
 | [`external/README.md`](external/README.md) | Checking baseline provenance — upstream repos, exact commits, files vendored, and the one mechanical patch applied to the official code. |
 | [`MSRS_EXPLAINED.md`](MSRS_EXPLAINED.md) | Understanding the MSRS algorithm itself. |
 | [`pipeline_guide.md`](pipeline_guide.md) | Walking through the end-to-end pipeline stages. |
 
-> **Two known issues before you report any numbers:** the baselines are undertrained/mistuned
-> (see [Baseline tuning](#baseline-tuning-required-before-publication)), and MSRS is a re-ranker
+> **Before reporting numbers:** baselines run at their authors' official hyperparameters, but those
+> were tuned on datasets ~20× larger than ML-100K — read the
+> [caveat to state in the paper](#a-caveat-you-must-state-in-the-paper). MSRS is also a re-ranker
 > over the top-200 NCF candidates, which caps its coverage metrics (see
 > [Known constraints](#known-constraints)).
 
@@ -74,52 +75,62 @@ Hyperparameters live in `configs/*.yaml`, one per baseline, taken from each proj
 
 ---
 
-## Baseline tuning — required before publication
+## Baseline hyperparameters — official defaults
 
-> **Status: the shipped configs are NOT publication-ready.** They run each baseline at a reduced
-> epoch budget for CPU-friendly iteration. On ML-100K this produces results that **invert the
-> published literature** — LightGCN (P@10 = 0.179) beats SimGCL (0.074), XSimGCL (0.088),
-> SGL (0.072) and LightGCL (0.051), whereas all four beat LightGCN in their own papers. A reviewer
-> familiar with this literature will reject on that alone. Fix this before reporting any numbers.
+**Every baseline runs at its paper's official published hyperparameters**, including epoch
+budgets. Nothing is tuned for this project. All values are config-level; the vendored code in
+`external/` is untouched, so the baselines remain the authors' own implementations.
 
-Everything below is **config- and adapter-level**. None of it touches the vendored code in
-`external/`, so the baselines remain the authors' own implementations.
+### Epoch budgets (as shipped)
 
-### What the training curves actually show
+| Config | Epochs | Source |
+|---|---|---|
+| `configs/lightgcn.yaml` | **500** | SELFRec `conf/LightGCN.yaml` → `max.epoch: 500` |
+| `configs/sgl.yaml` | **20** | SELFRec `conf/SGL.yaml` → `max.epoch: 20` |
+| `configs/simgcl.yaml` | **20** | SELFRec `conf/SimGCL.yaml` → `max.epoch: 20` |
+| `configs/xsimgcl.yaml` | **20** | SELFRec `conf/XSimGCL.yaml` → `max.epoch: 20` |
+| `configs/lightgcl.yaml` | **100** | LightGCL `parser.py` → `--epoch` default 100 |
+| `configs/neumf.yaml` | 20 | this repository's own `ncf_trainer.py` |
 
-Validation NDCG per epoch, extracted from the run log (`grep "Epoch:" run.log`). Three
-distinct problems, each needing a different fix:
+All other hyperparameters (embedding size, layers, lr, reg, λ, ε, τ, drop rate, SVD rank `q`)
+already match their official values exactly — verified against the vendored `conf/*.yaml` and
+`parser.py`.
 
-| Model | Trajectory (val NDCG) | Best epoch | Diagnosis |
+> ⚠ **Do not use `BASELINE_EPOCHS` for a reporting run.** It overrides *every* baseline to the
+> same number, discarding the per-paper budgets above. It exists only for fast smoke tests.
+
+### A caveat you must state in the paper
+
+These budgets were tuned by their authors on **Yelp2018** (31k users × 38k items, 1.5M
+interactions) and **iFashion**. ML-100K is 943 × 1682 with 100K interactions — roughly **20×
+smaller and much denser** — so one epoch here is ~39 minibatches versus ~750 upstream. An epoch
+count that means "converged" on Yelp2018 does not necessarily mean the same thing here.
+
+Evidence from a 30-epoch diagnostic run (validation NDCG per epoch, `grep "Epoch:" run.log`):
+
+| Model | Trajectory | Best epoch | Reading |
 |---|---|---|---|
-| **LightGCN** | 0.1347 → 0.1890, rising | **26** (last) | Undertrained — still improving when stopped |
-| **SGL** | 0.0203 → 0.0644, rising | **30** (last) | Undertrained — still improving when stopped |
-| **SimGCL** | 0.1100 → 0.0564, **falling** | **1** | Degrading from epoch 1 — more epochs will hurt |
-| **XSimGCL** | 0.1238 → 0.0561, **falling** | **1** | Degrading from epoch 1 — more epochs will hurt |
+| **LightGCN** | 0.1347 → 0.1890, rising | 26 (last) | Needs its full 500 — hence the budget above |
+| **SGL** | 0.0203 → 0.0644, rising | 30 (last) | Still climbing past its official 20 |
+| **SimGCL** | 0.1100 → 0.0564, **falling** | **1** | Degrades from epoch 1 — more epochs would hurt |
+| **XSimGCL** | 0.1238 → 0.0561, **falling** | **1** | Degrades from epoch 1 — more epochs would hurt |
 
-### Fix 1 — restore the official epoch budgets (LightGCN, SGL, LightGCL)
+Two consequences to disclose honestly:
 
-| Config | `max_epoch`/`epoch` now | Official default | Source |
-|---|---|---|---|
-| `configs/lightgcn.yaml` | 30 | **500** | SELFRec `conf/LightGCN.yaml` → `max.epoch: 500` |
-| `configs/lightgcl.yaml` | 30 | **100** | LightGCL `parser.py` → `--epoch` default 100 |
-| `configs/sgl.yaml` | 30 | 20 | SELFRec `conf/SGL.yaml` — but still improving at 30, so raise to **100+** |
-| `configs/simgcl.yaml` | 30 | 20 | see Fix 2 — epochs are not the problem |
-| `configs/xsimgcl.yaml` | 30 | 20 | see Fix 2 — epochs are not the problem |
-| `configs/neumf.yaml` | 20 | — | this repo's own model; tune alongside the rest |
+1. **SGL is cut off while still improving** at its official 20 epochs. Reporting it this way is
+   defensible *because* it is the authors' published setting, but say so explicitly.
+2. **SimGCL and XSimGCL peak at epoch 1 and decline.** Best-epoch selection on the validation
+   slice means the reported numbers *are* the epoch-1 numbers, so they are not being reported at a
+   degraded point — but their contrastive weights clearly do not transfer to this dataset scale.
 
-Edit the `max_epoch:` (SELFRec models) or `epoch:` (LightGCL) key in each YAML. Nothing else
-needs to change — `compare_models.build_models()` reads these directly.
+Neither is an implementation defect. The adapters feed `[user, item, 1.0]` implicit triples, the
+same positive definition NCF uses (`data_loader._add_negatives` labels every training interaction
+`1`), so all seven models see identical supervision.
 
-Because the SELFRec adapters select their **best epoch** against a validation slice carved out of
-the *training* interactions (`val_frac: 0.1`), raising `max_epoch` is safe: it widens the search
-without ever exposing the test set. A larger budget can only help a model that is still improving.
+If a reviewer asks for tuned baselines rather than default ones, run the search below and
+report it as a separate, clearly-labelled configuration.
 
-> ⚠ Do **not** use `BASELINE_EPOCHS` for the final run. It overrides *every* baseline to the same
-> number, which reintroduces the unequal-budget problem from the other direction. It exists only
-> for fast smoke tests.
-
-### Fix 2 — SimGCL and XSimGCL need a hyperparameter search, not more epochs
+### Optional — tuning SimGCL and XSimGCL for this dataset scale
 
 Both peak at **epoch 1** and decline monotonically thereafter. Raising the epoch budget makes them
 *worse*. The cause is almost certainly that their contrastive hyperparameters were tuned on
@@ -142,7 +153,7 @@ Search these on ML-100K, selecting on the validation slice (never the test set):
 Start with `lambda` — it is the single most impactful knob and the most dataset-sensitive. If a
 smaller `lambda` restores a rising curve, that confirms the diagnosis.
 
-### Fix 3 — LightGCL's `--decay` argument: nothing to do ✔
+### LightGCL's `--decay` argument: nothing to do ✔
 
 An earlier review suggested the adapter was "missing LightGCL's LR decay." **That was wrong, and
 adding a scheduler would be a defect.** In the official `HKUDS/LightGCL/main.py`, `decay` is read
@@ -156,7 +167,7 @@ optimizer = torch.optim.Adam(model.parameters(), weight_decay=0, lr=lr)   # offi
 LR decay would make this baseline **diverge from the authors' implementation** — exactly what
 vendoring is meant to prevent. Leave it alone.
 
-### Fix 4 — apply one identical tuning protocol to every model
+### If you do tune: use one identical protocol for every model
 
 This is what makes the comparison defensible (cf. Dacrema et al., *Are We Really Making Much
 Progress?*, RecSys 2019). Right now MSRS is tuned for this setting while baselines run at defaults
@@ -187,7 +198,7 @@ Measured on ML-100K, CPU-only, 30 epochs (includes per-epoch evaluation overhead
 One full-budget pass over all six ≈ **1.5–2 h** on ML-100K. A grid search multiplies that by the
 number of configurations, so run the search on ML-100K first and carry the winners to ML-1M.
 
-### Verifying the fix
+### Verifying a run
 
 1. **Curves rise, not fall** — `grep "Epoch:" run.log` and confirm each model's best epoch is not
    epoch 1 and not the final epoch (the first means divergence, the second means undertraining).

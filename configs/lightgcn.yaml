@@ -5,7 +5,7 @@ name: LightGCN
 
 # Shared SELFRec training settings
 emb_size: 64
-max_epoch: 30          # upstream default is 500; lowered for CPU-only runs
+max_epoch: 500         # official SELFRec default (conf/LightGCN.yaml: max.epoch)
 batch_size: 2048
 lr: 0.001
 reg: 0.0001
