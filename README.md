@@ -6,7 +6,7 @@ This repository implements and evaluates multi-objective recommendation list opt
 
 A third **Provider Exposure Fairness** objective was previously wired in and has been **removed** — it was a function of the other two objectives and collapsed the Pareto front by ~48%. See [`FAIRNESS_OBJECTIVE_README.md`](FAIRNESS_OBJECTIVE_README.md) for the evidence and for how to add a replacement correctly.
 
-MSRS is compared against six modern baselines, each wrapping that paper's **official implementation**.
+MSRS is compared against three **two-sided fairness re-ranking** baselines, each wrapping that paper's **official implementation**.
 
 ---
 
@@ -14,17 +14,16 @@ MSRS is compared against six modern baselines, each wrapping that paper's **offi
 
 | Document | Read it when |
 |---|---|
-| **This file** | Running experiments, reproducing results, and **[baseline hyperparameters](#baseline-hyperparameters--official-defaults)** and the caveat to state in the paper |
+| **This file** | Running experiments, reproducing results, and **[baseline hyperparameters](#baseline-hyperparameters--official-defaults)** |
 | [`FAIRNESS_OBJECTIVE_README.md`](FAIRNESS_OBJECTIVE_README.md) | Adding a fairness objective back into the MSRS genetic algorithm. Documents the exact integration points in `genetic_algorithm.py` / `main.py`, the four measured reasons the previous one was removed, and the validation gates to pass before a full run. |
+| [`ARNAV_README.md`](ARNAV_README.md) | Adding the next two fairness baselines — **P-MMF** (WWW'23) and **FairSort** (TKDE'24). Documents the re-ranker scaffolding to reuse, the blockers in each official repo, the exact wiring points, and the correctness invariants to verify. |
 | [`external/README.md`](external/README.md) | Checking baseline provenance — upstream repos, exact commits, files vendored, and the one mechanical patch applied to the official code. |
 | [`MSRS_EXPLAINED.md`](MSRS_EXPLAINED.md) | Understanding the MSRS algorithm itself. |
 | [`pipeline_guide.md`](pipeline_guide.md) | Walking through the end-to-end pipeline stages. |
 
-> **Before reporting numbers:** baselines run at their authors' official hyperparameters, but those
-> were tuned on datasets ~20× larger than ML-100K — read the
-> [caveat to state in the paper](#a-caveat-you-must-state-in-the-paper). MSRS is also a re-ranker
-> over the top-200 NCF candidates, which caps its coverage metrics (see
-> [Known constraints](#known-constraints)).
+> **Before reporting numbers:** MSRS is a re-ranker over the top-200 NCF candidates, which caps its
+> coverage metrics — see [Known constraints](#known-constraints). The baselines share that same
+> candidate set, so the comparison between them is unaffected.
 
 ---
 
@@ -41,21 +40,27 @@ Its base recommender is a NeuMF model (GMF + MLP fusion) producing predictions i
 
 ## Baselines
 
-| Baseline | Paper | Implementation used |
-|---|---|---|
-| NeuMF (NCF) | [arXiv:1708.05031](https://arxiv.org/abs/1708.05031) | this repo's `ncf_model.py` † |
-| LightGCN | [arXiv:2002.02126](https://arxiv.org/abs/2002.02126) | [SELFRec](https://github.com/Coder-Yu/SELFRec) ‡ |
-| SGL | [arXiv:2010.10783](https://arxiv.org/abs/2010.10783) | [SELFRec](https://github.com/Coder-Yu/SELFRec) ‡ |
-| SimGCL | [arXiv:2112.08679](https://arxiv.org/abs/2112.08679) | [SELFRec](https://github.com/Coder-Yu/SELFRec) (authors' own) |
-| XSimGCL | [arXiv:2209.02544](https://arxiv.org/abs/2209.02544) | [SELFRec](https://github.com/Coder-Yu/SELFRec) (authors' own) |
-| LightGCL | [arXiv:2302.08191](https://arxiv.org/abs/2302.08191) | [HKUDS/LightGCL](https://github.com/HKUDS/LightGCL) (authors' own) |
+| Baseline | Paper | Venue | Official implementation |
+|---|---|---|---|
+| **FairRec** | [arXiv:2002.10764](https://arxiv.org/abs/2002.10764) | WWW 2020 | [gourabkumarpatro/FairRec](https://github.com/gourabkumarpatro/FairRec) (commit `1d14c80`) |
+| **FairRec+** | [arXiv:2002.10764](https://arxiv.org/abs/2002.10764) | WWW 2020 | same repo — `FairRecPlus.py` |
+| **CPFair** | [doi:10.1145/3477495.3531959](https://doi.org/10.1145/3477495.3531959) | SIGIR 2022 | [rahmanidashti/CPFairRecSys](https://github.com/rahmanidashti/CPFairRecSys) ("[Official Codes]") |
 
-The official code is vendored **verbatim** under `external/`; see [`external/README.md`](external/README.md) for exact commits, the files taken, and the one mechanical patch applied (`.cuda()` → device-aware, required because this project runs CPU-only). The thin adapters in `baselines/` connect that code to the shared evaluation pipeline without altering it.
+All three are **re-rankers**, not learners: they re-order an existing recommender's relevance
+scores rather than training their own model. Each is therefore handed the **same NCF score matrix
+that MSRS re-ranks**, so the only difference between MSRS and any baseline is the re-ranking
+strategy itself. This makes the comparison unusually well controlled — every method starts from an
+identical base signal and an identical candidate set.
 
-**† and ‡ — substituted sources.** Three of the originally-listed repositories cannot run on Python 3.12 and were replaced with equivalent official implementations:
+The official code is vendored **verbatim** under `external/`; see
+[`external/README.md`](external/README.md) for exact commits, files taken, and every patch applied.
+The adapters in `baselines/` connect that code to the shared evaluation pipeline without altering
+it. Both fairness notions are represented: FairRec/FairRec+ guarantee each provider a share of
+exposure (envy-freeness + max-min share), while CPFair jointly optimises consumer and producer
+fairness as a linear program.
 
-- **‡ LightGCN and SGL** — `kuandeng/LightGCN` and `wujcan/SGL` are TensorFlow 1.x (the latter pins `tensorflow==1.12.3`, `pandas==0.17`). TF 1.x has no build for Python 3.12. SELFRec — which is already the official source for SimGCL and XSimGCL — provides maintained PyTorch implementations of both papers.
-- **† NeuMF** — `hexiangnan/neural_collaborative_filtering` is Theano + Keras 1.x; Theano fails to build on Python 3.12 and the Keras 1 API it uses was removed years ago. This repository's own `ncf_model.NeuMF` implements the same GMF + MLP architecture from the paper.
+To add **P-MMF** (WWW'23) and **FairSort** (TKDE'24) next, see
+[`ARNAV_README.md`](ARNAV_README.md).
 
 ---
 
@@ -69,7 +74,7 @@ Every model — baselines and MSRS alike — sees exactly the same conditions:
 - **Identical candidate generation**: each model scores the full item catalog, minus that user's training history.
 - **Identical top-K evaluation** through `evaluation/` at K = 5, 10, 15, 20, 25, 30.
 
-Baselines never see the evaluation hold-out. The SELFRec models select their best epoch against a validation slice carved out of the *training* interactions (`val_frac` in their configs), not the test set.
+Baselines never see the evaluation hold-out. All three are re-rankers over the shared NCF scores, so they have no training loop and no epoch selection at all.
 
 Hyperparameters live in `configs/*.yaml`, one per baseline, taken from each project's official defaults.
 
@@ -77,137 +82,40 @@ Hyperparameters live in `configs/*.yaml`, one per baseline, taken from each proj
 
 ## Baseline hyperparameters — official defaults
 
-**Every baseline runs at its paper's official published hyperparameters**, including epoch
-budgets. Nothing is tuned for this project. All values are config-level; the vendored code in
-`external/` is untouched, so the baselines remain the authors' own implementations.
+Every baseline runs at its paper's published hyperparameters. Nothing is tuned for this project,
+and the vendored code in `external/` is untouched.
 
-### Epoch budgets (as shipped)
-
-| Config | Epochs | Source |
-|---|---|---|
-| `configs/lightgcn.yaml` | **500** | SELFRec `conf/LightGCN.yaml` → `max.epoch: 500` |
-| `configs/sgl.yaml` | **20** | SELFRec `conf/SGL.yaml` → `max.epoch: 20` |
-| `configs/simgcl.yaml` | **20** | SELFRec `conf/SimGCL.yaml` → `max.epoch: 20` |
-| `configs/xsimgcl.yaml` | **20** | SELFRec `conf/XSimGCL.yaml` → `max.epoch: 20` |
-| `configs/lightgcl.yaml` | **100** | LightGCL `parser.py` → `--epoch` default 100 |
-| `configs/neumf.yaml` | 20 | this repository's own `ncf_trainer.py` |
-
-All other hyperparameters (embedding size, layers, lr, reg, λ, ε, τ, drop rate, SVD rank `q`)
-already match their official values exactly — verified against the vendored `conf/*.yaml` and
-`parser.py`.
-
-> ⚠ **Do not use `BASELINE_EPOCHS` for a reporting run.** It overrides *every* baseline to the
-> same number, discarding the per-paper budgets above. It exists only for fast smoke tests.
-
-### A caveat you must state in the paper
-
-These budgets were tuned by their authors on **Yelp2018** (31k users × 38k items, 1.5M
-interactions) and **iFashion**. ML-100K is 943 × 1682 with 100K interactions — roughly **20×
-smaller and much denser** — so one epoch here is ~39 minibatches versus ~750 upstream. An epoch
-count that means "converged" on Yelp2018 does not necessarily mean the same thing here.
-
-Evidence from a 30-epoch diagnostic run (validation NDCG per epoch, `grep "Epoch:" run.log`):
-
-| Model | Trajectory | Best epoch | Reading |
+| Config | Parameter | Value | Source |
 |---|---|---|---|
-| **LightGCN** | 0.1347 → 0.1890, rising | 26 (last) | Needs its full 500 — hence the budget above |
-| **SGL** | 0.0203 → 0.0644, rising | 30 (last) | Still climbing past its official 20 |
-| **SimGCL** | 0.1100 → 0.0564, **falling** | **1** | Degrades from epoch 1 — more epochs would hurt |
-| **XSimGCL** | 0.1238 → 0.0561, **falling** | **1** | Degrades from epoch 1 — more epochs would hurt |
+| `configs/fairrec.yaml` | `alpha` | 0.5 | authors' README example (`python FairRec.py ... 10 0.5`) |
+| `configs/fairrecplus.yaml` | `alpha` | 0.5 | same repo, same default |
+| `configs/cpfair.yaml` | `fairness_mode` | `CP` | the paper's headline configuration (joint consumer + producer) |
+| | `uepsilon` | 0.000005 | official `fair_model.ipynb` default |
+| | `iepsilon` | 0.0000005 | official `fair_model.ipynb` default |
+| | `topk` | 50 | candidate list handed to the LP |
+| | `short_head_frac` | 0.2 | top 20% most-rated items = shorthead |
+| | `active_user_frac` | 0.05 | top 5% most-active users = active group |
 
-Two consequences to disclose honestly:
+None of the three has an epoch budget or a learning rate — they are combinatorial/LP re-rankers,
+not gradient-trained models. There is consequently no undertraining risk and no tuning grid.
 
-1. **SGL is cut off while still improving** at its official 20 epochs. Reporting it this way is
-   defensible *because* it is the authors' published setting, but say so explicitly.
-2. **SimGCL and XSimGCL peak at epoch 1 and decline.** Best-epoch selection on the validation
-   slice means the reported numbers *are* the epoch-1 numbers, so they are not being reported at a
-   degraded point — but their contrastive weights clearly do not transfer to this dataset scale.
+CPFair requires the `mip` package (free CBC solver, bundled — **no Gurobi licence needed**); it is
+listed in `requirements.txt`.
 
-Neither is an implementation defect. The adapters feed `[user, item, 1.0]` implicit triples, the
-same positive definition NCF uses (`data_loader._add_negatives` labels every training interaction
-`1`), so all seven models see identical supervision.
+### What to expect
 
-If a reviewer asks for tuned baselines rather than default ones, run the search below and
-report it as a separate, clearly-labelled configuration.
+FairRec and FairRec+ trade accuracy for provider exposure **by construction**. Measured on
+ML-100K with the shared NCF scores:
 
-### Optional — tuning SimGCL and XSimGCL for this dataset scale
-
-Both peak at **epoch 1** and decline monotonically thereafter. Raising the epoch budget makes them
-*worse*. The cause is almost certainly that their contrastive hyperparameters were tuned on
-**Yelp2018** (31k users × 38k items, 1.5M interactions) and **iFashion**, while ML-100K is
-943 × 1682 with 100k interactions — roughly 20× smaller and far denser. The InfoNCE term
-overwhelms the BPR signal at this scale.
-
-Search these on ML-100K, selecting on the validation slice (never the test set):
-
-| Model | Parameter | Official | Suggested grid |
+| Model | Precision@10 | NDCG@10 | LongTailCoverage@10 |
 |---|---|---|---|
-| SimGCL | `lambda` (InfoNCE weight) | 0.5 | 0.005, 0.01, 0.05, 0.1, 0.5 |
-| SimGCL | `eps` (noise radius) | 0.1 | 0.01, 0.05, 0.1, 0.2 |
-| XSimGCL | `lambda` | 0.2 | 0.005, 0.01, 0.05, 0.1, 0.2 |
-| XSimGCL | `eps` | 0.2 | 0.01, 0.05, 0.1, 0.2 |
-| XSimGCL | `l_star` (contrast layer) | 1 | 1, 2 |
-| SGL | `lambda`, `drop_rate` | 0.1, 0.1 | λ ∈ {0.005…0.5}, drop ∈ {0.1, 0.2, 0.3} |
-| LightGCL | `lambda1`, `temp`, `q` | 0.2, 0.2, 5 | λ₁ ∈ {0.01…0.5}, temp ∈ {0.1,0.2,0.5}, q ∈ {5,10} |
+| FairRec | 0.0738 | 0.1225 | **0.6525** |
+| FairRec+ | 0.0675 | 0.1132 | — |
+| CPFair | 0.1850 | 0.2380 | — |
 
-Start with `lambda` — it is the single most impactful knob and the most dataset-sensitive. If a
-smaller `lambda` restores a rising curve, that confirms the diagnosis.
-
-### LightGCL's `--decay` argument: nothing to do ✔
-
-An earlier review suggested the adapter was "missing LightGCL's LR decay." **That was wrong, and
-adding a scheduler would be a defect.** In the official `HKUDS/LightGCL/main.py`, `decay` is read
-at line 26 and then **never used** — there is no scheduler anywhere in the file. The optimizer is:
-
-```python
-optimizer = torch.optim.Adam(model.parameters(), weight_decay=0, lr=lr)   # official main.py:86
-```
-
-`baselines/lightgcl.py:132` is identical. `--decay` is a dead argparse argument upstream. Adding
-LR decay would make this baseline **diverge from the authors' implementation** — exactly what
-vendoring is meant to prevent. Leave it alone.
-
-### If you do tune: use one identical protocol for every model
-
-This is what makes the comparison defensible (cf. Dacrema et al., *Are We Really Making Much
-Progress?*, RecSys 2019). Right now MSRS is tuned for this setting while baselines run at defaults
-from other datasets — an asymmetry reviewers reject on.
-
-State the protocol explicitly in the paper, e.g.:
-
-> *Each baseline was tuned on the validation split with an identical budget of N configurations
-> over the search space in Table X. The best configuration by validation NDCG@10 was then
-> evaluated once on the test split.*
-
-Rules: same budget per model, same validation slice, selection on **validation** NDCG only, and
-report the search space. Fix the seed (42) so runs are reproducible.
-
-### Runtime cost
-
-Measured on ML-100K, CPU-only, 30 epochs (includes per-epoch evaluation overhead):
-
-| Model | 30 epochs | Extrapolated at official budget |
-|---|---|---|
-| LightGCN | 151 s | **500 ep ≈ 42 min** |
-| SGL | 381 s | 100 ep ≈ 21 min |
-| SimGCL | 399 s | (tune, don't extend) |
-| XSimGCL | 176 s | (tune, don't extend) |
-| LightGCL | 213 s | 100 ep ≈ 12 min |
-| NeuMF | 290 s | 20 ep as-is |
-
-One full-budget pass over all six ≈ **1.5–2 h** on ML-100K. A grid search multiplies that by the
-number of configurations, so run the search on ML-100K first and carry the winners to ML-1M.
-
-### Verifying a run
-
-1. **Curves rise, not fall** — `grep "Epoch:" run.log` and confirm each model's best epoch is not
-   epoch 1 and not the final epoch (the first means divergence, the second means undertraining).
-2. **The literature ordering is restored** — SimGCL / XSimGCL / SGL / LightGCL should each beat
-   LightGCN on Precision@10 and NDCG@10. If not, the baseline is still mistuned.
-3. **Sanity-check absolute values** — LightGCN NDCG@10 on ML-100K should land in a plausible
-   range for this split, not an order of magnitude off.
-4. **Re-run significance tests** afterwards; `results/<ds>/tables/significance_<ds>.csv` is
-   invalidated by any change to baseline training.
+Lower accuracy alongside far higher long-tail coverage is the intended behaviour of a fairness
+re-ranker, not a misconfiguration. These methods map the accuracy–fairness frontier that MSRS is
+competing on.
 
 ---
 
@@ -243,7 +151,7 @@ python main.py
 Run a single dataset, or cap evaluation users / epochs for a quick check:
 
 ```bash
-DATASETS=ml-100k EVAL_USER_LIMIT=200 BASELINE_EPOCHS=5 python main.py
+DATASETS=ml-100k EVAL_USER_LIMIT=200 python main.py
 ```
 
 **Baselines only** (reuses cached MSRS predictions if present):
@@ -268,12 +176,11 @@ python significance_test.py --dataset ml-100k
 |---|---|
 | `DATASETS` | which datasets to run (default `ml-100k,ml-1m`) |
 | `EVAL_USER_LIMIT` | cap the number of evaluation users |
-| `BASELINE_EPOCHS` | override every baseline's epoch budget at once |
 | `MSRS_POP_SIZE`, `MSRS_GENERATIONS`, `MSRS_VARIATIONS` | MSRS search budget |
 
 ### Runtime
 
-These are CPU-only runs of full-graph GNNs. ML-100K completes in minutes; **ML-1M takes hours** (1M interactions × 6 models, with graph propagation on every minibatch). Lower `BASELINE_EPOCHS` to trade convergence for time. A CUDA-capable PyTorch build is picked up automatically if present.
+The three baselines are combinatorial/LP re-rankers with no training loop, so they are fast: ML-100K finishes in minutes. **MSRS dominates the runtime** at roughly 65 s/user for its per-user NSGA-II search. ML-1M is correspondingly larger on both counts.
 
 ---
 
@@ -299,7 +206,7 @@ topn_results_<ds>.pkl, peruser_results_<ds>.pkl
 
 ### The 13 comparison figures
 
-Twelve metric-vs-Top-N line plots — Precision, Recall, F1, MAP, NDCG, Novelty, Serendipity, ILD, Genre Entropy, Long Tail Coverage, Fairness, DOPM — plus a Catalog Coverage bar chart at K=10. Legend: NeuMF, LightGCN, SimGCL, XSimGCL, SGL, LightGCL, **MSRS (Proposed)**.
+Twelve metric-vs-Top-N line plots — Precision, Recall, F1, MAP, NDCG, Novelty, Serendipity, ILD, Genre Entropy, Long Tail Coverage, Fairness, DOPM — plus a Catalog Coverage bar chart at K=10. Legend: FairRec, FairRec+, CPFair, **MSRS (Proposed)**.
 
 ---
 
@@ -333,10 +240,10 @@ Measured over the 300 evaluation users on ML-100K:
 | 1000 | 1657 | 26.7% | 73.3% |
 | 1682 (full) | 1682 | 17.6% | 82.4% |
 
-SGL (0.662) and LightGCL (0.739) score **above the ceiling MSRS can physically reach**, because
-they rank the full catalog. This is a scope difference, not a quality difference. Either compare
-MSRS against its own base retriever (NCF), or raise the pool in `ncf_inference.py` and report
-coverage-vs-pool-size as an ablation.
+The three fairness baselines re-rank the **same** candidate set, so they share this ceiling and the
+comparison between them and MSRS is unaffected. It only matters when comparing against a
+full-catalog retriever. To lift the ceiling, raise `CANDIDATE_POOL` in `ncf_inference.py` and
+report coverage-vs-pool-size as an ablation.
 
 ### Genre rarity is not item unpopularity
 

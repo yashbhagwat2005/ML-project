@@ -1,8 +1,7 @@
 """
 plot_results.py
 ===============
-Publication-quality figures comparing MSRS against NeuMF, LightGCN, SimGCL,
-XSimGCL, SGL, and LightGCL.
+Publication-quality figures comparing MSRS against FairRec, FairRec+ and CPFair.
 
 The 13 comparison figures
 -------------------------
@@ -43,36 +42,27 @@ TOP_N_VALUES = [5, 10, 15, 20, 25, 30]
 
 # ── Colour / marker / line-style palette ─────────────────────────────────────
 MODEL_COLORS = {
-    "NeuMF":    "#e41a1c",
-    "LightGCN": "#377eb8",
-    "SimGCL":   "#4daf4a",
-    "XSimGCL":  "#984ea3",
-    "SGL":      "#ff7f00",
-    "LightGCL": "#1b9e77",
+    "FairRec":  "#e41a1c",
+    "FairRec+": "#377eb8",
+    "CPFair":   "#4daf4a",
     "MSRS":     "#000000",
 }
 
 MODEL_MARKERS = {
-    "NeuMF":    "o",
-    "LightGCN": "s",
-    "SimGCL":   "^",
-    "XSimGCL":  "D",
-    "SGL":      "v",
-    "LightGCL": "P",
+    "FairRec":  "o",
+    "FairRec+": "s",
+    "CPFair":   "^",
     "MSRS":     "8",
 }
 
 LINE_STYLES = {
-    "NeuMF":    "--",
-    "LightGCN": "-.",
-    "SimGCL":   ":",
-    "XSimGCL":  "--",
-    "SGL":      "-.",
-    "LightGCL": ":",
+    "FairRec":  "--",
+    "FairRec+": "-.",
+    "CPFair":   ":",
     "MSRS":     "-",
 }
 
-MODEL_ORDER = ["NeuMF", "LightGCN", "SimGCL", "XSimGCL", "SGL", "LightGCL", "MSRS"]
+MODEL_ORDER = ["FairRec", "FairRec+", "CPFair", "MSRS"]
 
 #: Legend text. Only MSRS differs from its dict key, which stays "MSRS"
 #: everywhere else so it keeps matching the tables and pickles.

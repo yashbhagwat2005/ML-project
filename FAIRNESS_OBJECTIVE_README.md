@@ -352,9 +352,7 @@ Runtime ≈ **65 s/user** for MSRS, plus ~1 h for the six baselines. Outputs lan
 `results/ml-100k/` → `figures/` (13 comparison plots), `tables/` (incl.
 `all_metrics_ml-100k.csv`, `significance_ml-100k.csv`), `predictions/`.
 
-Useful env vars: `MSRS_POP_SIZE` (50), `MSRS_VARIATIONS` (1000), `MSRS_PARETO_SAMPLE` (100),
-`BASELINE_EPOCHS` (overrides every baseline's epoch budget).
+Useful env vars: `MSRS_POP_SIZE` (50), `MSRS_VARIATIONS` (1000), `MSRS_PARETO_SAMPLE` (100).
 
-**Note:** baselines currently run at 30 epochs while LightGCN's official default is 500 and
-LightGCL's is 100 — they are undertrained and currently lose to LightGCN, which inverts the
-published literature. Unrelated to fairness, but do not present those numbers without fixing it.
+**Note:** the baselines are now FairRec, FairRec+ and CPFair — two-sided fairness re-rankers with
+no training loop, so there is no epoch budget to tune. See the main `README.md`.

@@ -1,16 +1,22 @@
+"""Baseline recommenders.
+
+Every baseline here is a **two-sided fairness re-ranker** wrapping that paper's
+official implementation (vendored verbatim under ``external/``). All three take
+the same NCF relevance scores MSRS re-ranks, so the only difference between them
+and MSRS is the re-ranking strategy.
+
+    FairRec, FairRec+  -- Patro et al., WWW 2020
+    CPFair             -- Naghiaei, Rahmani & Deldjoo, SIGIR 2022
 """
-Baseline recommenders compared against MSRS.
 
-Each class is a thin adapter over the official implementation of its paper —
-see ``external/README.md`` for the source repository, commit, and provenance of
-every vendored file.
-"""
+from ._reranker import BaseScores, RerankerBaseline
+from .cpfair import CPFair
+from .fairrec import FairRec, FairRecPlus
 
-from .neumf import NeuMF
-from .lightgcn import LightGCN
-from .simgcl import SimGCL
-from .xsimgcl import XSimGCL
-from .sgl import SGL
-from .lightgcl import LightGCL
-
-__all__ = ["NeuMF", "LightGCN", "SimGCL", "XSimGCL", "SGL", "LightGCL"]
+__all__ = [
+    "BaseScores",
+    "RerankerBaseline",
+    "FairRec",
+    "FairRecPlus",
+    "CPFair",
+]

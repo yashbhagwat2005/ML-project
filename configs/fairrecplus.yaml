@@ -1,0 +1,7 @@
+# FairRec+ — https://arxiv.org/abs/2002.10764  (WWW 2020)
+# Same repository and same argument defaults as FairRec; FairRec+ adds
+# envy-cycle removal for customer-side fairness.
+name: FairRec+
+
+params:
+  alpha: 0.5           # producer-side guarantee: alpha x MMS exposure

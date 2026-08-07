@@ -1,0 +1,7 @@
+# FairRec — https://arxiv.org/abs/2002.10764  (WWW 2020)
+# Values from the authors' README example:
+#   python FairRec.py google_local_fact.csv 10 0.5
+name: FairRec
+
+params:
+  alpha: 0.5           # producer-side guarantee: alpha x MMS exposure

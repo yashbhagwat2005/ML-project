@@ -10,8 +10,10 @@ Running ``python main.py`` will, for EACH dataset (ML-100K and ML-1M):
      on subsequent runs).
   3. Run the MSRS pipeline (PSNR-filtered NSGA-II over the DOPM / serendipity
      objectives).
-  4. Run all 6 baselines (NeuMF, LightGCN, SimGCL, XSimGCL, SGL, LightGCL) on
-     the SAME split, each wrapping its paper's official implementation.
+  4. Run all 3 baselines (FairRec, FairRec+, CPFair) on the SAME split, each
+     wrapping its paper's official implementation. All three are two-sided
+     fairness re-rankers and are handed the SAME NCF scores MSRS re-ranks, so
+     the only difference from MSRS is the re-ranking strategy.
   5. Evaluate every model on ALL THREE stakeholders from the paper's
      multi-stakeholder framing (Section 5 / 5.6.4):
         - Consumer (users)  : Precision, Recall, F1, MAP, NDCG, Novelty,
@@ -35,7 +37,6 @@ Useful environment variables
 -----------------------------
     DATASETS=ml-100k,ml-1m     which datasets to run (default: both)
     EVAL_USER_LIMIT=200        cap the number of evaluation users (speed)
-    BASELINE_EPOCHS=5          override every baseline's epoch budget (speed)
     MSRS_POP_SIZE / MSRS_GENERATIONS / MSRS_VARIATIONS ...  (MSRS pipeline)
 """
 
@@ -472,7 +473,16 @@ def run_dataset(dataset, linker):
     # 5. Items metadata for the evaluator (id-space, pipe-separated genres)
     items_for_eval = data.items_df.reset_index()[["item_id", "genres"]]
 
-    # 6. Full comparison: baselines + MSRS -> tables + figures
+    # 6a. Base relevance scores for the re-ranking baselines. FairRec, FairRec+
+    # and CPFair all re-rank an existing recommender's scores rather than
+    # learning their own model, so they are handed the SAME NCF matrix MSRS
+    # re-ranks. Converted here from idx-space R_hat into id-space.
+    from baselines import BaseScores
+    base_user_ids = [data.idx2user[u] for u in range(data.n_users)]
+    base_item_ids = [data.idx2item[i] for i in range(data.n_items)]
+    base_scores = BaseScores(R_hat, base_user_ids, base_item_ids)
+
+    # 6b. Full comparison: baselines + MSRS -> tables + figures
     print(f"\n=== Running baselines + MSRS comparison for {dataset} ===")
     run_full_comparison(
         dataset=dataset,

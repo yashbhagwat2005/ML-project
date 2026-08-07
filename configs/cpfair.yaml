@@ -1,0 +1,11 @@
+# CPFair — https://doi.org/10.1145/3477495.3531959  (SIGIR 2022)
+# Values from the official fair_model.ipynb defaults.
+name: CPFair
+
+params:
+  fairness_mode: CP        # 'CP' = joint consumer + producer (paper's headline)
+  uepsilon: 0.000005       # consumer-fairness weight (official default)
+  iepsilon: 0.0000005      # producer-fairness weight (official default)
+  topk: 50                 # candidate list size handed to the LP
+  short_head_frac: 0.2     # top 20% most-rated items = shorthead (official)
+  active_user_frac: 0.05   # top 5% most-active users = active group (official)

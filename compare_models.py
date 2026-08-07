@@ -1,8 +1,9 @@
 """
 compare_models.py
 =================
-Orchestrates the comparison of MSRS against the six baselines: NeuMF, LightGCN,
-SimGCL, XSimGCL, SGL, and LightGCL. Every baseline wraps its paper's official
+Orchestrates the comparison of MSRS against the three two-sided fairness
+re-ranking baselines: FairRec, FairRec+ and CPFair. Every baseline wraps its
+paper's official
 implementation (see ``external/README.md``) and is trained on the same split,
 with the same seed, the same candidate generation, and the same top-K
 evaluation, so the only difference between them is the model.
@@ -48,7 +49,7 @@ RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
 import yaml
 
-from baselines import LightGCL, LightGCN, NeuMF, SGL, SimGCL, XSimGCL
+from baselines import BaseScores, CPFair, FairRec, FairRecPlus
 from baselines.base_recommender import BaseRecommender
 from evaluation import Evaluator, TopNEvaluator, derive_interaction_hours
 from evaluation import (
@@ -220,25 +221,27 @@ def _print_table(df: pd.DataFrame, title: str) -> None:
 # ---------------------------------------------------------------------------
 
 # Display order — baselines first, then MSRS (added separately after evaluation)
-BASELINE_ORDER = ["NeuMF", "LightGCN", "SimGCL", "XSimGCL", "SGL", "LightGCL"]
+BASELINE_ORDER = ["FairRec", "FairRec+", "CPFair"]
 
 #: Adapter class per baseline; each wraps that paper's official implementation.
 BASELINE_CLASSES = {
-    "NeuMF": NeuMF,
-    "LightGCN": LightGCN,
-    "SimGCL": SimGCL,
-    "XSimGCL": XSimGCL,
-    "SGL": SGL,
-    "LightGCL": LightGCL,
+    "FairRec": FairRec,
+    "FairRec+": FairRecPlus,
+    "CPFair": CPFair,
 }
 
-#: SELFRec-derived baselines share one adapter and one config shape.
-SELFREC_BASELINES = {"LightGCN", "SimGCL", "XSimGCL", "SGL"}
+#: Config file stem per baseline (names contain characters YAML paths can't use).
+BASELINE_CONFIG_STEM = {
+    "FairRec": "fairrec",
+    "FairRec+": "fairrecplus",
+    "CPFair": "cpfair",
+}
 
 
 def load_baseline_config(name: str) -> dict:
     """Load ``configs/<name>.yaml`` — the official hyperparameters per baseline."""
-    path = os.path.join(CONFIG_DIR, f"{name.lower()}.yaml")
+    stem = BASELINE_CONFIG_STEM.get(name, name.lower())
+    path = os.path.join(CONFIG_DIR, f"{stem}.yaml")
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 
@@ -246,42 +249,27 @@ def load_baseline_config(name: str) -> dict:
 def build_models(
     n_recommend: int = 30,
     seed: int = 42,
+    base_scores: Optional[BaseScores] = None,
 ) -> Dict[str, BaseRecommender]:
-    """Instantiate all six baselines from their config files.
+    """Instantiate all three baselines from their config files.
 
-    Every model gets the same seed and the same recommendation-list length, so
-    the only thing that differs between them is the model itself.
+    Every model gets the same seed, the same recommendation-list length, and the
+    same base relevance scores, so the only thing that differs between them —
+    and between them and MSRS — is the re-ranking strategy.
 
-    ``BASELINE_EPOCHS`` overrides the per-config epoch budget for every model at
-    once — useful for smoke runs, since these are CPU-only full-graph GNNs.
+    ``base_scores`` carries the NCF relevance matrix that MSRS also re-ranks.
+    It is required: all three baselines are re-rankers, not learners.
     """
-    epoch_override = os.environ.get("BASELINE_EPOCHS")
     models: Dict[str, BaseRecommender] = {}
-
     for name in BASELINE_ORDER:
         cfg = load_baseline_config(name)
         params = dict(cfg.get("params", {}))
-        common = dict(seed=seed, n_recommend=n_recommend)
-
-        if name in SELFREC_BASELINES:
-            max_epoch = int(epoch_override or cfg["max_epoch"])
-            models[name] = BASELINE_CLASSES[name](
-                model_params=params,
-                emb_size=cfg["emb_size"],
-                max_epoch=max_epoch,
-                batch_size=cfg["batch_size"],
-                lr=cfg["lr"],
-                reg=cfg["reg"],
-                val_frac=cfg["val_frac"],
-                **common,
-            )
-        else:
-            # LightGCL and NeuMF take their hyperparameters flat.
-            if epoch_override:
-                epoch_key = "epoch" if name == "LightGCL" else "n_epochs"
-                params[epoch_key] = int(epoch_override)
-            models[name] = BASELINE_CLASSES[name](**params, **common)
-
+        models[name] = BASELINE_CLASSES[name](
+            base_scores=base_scores,
+            n_recommend=n_recommend,
+            seed=seed,
+            **params,
+        )
     return models
 
 
@@ -477,11 +465,12 @@ def run_full_comparison(
     n_recommend: int = 30,
     seed: int = 42,
     make_figures: bool = True,
+    base_scores: Optional[BaseScores] = None,
 ) -> Dict[str, Dict[int, Dict[str, float]]]:
     """
     Core comparison routine shared by main.py and the standalone CLI.
 
-    Fits all six baselines on ``train_df`` (id-space), evaluates them and
+    Fits all three baselines on ``train_df`` (id-space), evaluates them and
     (optionally) a pre-computed MSRS recommendation dict against ``ground_truth``,
     then writes tables, CSVs, raw pickles, significance tests, and figures into
     ``out_dir``.
@@ -501,7 +490,7 @@ def run_full_comparison(
         train_df, items_df, ground_truth, user_train_histories
     )
 
-    models = build_models(n_recommend, seed)
+    models = build_models(n_recommend, seed, base_scores=base_scores)
 
     print("  Training and evaluating baselines ...")
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]] = {}
