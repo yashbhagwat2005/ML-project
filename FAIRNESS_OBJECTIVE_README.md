@@ -3,10 +3,23 @@
 **Audience:** the developer (or AI assistant) re-introducing a fairness objective into the MSRS
 genetic algorithm.
 
-**Current state:** MSRS runs a **2-objective** NSGA-II over **DOPM** and **Serendipity**.
-A third fairness objective was previously wired in and has been **removed**. This document
-tells you exactly where the integration points are, what contract your new objective must
-satisfy, and which mistakes the previous version made so you don't repeat them.
+> ## ✅ STATUS: DONE — CAPE is now the third objective
+> MSRS runs a **3-objective** NSGA-II over **DOPM**, **Serendipity** and **CAPE**
+> (Capacity-Aware Progressive Exposure equity, `fairness.py`), per the CAPE report
+> (August 2026). This document is kept as the record of *why* the previous objective was
+> removed and what contract a replacement must satisfy — CAPE satisfies all of it.
+>
+> Measured on ML-100K (12 users, 40 generations), within-front correlations:
+>
+> | | old HDB objective | **CAPE** |
+> |---|---|---|
+> | DOPM ~ fairness | **+0.559** (redundant) | **−0.627** (genuine conflict) |
+> | mean front size | 2453 / 4745 = 51.7% | **50.0 / 50 = 100%** |
+
+**Historical state (before CAPE):** MSRS ran a 2-objective NSGA-II over DOPM and Serendipity
+after the original HDB x GEP x Quality objective was removed. This document tells you exactly
+where the integration points are, what contract a fairness objective must satisfy, and which
+mistakes the previous version made.
 
 Everything below refers to files in this directory (`recommender-systems/`).
 

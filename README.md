@@ -1,10 +1,11 @@
 # Multi-Stakeholder Recommendation System (MSRS)
 
-This repository implements and evaluates multi-objective recommendation list optimization using PyTorch (for Neural Collaborative Filtering) and `pymoo` (for evolutionary search with NSGA-II). The system currently balances **two** conflicting stakeholder objectives:
+This repository implements and evaluates multi-objective recommendation list optimization using PyTorch (for Neural Collaborative Filtering) and `pymoo` (for evolutionary search with NSGA-II). The system balances **three** conflicting stakeholder objectives:
 1. **Personalized Genre Novelty (DOPM):** Balancing accuracy and diversity.
 2. **BERT Semantic Serendipity:** Finding unexpected yet highly relevant recommendations using IMDb review text embeddings.
+3. **CAPE — Capacity-Aware Progressive Exposure equity** (`fairness.py`): provider-side fairness that is *stateful across users*. It allocates a position-weighted attention budget over the items each user's retrieval stage can actually reach, water-fills that target so it is physically attainable, and rewards lists that relieve the most starved items — combined with genre calibration and catalogue activation through a power mean whose strictness anneals with the system's realised Gini.
 
-A third **Provider Exposure Fairness** objective was previously wired in and has been **removed** — it was a function of the other two objectives and collapsed the Pareto front by ~48%. See [`FAIRNESS_OBJECTIVE_README.md`](FAIRNESS_OBJECTIVE_README.md) for the evidence and for how to add a replacement correctly.
+CAPE replaces an earlier objective that was a function of the other two (its HDB term was their harmonic mean) and collapsed the Pareto front by ~48%. CAPE reuses none of DOPM, Serendipity, GEP or Quality; measured within-front, DOPM~fairness moved from **+0.559** (redundant) to **−0.627** (genuine conflict). See [`FAIRNESS_OBJECTIVE_README.md`](FAIRNESS_OBJECTIVE_README.md).
 
 MSRS is compared against five **two-sided fairness re-ranking** baselines, each wrapping that paper's **official implementation**.
 

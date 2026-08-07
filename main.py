@@ -8,8 +8,8 @@ Running ``python main.py`` will, for EACH dataset (ML-100K and ML-1M):
   1. Load the dataset and build one canonical train/test split.
   2. Train the NCF model if no checkpoint exists yet (cached per dataset; reused
      on subsequent runs).
-  3. Run the MSRS pipeline (PSNR-filtered NSGA-II over the DOPM / serendipity
-     objectives).
+  3. Run the MSRS pipeline (PSNR-filtered NSGA-II over the DOPM / serendipity /
+     CAPE fairness objectives).
   4. Run all 3 baselines (FairRec, FairRec+, CPFair) on the SAME split, each
      wrapping its paper's official implementation. All three are two-sided
      fairness re-rankers and are handed the SAME NCF scores MSRS re-ranks, so
@@ -52,6 +52,7 @@ from sklearn.model_selection import train_test_split
 from data_loader import MovieLensData
 from dataset_linker import DatasetLinker
 from dopm import DOPMRecommender
+from fairness import CAPEFairness
 from genetic_algorithm import run_nsga2_optimization
 from ncf_inference import get_pure_signal, load_trained_model
 from ncf_trainer import model_path as ncf_model_path, train_ncf
@@ -76,6 +77,15 @@ MSRS_GENERATIONS = int(os.environ.get("MSRS_GENERATIONS", "200"))
 # Number of evaluation users whose full NSGA-II Pareto front (DOPM / Serendipity
 # per non-dominated solution) is retained for the Pareto plot.
 MSRS_PARETO_SAMPLE = int(os.environ.get("MSRS_PARETO_SAMPLE", "100"))
+
+# CAPE fairness objective (fairness.py). Defaults from the CAPE report, S5.14.
+CAPE_BETA = float(os.environ.get("CAPE_BETA", "0.0"))      # 0 = equality, 1 = demand-proportional
+CAPE_GAMMA = float(os.environ.get("CAPE_GAMMA", "1.5"))    # relief decay past target
+CAPE_ETA = float(os.environ.get("CAPE_ETA", "0.5"))        # 0 = catalogue anchor, 1 = user history
+CAPE_DELTA = float(os.environ.get("CAPE_DELTA", "0.25"))   # activation width
+CAPE_LAMBDAS = tuple(
+    float(x) for x in os.environ.get("CAPE_LAMBDAS", "0.5,0.3,0.2").split(",")
+)  # (equity, calibration, activation)
 
 DATASETS = [d.strip() for d in os.environ.get("DATASETS", "ml-100k,ml-1m").split(",") if d.strip()]
 
@@ -219,7 +229,14 @@ def initialize_shared_models(data, linker):
 
     serendipity_model = SerendipityModel(data=data, linker=linker)
 
-    return dopm_model, serendipity_model
+    # CAPE is fitted later (in run_msrs_pipeline) because it needs every user's
+    # candidate pool to compute addressable demand d(i).
+    fairness_model = CAPEFairness(
+        beta=CAPE_BETA, gamma=CAPE_GAMMA, eta=CAPE_ETA,
+        delta=CAPE_DELTA, lambdas=CAPE_LAMBDAS,
+    )
+
+    return dopm_model, serendipity_model, fairness_model
 
 
 def ensure_recommendation_length(rec_list, fallback_pool, n=N_MAX_REC):
@@ -244,13 +261,42 @@ def ensure_recommendation_length(rec_list, fallback_pool, n=N_MAX_REC):
     return cleaned
 
 
-def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model):
+def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model):
     """Run the PSNR-filtered MSRS NSGA-II pipeline for the evaluation users (idx-space).
 
     Returns (msrs_recs, pareto_fronts), where pareto_fronts holds the full set of
-    non-dominated (DOPM, Serendipity, Fairness) solutions found for a sample of
-    users (MSRS_PARETO_SAMPLE), used to draw the real 3D Pareto front (pareto3d.py).
+    non-dominated (DOPM, Serendipity, CAPE) solutions found for a sample of users
+    (MSRS_PARETO_SAMPLE), used to draw the Pareto front (pareto3d.py).
+
+    CAPE is stateful across users: its exposure state is frozen while one user's
+    NSGA-II runs and committed once that user's list is chosen (CAPE report,
+    Stage 9). A pre-pass over every user's candidate pool is therefore required
+    before the GA starts, to compute addressable demand d(i).
     """
+    # ---- CAPE Phase 1: pre-compute every user's candidate pool, then fit ----
+    # d(i) = how many users' pools contain item i, so this needs all pools up
+    # front. Pools are cached and reused in the main loop (no double work).
+    print("\n=== [CAPE] Pre-computing candidate pools for the fairness objective ===")
+    pools, pool_scores = {}, {}
+    for user_idx in eval_users:
+        sig = get_pure_signal(R_hat[user_idx], data.user_history.get(user_idx, set()))
+        pools[int(user_idx)] = sig["item_indices"][:N_CANDIDATE_POOL]
+        pool_scores[int(user_idx)] = np.asarray(
+            sig["scores"][:N_CANDIDATE_POOL], dtype=np.float64
+        )
+    movie_genres = {
+        item_idx: data.items_df.loc[data.idx2item[item_idx], "genres"].split("|")
+        for item_idx in range(data.n_items)
+    }
+    fairness_model.fit(
+        pools=pools,
+        item_genres=movie_genres,
+        user_histories={u: data.user_history.get(u, set()) for u in eval_users},
+        K=N_MAX_REC,
+    )
+    print(f"[CAPE] reachable items: {len(fairness_model.reachable)} / {data.n_items}"
+          f"   budget B = {fairness_model.B:.0f}")
+
     print("\n=== [MSRS] Running PSNR-filtered NSGA-II optimization per user ===")
     msrs_recs = {}
     pareto_fronts = {}
@@ -268,9 +314,8 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model):
 
     for pos, user_idx in enumerate(eval_users, start=1):
         print(f"  MSRS user {user_idx} ({pos}/{len(eval_users)})", end="\r")
-        pure_signal = get_pure_signal(R_hat[user_idx], data.user_history.get(user_idx, set()))
-        candidate_pool = pure_signal["item_indices"][:N_CANDIDATE_POOL]
-        candidate_scores = np.asarray(pure_signal["scores"][:N_CANDIDATE_POOL], dtype=np.float64)
+        candidate_pool = pools[int(user_idx)]
+        candidate_scores = pool_scores[int(user_idx)]
 
         if len(candidate_pool) == 0:
             msrs_recs[int(user_idx)] = []
@@ -326,6 +371,9 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model):
         if not initial_variants:
             initial_variants = [original_ncf_list]
 
+        # CAPE Phase 2: freeze the exposure state and cache the pool's weights.
+        fairness_model.begin_user(int(user_idx), candidate_pool)
+
         np.random.seed(SEED + int(user_idx))
         best_list, pareto_metrics = run_nsga2_optimization(
             user_idx=int(user_idx),
@@ -333,6 +381,7 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model):
             ncf_scores=R_hat[user_idx],
             dopm_recommender=dopm_model,
             serendipity_model=serendipity_model,
+            fairness_model=fairness_model,
             user_history=list(data.user_history.get(user_idx, set())),
             initial_population_variants=initial_variants,
             N=rec_size,
@@ -342,6 +391,8 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model):
         msrs_recs[int(user_idx)] = ensure_recommendation_length(
             best_list, candidate_pool, N_MAX_REC,
         )
+        # CAPE Phase 4: commit this user's exposure and re-anneal rho.
+        fairness_model.commit(int(user_idx), msrs_recs[int(user_idx)])
         if pareto_metrics and len(pareto_fronts) < MSRS_PARETO_SAMPLE:
             pareto_fronts[int(user_idx)] = pareto_metrics
 
@@ -372,7 +423,8 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model):
     return msrs_recs, pareto_fronts, psnr_stats
 
 
-def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model, dataset):
+def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model,
+                    fairness_model, dataset):
     """Load cached MSRS predictions (+ Pareto fronts) for a dataset, or run and cache them."""
     pred_path = os.path.join(predictions_dir(dataset), "msrs_recommendations.json")
     pareto_path = os.path.join(predictions_dir(dataset), "msrs_pareto_fronts.json")
@@ -390,7 +442,7 @@ def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model, data
         return msrs_recs, pareto_fronts
 
     msrs_recs, pareto_fronts, psnr_stats = run_msrs_pipeline(
-        data, R_hat, eval_users, dopm_model, serendipity_model,
+        data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model,
     )
     stats_path = os.path.join(dataset_out_dir(dataset), "psnr_filter_stats.json")
     save_json(stats_path, psnr_stats)
@@ -439,9 +491,9 @@ def run_dataset(dataset, linker):
     print(f"R_hat shape {R_hat.shape} in {time.perf_counter() - t0:.2f}s")
 
     # 3. MSRS pipeline
-    dopm_model, serendipity_model = initialize_shared_models(data, linker)
+    dopm_model, serendipity_model, fairness_model = initialize_shared_models(data, linker)
     msrs_recs_idx, pareto_fronts = get_or_run_msrs(
-        data, R_hat, eval_users, dopm_model, serendipity_model, dataset,
+        data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model, dataset,
     )
 
     # 3b. Real Pareto front for MSRS only (DOPM / Serendipity).

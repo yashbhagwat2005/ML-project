@@ -110,18 +110,21 @@ class RecommendationListProblem(Problem):
     Conflicting Objectives to Minimize (using negative values for maximization):
     1. f1 = -DOPM (Mean full DOPM score)
     2. f2 = -Serendipity (Mean full serendipity score)
+    3. f3 = -CAPE (Capacity-Aware Progressive Exposure equity)
 
-    The former third objective (Fairness = mean HDB * exposure penalty * quality)
-    was removed: HDB is the harmonic mean of DOPM and Serendipity and its exposure
-    penalty duplicates the novelty factor already inside the serendipity score, so
-    it added no independent search signal.
+    CAPE (see fairness.py) reuses nothing from DOPM or Serendipity: it is built
+    from addressable demand, realised cross-user exposure, and genre calibration.
+    Its state is frozen for the duration of one user's run (fairness_model.begin_user)
+    and committed after the Pareto solution is chosen, so the fitness function is
+    stationary within a run.
     """
-    def __init__(self, user_idx, candidate_pool, ncf_scores, dopm_recommender, serendipity_model, user_history, N=10):
+    def __init__(self, user_idx, candidate_pool, ncf_scores, dopm_recommender, serendipity_model, fairness_model, user_history, N=10):
         self.user_idx = user_idx
         self.candidate_pool = candidate_pool  # List of actual item_idx
         self.ncf_scores = ncf_scores          # NCF scores for this user across all items
         self.dopm = dopm_recommender
         self.serendipity = serendipity_model
+        self.fairness_model = fairness_model
         self.user_history = user_history
         self.N = N
 
@@ -135,7 +138,7 @@ class RecommendationListProblem(Problem):
         
         super().__init__(
             n_var=N,
-            n_obj=2,
+            n_obj=3,
             n_ieq_constr=0,
             xl=0,
             xu=len(candidate_pool) - 1,
@@ -147,6 +150,7 @@ class RecommendationListProblem(Problem):
         pop_size = len(X)
         f1 = np.zeros(pop_size)
         f2 = np.zeros(pop_size)
+        f3 = np.zeros(pop_size)
 
         for p in range(pop_size):
             # Map chromosome indices to actual movie indices in the candidate pool
@@ -164,11 +168,15 @@ class RecommendationListProblem(Problem):
             ser_scores = [self.serendipity.calculate_serendipity(self.user_history, self.user_pref_vector, m) for m in actual_movies]
             f2[p] = -np.mean(ser_scores)
 
+            # 3. CAPE fairness (state frozen for this user; see fairness.py)
+            f3[p] = -self.fairness_model.compute_fairness(actual_movies, self.user_idx)
+
         # Pymoo minimizes all objectives
-        out["F"] = np.column_stack([f1, f2])
+        out["F"] = np.column_stack([f1, f2, f3])
 
 def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommender,
-                           serendipity_model, user_history, initial_population_variants,
+                           serendipity_model, fairness_model, user_history,
+                           initial_population_variants,
                            N=10, pop_size=50, n_generations=500):
     """
     Runs NSGA-II multi-objective optimization to find the Pareto optimal 
@@ -185,6 +193,7 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
         ncf_scores=ncf_scores,
         dopm_recommender=dopm_recommender,
         serendipity_model=serendipity_model,
+        fairness_model=fairness_model,
         user_history=user_history,
         N=N
     )
@@ -236,7 +245,7 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
     
     # 4. Extract Pareto frontier and select a balanced recommendation list
     pareto_solutions = res.X
-    pareto_fitness = res.F  # Shape: (num_solutions, 2) -> [-DOPM, -Serendipity]
+    pareto_fitness = res.F  # Shape: (num_solutions, 3) -> [-DOPM, -Serendipity, -CAPE]
     
     if pareto_solutions is None or len(pareto_solutions) == 0:
         # Fallback to the first P0 variant
@@ -266,6 +275,7 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
         pareto_metrics.append({
             "dopm": float(-f[0]),
             "serendipity": float(-f[1]),
+            "fairness": float(-f[2]),
         })
     return best_movie_list, pareto_metrics
 

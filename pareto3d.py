@@ -1,13 +1,13 @@
 """
 pareto3d.py
 ===========
-Real Pareto front plot for MSRS only.
+Real 3D Pareto front plot for MSRS only.
 
 MSRS's per-user NSGA-II search (genetic_algorithm.py::run_nsga2_optimization)
-optimizes two objectives simultaneously — DOPM (genre novelty) and Serendipity
-— and already returns the full set of non-dominated solutions found for each
-user. This module combines that real optimization output across a sample of
-users into one scatter showing the MSRS trade-off curve.
+optimizes three objectives simultaneously — DOPM (genre novelty), Serendipity,
+and CAPE fairness — and already returns the full set of non-dominated solutions
+found for each user. This module combines that real optimization output across a
+sample of users into one 3D scatter showing the MSRS trade-off surface.
 
 This intentionally does NOT plot any baseline — every other figure in this
 project (plot_results.py) already compares MSRS against all of them; this one
@@ -31,6 +31,7 @@ from typing import Dict, List
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D  # noqa: F401  (registers the '3d' projection)
 import numpy as np
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -47,7 +48,7 @@ FRONTIER_COLOR = "#e41a1c"   # highlight colour for the combined non-dominated f
 def _non_dominated_mask(points: np.ndarray) -> np.ndarray:
     """
     Boolean mask over ``points`` (n, m), True where the point is not dominated
-    by any other point. All objectives (DOPM, Serendipity) are
+    by any other point. All objectives (DOPM, Serendipity, CAPE) are
     maximized, matching the sign convention already used in
     genetic_algorithm.py (pymoo minimizes the negated objectives internally;
     the returned pareto_metrics are already the un-negated, maximize-me values).
@@ -80,10 +81,10 @@ def generate_msrs_pareto_front(
     out_dir: str = None,
 ) -> None:
     """
-    Render the combined MSRS Pareto front (DOPM vs Serendipity) across a sample
-    of users and save it to ``<out_dir>/figures``.
+    Render the combined MSRS 3D Pareto front (DOPM / Serendipity / CAPE fairness)
+    across a sample of users and save it to ``<out_dir>/figures``.
 
-    pareto_fronts : {user_id -> [{"dopm":, "serendipity":}, ...]} as captured by
+    pareto_fronts : {user_id -> [{"dopm":, "serendipity":, "fairness":}, ...]} as captured by
                     main.py::run_msrs_pipeline for a sample of evaluation users
                     (MSRS_PARETO_SAMPLE).
     out_dir       : if given, the figure is written to <out_dir>/figures instead
@@ -95,7 +96,7 @@ def generate_msrs_pareto_front(
     dataset_label = dataset.upper().replace("-", " ")
 
     points = [
-        (sol["dopm"], sol["serendipity"])
+        (sol["dopm"], sol["serendipity"], sol.get("fairness", 0.0))
         for solutions in pareto_fronts.values()
         for sol in solutions
     ]
@@ -106,40 +107,36 @@ def generate_msrs_pareto_front(
     points = np.asarray(points, dtype=np.float64)
     frontier_mask = _non_dominated_mask(points)
 
-    fig, ax = plt.subplots(figsize=(8, 6.5))
+    fig = plt.figure(figsize=(8, 7))
+    ax = fig.add_subplot(111, projection="3d")
 
     dominated = points[~frontier_mask]
     frontier = points[frontier_mask]
-    # Sort the frontier so it can be drawn as a monotone trade-off curve.
-    frontier = frontier[np.argsort(frontier[:, 0])]
 
     if len(dominated) > 0:
         ax.scatter(
-            dominated[:, 0], dominated[:, 1],
-            c="lightgrey", s=16, alpha=0.55,
+            dominated[:, 0], dominated[:, 1], dominated[:, 2],
+            c="lightgrey", s=14, alpha=0.5, depthshade=True,
             label=f"MSRS sampled solutions (n={len(dominated)})",
         )
-    ax.plot(
-        frontier[:, 0], frontier[:, 1],
-        color=MSRS_COLOR, linewidth=1.2, alpha=0.7, zorder=2,
-    )
     ax.scatter(
-        frontier[:, 0], frontier[:, 1],
-        c=FRONTIER_COLOR, s=48, alpha=0.95, edgecolor=MSRS_COLOR, linewidth=0.5,
-        label=f"MSRS non-dominated front (n={len(frontier)})", zorder=3,
+        frontier[:, 0], frontier[:, 1], frontier[:, 2],
+        c=FRONTIER_COLOR, s=45, alpha=0.95, edgecolor=MSRS_COLOR, linewidth=0.4,
+        label=f"MSRS non-dominated front (n={len(frontier)})", depthshade=True,
     )
 
-    ax.set_xlabel("DOPM Score", fontsize=11)
-    ax.set_ylabel("Serendipity Score", fontsize=11)
+    ax.set_xlabel("DOPM Score", fontsize=11, labelpad=10)
+    ax.set_ylabel("Serendipity Score", fontsize=11, labelpad=10)
+    ax.set_zlabel("CAPE Fairness", fontsize=11, labelpad=10)
+    ax.view_init(elev=22, azim=-60)
     ax.set_title(f"MSRS Pareto Front - {dataset_label}\n"
                  f"({len(pareto_fronts)} users, {len(points)} solutions)",
                  fontsize=12, fontweight="bold")
-    ax.legend(loc="best", fontsize=9)
-    ax.grid(alpha=0.3, linestyle="--", linewidth=0.6)
+    ax.legend(loc="upper left", fontsize=9)
 
-    out = os.path.join(fig_dir, f"pareto_msrs_{dataset.replace(' ', '_').lower()}.png")
+    out = os.path.join(fig_dir, f"pareto3d_msrs_{dataset.replace(' ', '_').lower()}.png")
     plt.tight_layout()
-    plt.savefig(out, dpi=150, bbox_inches="tight")
+    plt.savefig(out, dpi=150, bbox_inches="tight", pad_inches=0.8)
     plt.close(fig)
     print(f"  [pareto] Saved {out}")
 
