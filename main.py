@@ -547,6 +547,7 @@ def run_dataset(dataset, linker):
         msrs_predicted_ratings=msrs_pred_r_id,
         n_recommend=N_MAX_REC,
         seed=SEED,
+        base_scores=base_scores,
     )
     print(f"\n=== Finished {dataset}. Results in {out_dir} ===")
 

@@ -1,12 +1,12 @@
 ,MSRS,Best baseline,Best model,MSRS improvement %,MSRS wins
-Precision@10,0.1083,0.179,LightGCN,-39.5,False
-Recall@10,0.0934,0.1934,NeuMF,-51.71,False
-F1@10,0.1003,0.1803,LightGCN,-44.37,False
-MAP@10,0.0359,0.0924,LightGCN,-61.15,False
-NDCG@10,0.1296,0.2447,LightGCN,-47.04,False
-Novelty@10,0.2056,0.4767,SGL,-56.87,False
-Serendipity@10,0.0213,0.0235,NeuMF,-9.36,False
-GenreEntropy@10,0.9256,0.9324,LightGCN,-0.73,False
-ILD@10,0.8225,0.8195,LightGCN,0.37,True
-Diversity@10,0.9019,0.9353,LightGCN,-3.57,False
-Explainability@10,0.3905,0.4193,XSimGCL,-6.87,False
+Precision@10,0.1126,0.207,Pure NCF,-45.6,False
+Recall@10,0.1041,0.2094,Pure NCF,-50.29,False
+F1@10,0.1082,0.2082,Pure NCF,-48.03,False
+MAP@10,0.0491,0.1013,Pure NCF,-51.53,False
+NDCG@10,0.1482,0.2685,Pure NCF,-44.8,False
+Novelty@10,0.2133,0.3838,FairRec+,-44.42,False
+Serendipity@10,0.021,0.0257,FairSort,-18.29,False
+GenreEntropy@10,0.9301,0.9122,Pure NCF,1.96,True
+ILD@10,0.8425,0.7877,Pure NCF,6.96,True
+Diversity@10,0.9067,0.9221,Pure NCF,-1.67,False
+Explainability@10,0.3935,0.4067,FairRec,-3.25,False

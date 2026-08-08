@@ -49,7 +49,10 @@ RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
 import yaml
 
-from baselines import BaseScores, CPFair, FairRec, FairRecPlus, FairSort, PMMF, PureNCF
+from baselines import (
+    BaseScores, CPFair, FairRec, FairRecPlus, FairSort, LightGCL, LightGCN,
+    PMMF, PureNCF,
+)
 from baselines.base_recommender import BaseRecommender
 from evaluation import Evaluator, TopNEvaluator, derive_interaction_hours
 from evaluation import (
@@ -221,11 +224,22 @@ def _print_table(df: pd.DataFrame, title: str) -> None:
 # ---------------------------------------------------------------------------
 
 # Display order — baselines first, then MSRS (added separately after evaluation)
-BASELINE_ORDER = ["Pure NCF", "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort"]
+#: Baselines to run. ``SKIP_BASELINES`` (comma-separated names) drops rows from
+#: this list without editing code -- e.g. SKIP_BASELINES="P-MMF" for a run where
+#: P-MMF's identity-provider cost (~64 s/user) is prohibitive.
+BASELINE_ORDER = [
+    b for b in ["Pure NCF", "LightGCN", "LightGCL",
+                "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort"]
+    if b not in {
+        x.strip() for x in os.environ.get("SKIP_BASELINES", "").split(",") if x.strip()
+    }
+]
 
 #: Adapter class per baseline; each wraps that paper's official implementation.
 BASELINE_CLASSES = {
     "Pure NCF": PureNCF,
+    "LightGCN": LightGCN,
+    "LightGCL": LightGCL,
     "FairRec": FairRec,
     "FairRec+": FairRecPlus,
     "CPFair": CPFair,
@@ -233,9 +247,16 @@ BASELINE_CLASSES = {
     "FairSort": FairSort,
 }
 
+#: Baselines that LEARN their own model from the interaction graph, rather than
+#: re-ranking the shared NCF scores. They take no ``base_scores`` argument, and
+#: their hyperparameters are passed flat from the config's ``params``/top level.
+LEARNER_BASELINES = {"LightGCN", "LightGCL"}
+
 #: Config file stem per baseline (names contain characters YAML paths can't use).
 BASELINE_CONFIG_STEM = {
     "Pure NCF": "purencf",
+    "LightGCN": "lightgcn",
+    "LightGCL": "lightgcl",
     "FairRec": "fairrec",
     "FairRec+": "fairrecplus",
     "CPFair": "cpfair",
@@ -270,12 +291,26 @@ def build_models(
     for name in BASELINE_ORDER:
         cfg = load_baseline_config(name)
         params = dict(cfg.get("params", {}))
-        models[name] = BASELINE_CLASSES[name](
-            base_scores=base_scores,
-            n_recommend=n_recommend,
-            seed=seed,
-            **params,
-        )
+        common = dict(n_recommend=n_recommend, seed=seed)
+
+        if name == "LightGCN":
+            # SELFRec-style config: shared training settings live at the top level.
+            models[name] = BASELINE_CLASSES[name](
+                model_params=params,
+                emb_size=cfg["emb_size"],
+                max_epoch=cfg["max_epoch"],
+                batch_size=cfg["batch_size"],
+                lr=cfg["lr"],
+                reg=cfg["reg"],
+                val_frac=cfg["val_frac"],
+                **common,
+            )
+        elif name in LEARNER_BASELINES:
+            # LightGCL takes its hyperparameters flat.
+            models[name] = BASELINE_CLASSES[name](**params, **common)
+        else:
+            # Re-rankers all need the shared NCF relevance matrix.
+            models[name] = BASELINE_CLASSES[name](base_scores=base_scores, **common, **params)
     return models
 
 

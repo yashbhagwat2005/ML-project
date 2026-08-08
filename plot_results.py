@@ -43,6 +43,8 @@ TOP_N_VALUES = [5, 10, 15, 20, 25, 30]
 # ── Colour / marker / line-style palette ─────────────────────────────────────
 MODEL_COLORS = {
     "Pure NCF": "#17becf",   # cyan dashed reference line, as in the paper figures
+    "LightGCN": "#1f77b4",
+    "LightGCL": "#2ca02c",
     "FairRec":  "#ff7f00",
     "FairRec+": "#377eb8",
     "CPFair":   "#4daf4a",
@@ -53,6 +55,8 @@ MODEL_COLORS = {
 
 MODEL_MARKERS = {
     "Pure NCF": "<",
+    "LightGCN": "P",
+    "LightGCL": "X",
     "FairRec":  "o",
     "FairRec+": "s",
     "CPFair":   "^",
@@ -63,6 +67,8 @@ MODEL_MARKERS = {
 
 LINE_STYLES = {
     "Pure NCF": "--",
+    "LightGCN": ":",
+    "LightGCL": ":",
     "FairRec":  "-",
     "FairRec+": "-",
     "CPFair":   "-",
@@ -71,7 +77,8 @@ LINE_STYLES = {
     "MSRS":     "-",
 }
 
-MODEL_ORDER = ["Pure NCF", "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "MSRS"]
+MODEL_ORDER = ["Pure NCF", "LightGCN", "LightGCL",
+               "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "MSRS"]
 
 #: Legend text. Only MSRS differs from its dict key, which stays "MSRS"
 #: everywhere else so it keeps matching the tables and pickles.

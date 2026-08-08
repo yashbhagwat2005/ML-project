@@ -1,4 +1,7 @@
-data/
+# NOTE: this must be anchored. A bare 'data/' matches at ANY depth and silently
+# excluded external/selfrec/data/ -- the vendored SELFRec data package -- which
+# broke the GNN baselines for anyone cloning the repo.
+/data/
 __pycache__/
 *.pyc
 

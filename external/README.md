@@ -18,6 +18,8 @@ The adapters that connect this code to the project's evaluation pipeline live in
 | CPFair | https://github.com/rahmanidashti/CPFairRecSys | `main` | — | `fair_model.ipynb` → `cpfair/fair_model.py` |
 | P-MMF | https://github.com/XuChen0427/P-MMF | **`master`** | `a388583` | `P-MMF.py` → `pmmf/p_mmf.py` |
 | FairSort | https://github.com/WuGL-CS/FairSort | `main` | `e928d6a` | `FairSort_OffLine/{FairSort_Offline.py, FairSort_Utils.py}` |
+| LightGCN | https://github.com/Coder-Yu/SELFRec | `main` | `5b02294` | `model/graph/LightGCN.py`, `conf/LightGCN.yaml`, plus the shared `base/`, `data/`, `util/` packages it imports |
+| LightGCL | https://github.com/HKUDS/LightGCL | `main` | `5590453` | `model.py`, `utils.py`, `parser.py` |
 
 ### Papers
 
@@ -25,6 +27,14 @@ The adapters that connect this code to the project's evaluation pipeline live in
 - CPFair — https://doi.org/10.1145/3477495.3531959 (SIGIR 2022)
 - P-MMF — https://arxiv.org/abs/2303.06660 (WWW 2023)
 - FairSort — https://arxiv.org/abs/2412.00424 (IEEE TKDE 2024)
+- LightGCN — https://arxiv.org/abs/2002.02126 (SIGIR 2020)
+- LightGCL — https://arxiv.org/abs/2302.08191 (ICLR 2023)
+
+### Substituted source for LightGCN
+
+The originally-listed `kuandeng/LightGCN` is TensorFlow 1.x, which has no build for
+Python 3.12. SELFRec provides a maintained PyTorch implementation of the same paper
+and is used instead. `HKUDS/LightGCL` is the authors' own code and is used directly.
 
 ### Renames
 
@@ -99,6 +109,7 @@ training loop. Each is marked with a `DEVIATION` comment at its site.
 | `mip` | CPFair | Free CBC solver bundled — **no Gurobi licence required** |
 | `cvxpy` | P-MMF | Used by `CPU_layer` for the dual projection QP |
 | `cvxpylayers` | P-MMF (GPU path only) | **Not installed / not required** — see patch 2 above |
+| `numba` | LightGCN (SELFRec `util/algorithm.find_k_largest`) | |
 
 ---
 
@@ -120,3 +131,20 @@ providers, matching `Evaluator.providers_of_item`) implies — roughly 4.5 h for
 sellers and are far fewer than items. `provider_mode="genre"` groups items by
 primary genre (~19 providers) and is dramatically faster. **State which mode was
 used when reporting results.**
+
+
+---
+
+## ⚠ .gitignore trap (fixed, but worth knowing)
+
+`.gitignore` originally contained a bare `data/` pattern, intended to exclude the
+downloaded MovieLens datasets. Git applies such a pattern at **any depth**, so it
+also silently excluded `external/selfrec/data/` — the vendored SELFRec data package
+that `LightGCN.py` imports as `data.data`.
+
+The result: the package was never committed, and LightGCN failed with
+`ModuleNotFoundError: No module named 'data.data'` for anyone cloning the repo.
+
+The pattern is now anchored as `/data/`, which excludes only the top-level dataset
+directory. If you vendor another project that ships a `data/` package, check
+`git check-ignore -v <path>` before assuming it was committed.

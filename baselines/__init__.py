@@ -10,13 +10,21 @@ and MSRS is the re-ranking strategy.
     P-MMF              -- Xu et al., WWW 2023
     FairSort           -- Wu et al., IEEE TKDE 2024
 
-Plus ``PureNCF``: the un-re-ranked base recommender, included as the reference
+Plus two **learners** (not re-rankers), which train their own embeddings from the
+interaction graph rather than re-ordering NCF scores:
+
+    LightGCN           -- He et al., SIGIR 2020
+    LightGCL           -- Cai et al., ICLR 2023
+
+And ``PureNCF``: the un-re-ranked base recommender, included as the reference
 row so a re-ranker that does nothing can be identified as such.
 """
 
 from ._reranker import BaseScores, RerankerBaseline
 from .cpfair import CPFair
 from .fairrec import FairRec, FairRecPlus
+from .lightgcl import LightGCL
+from .lightgcn import LightGCN
 from .fairsort import FairSort
 from .purencf import PureNCF
 from .pmmf import PMMF
@@ -30,4 +38,6 @@ __all__ = [
     "PMMF",
     "FairSort",
     "PureNCF",
+    "LightGCN",
+    "LightGCL",
 ]
