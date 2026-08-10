@@ -1,0 +1,19 @@
+# BPR (BPR-MF) — https://arxiv.org/abs/1205.2618  (UAI 2009)
+# Code: SELFRec model/graph/MF.py — free embeddings trained with the pairwise
+# BPR loss. Values from the official SELFRec config: external/selfrec/conf/MF.yaml
+# Dataset paths are omitted: the split is supplied in memory by compare_models.py.
+name: BPR
+
+# Shared SELFRec training settings
+emb_size: 64
+max_epoch: 100         # official SELFRec default (conf/MF.yaml: max.epoch)
+batch_size: 2048
+lr: 0.001
+reg: 0.0001
+
+# Fraction of TRAIN interactions held out for the official best-epoch selection,
+# so the real evaluation hold-out stays unseen.
+val_frac: 0.1
+
+# MF has no model-specific hyperparameters upstream.
+params: {}

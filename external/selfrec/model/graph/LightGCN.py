@@ -16,7 +16,7 @@ class LightGCN(GraphRecommender):
         self.model = LGCN_Encoder(self.data, self.emb_size, self.n_layers)
 
     def train(self):
-        model = self.model.to(DEVICE)
+        model = self.model.to(DEVICE)   # DEVIATION: was .cuda(); see util/device.py
         optimizer = torch.optim.Adam(model.parameters(), lr=self.lRate)
         for epoch in range(self.maxEpoch):
             for n, batch in enumerate(next_batch_pairwise(self.data, self.batch_size)):
@@ -56,6 +56,7 @@ class LGCN_Encoder(nn.Module):
         self.layers = n_layers
         self.norm_adj = data.norm_adj
         self.embedding_dict = self._init_model()
+        # DEVIATION: was .cuda(); see util/device.py
         self.sparse_norm_adj = TorchGraphInterface.convert_sparse_mat_to_tensor(self.norm_adj).to(DEVICE)
 
     def _init_model(self):

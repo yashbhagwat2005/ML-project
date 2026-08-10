@@ -13,6 +13,8 @@ and MSRS is the re-ranking strategy.
 Plus two **learners** (not re-rankers), which train their own embeddings from the
 interaction graph rather than re-ordering NCF scores:
 
+    BPR (BPR-MF)       -- Rendle et al., UAI 2009
+    NeuMF (NCF)        -- He et al., WWW 2017
     LightGCN           -- He et al., SIGIR 2020
     LightGCL           -- Cai et al., ICLR 2023
 
@@ -21,9 +23,11 @@ row so a re-ranker that does nothing can be identified as such.
 """
 
 from ._reranker import BaseScores, RerankerBaseline
+from .bpr import BPR
 from .cpfair import CPFair
 from .fairrec import FairRec, FairRecPlus
 from .lightgcl import LightGCL
+from .neumf import NeuMF
 from .lightgcn import LightGCN
 from .fairsort import FairSort
 from .purencf import PureNCF
@@ -40,4 +44,6 @@ __all__ = [
     "PureNCF",
     "LightGCN",
     "LightGCL",
+    "BPR",
+    "NeuMF",
 ]

@@ -50,8 +50,8 @@ RESULTS_DIR = os.path.join(BASE_DIR, "results")
 import yaml
 
 from baselines import (
-    BaseScores, CPFair, FairRec, FairRecPlus, FairSort, LightGCL, LightGCN,
-    PMMF, PureNCF,
+    BPR, BaseScores, CPFair, FairRec, FairRecPlus, FairSort, LightGCL, LightGCN,
+    NeuMF, PMMF, PureNCF,
 )
 from baselines.base_recommender import BaseRecommender
 from evaluation import Evaluator, TopNEvaluator, derive_interaction_hours
@@ -228,7 +228,7 @@ def _print_table(df: pd.DataFrame, title: str) -> None:
 #: this list without editing code -- e.g. SKIP_BASELINES="P-MMF" for a run where
 #: P-MMF's identity-provider cost (~64 s/user) is prohibitive.
 BASELINE_ORDER = [
-    b for b in ["Pure NCF", "LightGCN", "LightGCL",
+    b for b in ["Pure NCF", "BPR", "NeuMF", "LightGCN", "LightGCL",
                 "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort"]
     if b not in {
         x.strip() for x in os.environ.get("SKIP_BASELINES", "").split(",") if x.strip()
@@ -238,6 +238,8 @@ BASELINE_ORDER = [
 #: Adapter class per baseline; each wraps that paper's official implementation.
 BASELINE_CLASSES = {
     "Pure NCF": PureNCF,
+    "BPR": BPR,
+    "NeuMF": NeuMF,
     "LightGCN": LightGCN,
     "LightGCL": LightGCL,
     "FairRec": FairRec,
@@ -250,11 +252,13 @@ BASELINE_CLASSES = {
 #: Baselines that LEARN their own model from the interaction graph, rather than
 #: re-ranking the shared NCF scores. They take no ``base_scores`` argument, and
 #: their hyperparameters are passed flat from the config's ``params``/top level.
-LEARNER_BASELINES = {"LightGCN", "LightGCL"}
+LEARNER_BASELINES = {"BPR", "NeuMF", "LightGCN", "LightGCL"}
 
 #: Config file stem per baseline (names contain characters YAML paths can't use).
 BASELINE_CONFIG_STEM = {
     "Pure NCF": "purencf",
+    "BPR": "bpr",
+    "NeuMF": "neumf",
     "LightGCN": "lightgcn",
     "LightGCL": "lightgcl",
     "FairRec": "fairrec",
@@ -293,7 +297,7 @@ def build_models(
         params = dict(cfg.get("params", {}))
         common = dict(n_recommend=n_recommend, seed=seed)
 
-        if name == "LightGCN":
+        if name in ("LightGCN", "BPR"):
             # SELFRec-style config: shared training settings live at the top level.
             models[name] = BASELINE_CLASSES[name](
                 model_params=params,
