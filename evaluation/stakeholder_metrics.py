@@ -37,16 +37,17 @@ import numpy as np
 # Consumer: accuracy / ranking + the user's personal list experience.
 CONSUMER_ACCURACY_METRICS = ["Precision", "Recall", "F1", "MAP", "NDCG"]
 CONSUMER_BEYOND_METRICS = [
-    "Novelty", "Serendipity", "GenreEntropy", "ILD",
+    "Novelty", "Serendipity", "SerendipityUngated", "GenreEntropy", "ILD",
     "CatalogCoverage", "LongTailCoverage",
 ]
 CONSUMER_METRICS = CONSUMER_ACCURACY_METRICS + [
-    "Novelty", "Serendipity", "GenreEntropy", "ILD", "Diversity", "Explainability",
+    "Novelty", "Serendipity", "SerendipityUngated", "GenreEntropy", "ILD",
+    "Diversity", "Explainability",
 ]
 
 # Producer / provider: item-side exposure equity (§5.6.4) plus DOPM.
 PRODUCER_METRICS = [
-    "DOPM", "ProviderReach", "CatalogCoverage", "LongTailCoverage",
+    "DOPM", "ProducerHDBFairness", "ProviderReach", "CatalogCoverage", "LongTailCoverage",
     "MeanProviderExposure", "ProviderGini", "ProviderExposureError",
 ]
 
@@ -58,8 +59,9 @@ SYSTEM_METRICS = [
 # The 13 metrics reported in the MSRS-vs-baselines comparison figures.
 REPORTED_METRICS = [
     "Precision", "Recall", "F1", "MAP", "NDCG",
-    "Novelty", "Serendipity", "ILD", "GenreEntropy",
+    "Novelty", "Serendipity", "SerendipityUngated", "ILD", "GenreEntropy",
     "LongTailCoverage", "CatalogCoverage", "Fairness", "DOPM",
+    "ProducerHDBFairness",
 ]
 
 # Metrics for which lower is better (used when styling tables / picking winners).
@@ -71,7 +73,8 @@ LOWER_IS_BETTER = {"ProviderGini", "ProviderExposureError", "ExposureGini", "JSD
 # model, which no paired test applies to.
 PAIRED_TESTABLE_METRICS = [
     "Precision", "Recall", "F1", "MAP", "NDCG",
-    "Novelty", "Serendipity", "GenreEntropy", "ILD", "DOPM",
+    "Novelty", "Serendipity", "SerendipityUngated", "GenreEntropy", "ILD", "DOPM",
+    "ProducerHDBFairness",
 ]
 
 

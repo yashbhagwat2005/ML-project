@@ -6,20 +6,20 @@ system-stakeholder metrics using the shared metric functions.
 from __future__ import annotations
 
 import datetime
-import os
 from collections import Counter
-from typing import Any, Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set
 
 import numpy as np
 import pandas as pd
 
 from .metrics import (
     average_precision_at_k, compute_all_metrics, f1_score, genre_entropy,
-    ild_genre_diversity, ndcg_at_k, novelty, precision_at_k, recall_at_k,
-    serendipity,
+    ild_genre_diversity, ndcg_at_k, novelty, precision_at_k, producer_hdb_fairness,
+    recall_at_k, serendipity, serendipity_ungated,
 )
 from .stakeholder_metrics import (
-    build_genre_igf, compute_producer_metrics, compute_system_metrics, dopm_at_k,
+    PAIRED_TESTABLE_METRICS, build_genre_igf, compute_producer_metrics,
+    compute_system_metrics, dopm_at_k,
 )
 
 
@@ -226,10 +226,12 @@ class Evaluator:
         Gini, and divergence are cross-user aggregates with no per-user value.
         """
         predicted_ratings = predicted_ratings or {}
+        # Driven by PAIRED_TESTABLE_METRICS rather than a hardcoded list: when a
+        # metric is added there but not emitted here it is silently dropped from
+        # the significance tests, which is how SerendipityUngated ended up
+        # registered as testable but never actually tested.
         results: Dict[str, Dict[int, float]] = {
-            f"{m}@{k}": {} for m in
-            ["Precision", "Recall", "F1", "MAP", "NDCG",
-             "Novelty", "Serendipity", "GenreEntropy", "ILD", "DOPM"]
+            f"{m}@{k}": {} for m in PAIRED_TESTABLE_METRICS
         }
 
         for uid, recs in recommendations.items():
@@ -261,6 +263,15 @@ class Evaluator:
             )
             results[f"DOPM@{k}"][uid] = dopm_at_k(
                 single, self.user_train_histories, self.item_genres, self.genre_igf, k,
+            )
+            hist = self.user_train_histories.get(uid, [])
+            results[f"SerendipityUngated@{k}"][uid] = serendipity_ungated(
+                top_k, hist, self.item_popularity, self.max_popularity,
+                self.item_features, self.item_index,
+            )
+            results[f"ProducerHDBFairness@{k}"][uid] = producer_hdb_fairness(
+                top_k, hist, self.item_popularity, self.max_popularity,
+                self.item_features, self.item_index,
             )
 
         return results

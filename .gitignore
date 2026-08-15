@@ -13,5 +13,13 @@ results/selfrec_output/
 # Per-run logs and prediction backups (transient, machine-specific)
 run_*.log
 run_*.err
+run_*.pid
 *.bak
 *.500users.bak
+
+# Archived result folders from superseded configurations. results/<dataset>/ is
+# the reported run and IS tracked; these are ~40 MB of local experiment history
+# (accw0_pool200, lightgcn_base_400u, ncf_accw1_pool75_500u, ...) kept for
+# reference but not worth carrying in the repo.
+results/ml-100k_*/
+results/ml-1m_*/

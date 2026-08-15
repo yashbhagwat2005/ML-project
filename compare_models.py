@@ -59,7 +59,6 @@ from evaluation import (
     CONSUMER_METRICS, CONSUMER_ACCURACY_METRICS, CONSUMER_BEYOND_METRICS,
     PRODUCER_METRICS, SYSTEM_METRICS, LOWER_IS_BETTER,
 )
-from evaluation.topn_evaluator import TOP_N_VALUES
 
 CONFIG_DIR = os.path.join(BASE_DIR, "configs")
 

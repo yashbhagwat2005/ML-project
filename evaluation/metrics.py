@@ -141,6 +141,127 @@ def explainability(recommended: List, user_history: List,
     return float(np.clip(per_item_sim, 0.0, 1.0))
 
 
+
+def serendipity_ungated(
+    recommended: List,
+    user_history: List,
+    item_popularity: Dict,
+    max_popularity: int,
+    item_features: np.ndarray,
+    item_index: Dict,
+) -> float:
+    """Serendipity WITHOUT the ground-truth relevance gate.
+
+    ``serendipity()`` above only credits an item if it is a held-out
+    ground-truth hit, which makes that measure **upper-bounded by precision**:
+    a model cannot be serendipitous on items it never retrieves. Decomposed, it
+    behaves like ``hits x novelty``, so an accuracy-only ranker can win it by
+    hitting more rather than by being more surprising.
+
+    This variant measures the *construct* instead of the hits::
+
+        S_ungated(u, C) = (1/|C|) * sum_{i in C} novelty(i) * unexpectedness(i, H_u)
+
+        novelty(i)            = 1 - log(pop(i)+1) / log(pop_max+1)
+        unexpectedness(i,H_u) = 1 - max_{j in H_u} cos(v_i, v_j)
+
+    ``v`` are the shared SVD item features already used for Diversity and
+    Explainability -- deliberately NOT any model's own embedding space, so no
+    model is scored on a quantity it optimised directly. Unexpectedness is the
+    exact complement of ``explainability()``: how far the list sits from what
+    the user has already seen.
+
+    HONEST CAVEAT: without a relevance gate this is **gameable** -- recommending
+    the most obscure items in the catalogue maximises it while being useless.
+    It is therefore a diagnostic to report *alongside* the gated measure, never
+    a replacement for it. Reported together they separate "was the list
+    surprising?" from "was the surprise useful?".
+    """
+    rec_indices = [item_index[i] for i in recommended if i in item_index]
+    if not rec_indices:
+        return 0.0
+
+    log_max = math.log(max_popularity + 1) if max_popularity > 0 else 1.0
+    novelty_scores = np.array([
+        1.0 - math.log(item_popularity.get(i, 0) + 1) / log_max
+        for i in recommended if i in item_index
+    ])
+
+    hist_indices = [item_index[i] for i in user_history if i in item_index]
+    if hist_indices:
+        sim = cosine_similarity(item_features[rec_indices], item_features[hist_indices])
+        unexpected = 1.0 - np.clip(sim.max(axis=1), 0.0, 1.0)
+    else:
+        # No history: nothing can be "expected", so unexpectedness is maximal.
+        unexpected = np.ones(len(rec_indices))
+
+    return float(np.clip(np.mean(novelty_scores * unexpected), 0.0, 1.0))
+
+
+def producer_hdb_fairness(
+    recommended: List,
+    user_history: List,
+    item_popularity: Dict,
+    max_popularity: int,
+    item_features: np.ndarray,
+    item_index: Dict,
+) -> float:
+    """Producer (HDB) Fairness — Harmonic Dual Balance, averaged over the list.
+
+    Enforces balance **per item** rather than per list::
+
+        n_i = novelty(i)      / max_{k in C} novelty(k)
+        s_i = serendipity(i)  / max_{k in C} serendipity(k)
+
+        HDB(i) = 2 * n_i * s_i / (n_i + s_i + eps),      eps = 1e-8
+        F(C)   = (1/|C|) * sum_{i in C} HDB(i)
+
+    The harmonic mean is dominated by its smaller argument, so an item scores
+    only if it is novel AND surprising. A list split into pure-novelty and
+    pure-serendipity specialists looks perfectly balanced under an arithmetic
+    mean but scores near zero here -- which is the whole point of the measure.
+
+    DEVIATION from MSRS_EXPLAINED.md S10.4: the objective form of HDB feeds on
+    ``DOPMRecommender`` and ``SerendipityModel`` (BERT + Jaccard). Those are
+    MSRS's own internals, so scoring every model with them would grade the
+    baselines on a quantity only MSRS optimises. This metric therefore uses the
+    same model-independent axes the rest of this module already uses -- the
+    popularity novelty of ``novelty()`` and the SVD-feature serendipity of
+    ``serendipity_ungated()``. The HDB structure (within-list normalisation,
+    then harmonic mean, then average) is unchanged.
+
+    Inherits the caveat of ``serendipity_ungated``: there is no relevance gate,
+    so this measures balance of surprise, not usefulness of surprise. Report it
+    beside the gated measures, not instead of them.
+    """
+    kept = [i for i in recommended if i in item_index]
+    if not kept:
+        return 0.0
+
+    log_max = math.log(max_popularity + 1) if max_popularity > 0 else 1.0
+    nov = np.array([
+        1.0 - math.log(item_popularity.get(i, 0) + 1) / log_max for i in kept
+    ])
+
+    rec_indices = [item_index[i] for i in kept]
+    hist_indices = [item_index[i] for i in user_history if i in item_index]
+    if hist_indices:
+        sim = cosine_similarity(item_features[rec_indices], item_features[hist_indices])
+        unexpected = 1.0 - np.clip(sim.max(axis=1), 0.0, 1.0)
+    else:
+        unexpected = np.ones(len(rec_indices))
+    ser = nov * unexpected
+
+    # Within-list normalisation by the maxima; if a max is 0 the values pass
+    # through unchanged, matching the objective-side implementation.
+    n_max, s_max = nov.max(), ser.max()
+    n_i = nov / n_max if n_max > 0 else nov
+    s_i = ser / s_max if s_max > 0 else ser
+
+    hdb = 2.0 * n_i * s_i / (n_i + s_i + 1e-8)
+    return float(np.clip(np.mean(hdb), 0.0, 1.0))
+
+
 def genre_entropy(recommended: List, item_genres: Dict[int, List[str]]) -> float:
     """Normalised Shannon entropy of the genre distribution of one list.
 
@@ -366,6 +487,20 @@ def compute_all_metrics(
         item_popularity, max_popularity, interaction_hours,
         predicted_ratings=predicted_ratings, threshold=serendipity_threshold,
     )
+    seren_ungated = float(np.mean([
+        serendipity_ungated(
+            r, user_histories.get(uid, []), item_popularity, max_popularity,
+            item_features, item_index,
+        )
+        for uid, r in recommendations.items()
+    ])) if recommendations else 0.0
+    hdb_fair = float(np.mean([
+        producer_hdb_fairness(
+            r, user_histories.get(uid, []), item_popularity, max_popularity,
+            item_features, item_index,
+        )
+        for uid, r in recommendations.items()
+    ])) if recommendations else 0.0
 
     return {
         f"Precision@{k}": round(prec, 4),
@@ -380,4 +515,6 @@ def compute_all_metrics(
         f"Novelty@{k}": round(nov, 4),
         f"Fairness@{k}": round(fair, 4),
         f"Serendipity@{k}": round(seren, 4),
+        f"SerendipityUngated@{k}": round(seren_ungated, 4),
+        f"ProducerHDBFairness@{k}": round(hdb_fair, 4),
     }

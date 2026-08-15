@@ -19,8 +19,7 @@ MSRS is compared against five **two-sided fairness re-ranking** baselines, each 
 | [`FAIRNESS_OBJECTIVE_README.md`](FAIRNESS_OBJECTIVE_README.md) | Adding a fairness objective back into the MSRS genetic algorithm. Documents the exact integration points in `genetic_algorithm.py` / `main.py`, the four measured reasons the previous one was removed, and the validation gates to pass before a full run. |
 | [`ARNAV_README.md`](ARNAV_README.md) | Adding the next two fairness baselines — **P-MMF** (WWW'23) and **FairSort** (TKDE'24). Documents the re-ranker scaffolding to reuse, the blockers in each official repo, the exact wiring points, and the correctness invariants to verify. |
 | [`external/README.md`](external/README.md) | Checking baseline provenance — upstream repos, exact commits, files vendored, and the one mechanical patch applied to the official code. |
-| [`MSRS_EXPLAINED.md`](MSRS_EXPLAINED.md) | Understanding the MSRS algorithm itself. |
-| [`pipeline_guide.md`](pipeline_guide.md) | Walking through the end-to-end pipeline stages. |
+| [`MSRS_EXPLAINED.md`](MSRS_EXPLAINED.md) | Understanding the MSRS algorithm itself — the end-to-end pipeline, stage by stage, with a file/line pointer for every formula. |
 
 > **Before reporting numbers:** MSRS is a re-ranker over the top-200 NCF candidates, which caps its
 > coverage metrics — see [Known constraints](#known-constraints). The baselines share that same

@@ -27,7 +27,7 @@ import argparse
 import math
 import os
 import pickle
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
 import matplotlib
 matplotlib.use("Agg")
@@ -338,8 +338,10 @@ Y_AXIS_LABELS = {
     "Long Tail Coverage@K": "Long Tail Coverage",
     "Genre Entropy@K": "Genre Entropy",
     "Serendipity@K": "Serendipity Score",
+    "Serendipity@K (ungated)": "Serendipity (no relevance gate)",
     "Novelty@K": "Novelty Score",
     "Fairness@K": "Fairness Score",
+    "Producer (HDB) Fairness@K": "Producer HDB Fairness",
 }
 
 METRIC_FIGURES = [
@@ -350,13 +352,97 @@ METRIC_FIGURES = [
     ("NDCG",             "NDCG@K",                "05_ndcg"),
     ("Novelty",          "Novelty@K",             "06_novelty"),
     ("Serendipity",      "Serendipity@K",         "07_serendipity"),
+    ("SerendipityUngated", "Serendipity@K (ungated)", "07b_serendipity_ungated"),
     ("ILD",              "ILD@K (Genre Diversity)", "08_ild"),
     ("GenreEntropy",     "Genre Entropy@K",       "09_genre_entropy"),
     ("LongTailCoverage", "Long Tail Coverage@K",  "10_long_tail_coverage"),
     ("CatalogCoverage",  "Catalog Coverage@K",    "11_catalog_coverage"),
     ("Fairness",         "Fairness@K",            "12_fairness"),
     ("DOPM",             "DOPM@K",                "13_dopm"),
+    ("ProducerHDBFairness", "Producer (HDB) Fairness@K", "14_producer_hdb_fairness"),
 ]
+
+#: Axes of the K=10 radar. Every entry must be higher-is-better, since the
+#: radar min-max normalises each axis across models and reads "further out =
+#: better". Lower-is-better metrics (Gini, JS divergence) are therefore excluded
+#: rather than silently inverted.
+RADAR_METRICS = [
+    ("Precision", "Precision"),
+    ("NDCG", "NDCG"),
+    ("Novelty", "Novelty"),
+    ("Serendipity", "Serendipity"),
+    ("ILD", "ILD"),
+    ("LongTailCoverage", "Long-Tail Cov."),
+    ("Fairness", "Fairness"),
+    ("DOPM", "DOPM"),
+    ("ProducerHDBFairness", "HDB Fairness"),
+]
+
+
+def plot_metric_radar(
+    all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
+    dataset_label: str,
+    k: int = 10,
+) -> None:
+    """Normalised multi-metric radar at a fixed K.
+
+    Each axis is min-max normalised ACROSS MODELS, so the shape shows relative
+    standing on every metric at once -- the one figure where a re-ranker's
+    trade-off profile is visible as a shape rather than as 14 separate lines.
+
+    The normalisation is per-axis and relative, so a large area means "ahead of
+    the other models here", never an absolute score. An axis where every model
+    ties collapses to a constant and is drawn at the midpoint.
+    """
+    os.makedirs(FIG_DIR, exist_ok=True)
+    present = [m for m in MODEL_ORDER if m in all_topn_results]
+    if not present:
+        return
+
+    labels = [lbl for _, lbl in RADAR_METRICS]
+    raw = np.array([
+        [_lookup(all_topn_results[m].get(k, {}), base, k) for base, _ in RADAR_METRICS]
+        for m in present
+    ], dtype=float)
+
+    # Min-max per axis across models; an all-equal (or all-NaN) axis -> 0.5.
+    lo = np.nanmin(raw, axis=0)
+    hi = np.nanmax(raw, axis=0)
+    span = hi - lo
+    norm = np.where(span > 0, (raw - lo) / np.where(span > 0, span, 1.0), 0.5)
+    norm = np.nan_to_num(norm, nan=0.0)
+
+    angles = np.linspace(0, 2 * np.pi, len(labels), endpoint=False).tolist()
+    angles += angles[:1]                                  # close the polygon
+
+    fig, ax = plt.subplots(figsize=(8.5, 8.5), subplot_kw={"polar": True})
+    for i, model in enumerate(present):
+        vals = norm[i].tolist() + [norm[i][0]]
+        is_msrs = model == "MSRS"
+        ax.plot(angles, vals, label=_legend_label(model),
+                color=MODEL_COLORS.get(model, "grey"),
+                linestyle="-" if is_msrs else LINE_STYLES.get(model, "-"),
+                linewidth=3.0 if is_msrs else 1.4,
+                marker=MODEL_MARKERS.get(model, "o"),
+                markersize=8 if is_msrs else 4,
+                zorder=5 if is_msrs else 2)
+        if is_msrs:
+            ax.fill(angles, vals, color=MODEL_COLORS[model], alpha=0.12, zorder=1)
+
+    ax.set_xticks(angles[:-1])
+    ax.set_xticklabels(labels, fontsize=10)
+    ax.set_ylim(0, 1.05)
+    ax.set_yticks([0.25, 0.5, 0.75, 1.0])
+    ax.set_yticklabels(["", "", "", ""])
+    ax.grid(alpha=0.4)
+    ax.set_title(f"K={k} Normalized Metric Radar — {dataset_label}",
+                 fontsize=13, fontweight="bold", pad=28)
+    ax.legend(loc="upper right", bbox_to_anchor=(1.34, 1.10), fontsize=9)
+
+    out = os.path.join(FIG_DIR, f"15_metric_radar_{dataset_label.replace(' ', '_').lower()}_k{k}.png")
+    plt.savefig(out, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    print(f"  Saved {out}")
 
 
 def plot_comparison_figures(
@@ -408,6 +494,7 @@ def generate_all_figures(
         plot_consumer_stakeholder(all_topn_results, dataset_label)
         plot_producer_stakeholder(all_topn_results, dataset_label)
         plot_system_stakeholder(all_topn_results, dataset_label)
+        plot_metric_radar(all_topn_results, dataset_label)
         print(f"  All figures saved to {FIG_DIR}")
     finally:
         FIG_DIR = prev_fig_dir

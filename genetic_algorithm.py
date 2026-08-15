@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 from pymoo.core.problem import Problem
 from pymoo.core.crossover import Crossover
@@ -6,6 +8,12 @@ from pymoo.core.repair import Repair
 from pymoo.algorithms.moo.nsga2 import NSGA2
 from pymoo.optimize import minimize
 from pymoo.core.population import Population
+
+#: Weight of the mean-NCF-relevance axis when picking ONE solution off the Pareto
+#: front (see run_nsga2_optimization). 0.0 = previous behaviour: the compromise
+#: point ignores relevance entirely. 1.0 = relevance weighted equally with each
+#: objective. This changes only which Pareto point is returned, never the search.
+SELECTION_ACC_WEIGHT = float(os.environ.get("MSRS_SELECTION_ACC_WEIGHT", "0.0"))
 
 class OrderCrossover(Crossover):
     """
@@ -254,15 +262,40 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
     # To choose a single "best balanced" solution from the Pareto frontier,
     # we compute the compromise solution using a simple multi-criteria decision making heuristic:
     # We find the solution closest to the ideal point (minimum of each objective).
-    ideal_point = np.min(pareto_fitness, axis=0)
-    max_point = np.max(pareto_fitness, axis=0)
-    
+    #
+    # SELECTION_ACC_WEIGHT adds the list's mean NCF relevance as a FOURTH axis of
+    # that distance. This is a decision-maker preference applied when picking one
+    # operating point off the front -- it is NOT a GA objective: the search, the
+    # objectives and the returned Pareto front are all unchanged.
+    #
+    # Why: the three objectives (DOPM / Serendipity / CAPE) contain no relevance
+    # term, so among Pareto-optimal lists the selector was free to drift far from
+    # the high-scoring items. That costs ground-truth hits, and the reported
+    # Serendipity metric is gated on hits (see evaluation/metrics.py::serendipity),
+    # so hits lost there cost serendipity too.
+    #
+    # Default 0.0 reproduces the previous behaviour exactly.
+    selection = pareto_fitness
+    if SELECTION_ACC_WEIGHT > 0.0:
+        acc = np.array([
+            problem.pool_scores[sol.astype(int)].mean() for sol in pareto_solutions
+        ], dtype=np.float64).reshape(-1, 1)
+        # Negate so that, like every objective above, lower = better.
+        selection = np.hstack([pareto_fitness, -acc])
+
+    ideal_point = np.min(selection, axis=0)
+    max_point = np.max(selection, axis=0)
+
     # Avoid division by zero
     range_point = max_point - ideal_point
     range_point = np.where(range_point == 0, 1.0, range_point)
-    
+
     # Normalized distance to the ideal point
-    normalized_fitness = (pareto_fitness - ideal_point) / range_point
+    normalized_fitness = (selection - ideal_point) / range_point
+    if SELECTION_ACC_WEIGHT > 0.0:
+        weights = np.ones(normalized_fitness.shape[1])
+        weights[-1] = SELECTION_ACC_WEIGHT
+        normalized_fitness = normalized_fitness * weights
     distances = np.linalg.norm(normalized_fitness, axis=1)
     best_idx = np.argmin(distances)
     

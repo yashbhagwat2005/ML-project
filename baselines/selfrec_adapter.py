@@ -22,14 +22,12 @@ from __future__ import annotations
 
 import os
 import random
-import sys
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
 import torch
 
-from ._official import official_imports
 from .base_recommender import BaseRecommender
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
