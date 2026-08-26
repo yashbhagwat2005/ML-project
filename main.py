@@ -8,12 +8,12 @@ Running ``python main.py`` will, for EACH dataset (ML-100K and ML-1M):
   1. Load the dataset and build one canonical train/test split.
   2. Train the NCF model if no checkpoint exists yet (cached per dataset; reused
      on subsequent runs).
-  3. Run the MSRS pipeline (PSNR-filtered NSGA-II over the DOPM / serendipity /
+  3. Run the OMNI-BAR pipeline (PSNR-filtered NSGA-II over the DOPM / serendipity /
      CAPE fairness objectives).
   4. Run all 3 baselines (FairRec, FairRec+, CPFair) on the SAME split, each
      wrapping its paper's official implementation. All three are two-sided
-     fairness re-rankers and are handed the SAME NCF scores MSRS re-ranks, so
-     the only difference from MSRS is the re-ranking strategy.
+     fairness re-rankers and are handed the SAME NCF scores OMNI-BAR re-ranks, so
+     the only difference from OMNI-BAR is the re-ranking strategy.
   5. Evaluate every model on ALL THREE stakeholders from the paper's
      multi-stakeholder framing (Section 5 / 5.6.4):
         - Consumer (users)  : Precision, Recall, F1, MAP, NDCG, Novelty,
@@ -26,7 +26,7 @@ Running ``python main.py`` will, for EACH dataset (ML-100K and ML-1M):
                               Genre Coverage, System Utility
      then emit the comparison tables, the 13 comparison figures, a long-format
      CSV of every metric, and paired significance tests of each baseline
-     against MSRS.
+     against OMNI-BAR.
 
 Results are written into a per-dataset folder:
 
@@ -37,11 +37,13 @@ Useful environment variables
 -----------------------------
     DATASETS=ml-100k,ml-1m     which datasets to run (default: both)
     EVAL_USER_LIMIT=200        cap the number of evaluation users (speed)
-    MSRS_POP_SIZE / MSRS_GENERATIONS / MSRS_VARIATIONS ...  (MSRS pipeline)
+    OMNIBAR_POP_SIZE / OMNIBAR_GENERATIONS / OMNIBAR_VARIATIONS ...  (OMNI-BAR pipeline)
 """
 
 import json
 import os
+
+
 import time
 
 import numpy as np
@@ -61,21 +63,30 @@ from weighted_roulette import generate_weighted_roulette_lists
 
 from compare_models import run_full_comparison
 
+def _env(name: str, default: str) -> str:
+    """Read OMNIBAR_<name>, falling back to the legacy MSRS_<name>.
+
+    The model was renamed from MSRS to OMNI-BAR. Run scripts and shell history
+    predating the rename still export MSRS_*, so both spellings are honoured
+    and OMNIBAR_* wins when both are set.
+    """
+    return os.environ.get(f"OMNIBAR_{name}", os.environ.get(f"MSRS_{name}", default))
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
 SEED = 42
 N_MAX_REC = 30
-N_CANDIDATE_POOL = int(os.environ.get("MSRS_CANDIDATE_POOL", "200"))
+N_CANDIDATE_POOL = int(_env("CANDIDATE_POOL", "200"))
 
-MSRS_VARIATIONS = int(os.environ.get("MSRS_VARIATIONS", "1000"))
-MSRS_ROULETTE_POOL_SIZE = int(os.environ.get("MSRS_ROULETTE_POOL_SIZE", "50"))
-MSRS_POP_SIZE = int(os.environ.get("MSRS_POP_SIZE", "50"))
-MSRS_GENERATIONS = int(os.environ.get("MSRS_GENERATIONS", "200"))
+OMNIBAR_VARIATIONS = int(_env("VARIATIONS", "1000"))
+OMNIBAR_ROULETTE_POOL_SIZE = int(_env("ROULETTE_POOL_SIZE", "50"))
+OMNIBAR_POP_SIZE = int(_env("POP_SIZE", "50"))
+OMNIBAR_GENERATIONS = int(_env("GENERATIONS", "200"))
 
 # Number of evaluation users whose full NSGA-II Pareto front (DOPM / Serendipity
 # per non-dominated solution) is retained for the Pareto plot.
-MSRS_PARETO_SAMPLE = int(os.environ.get("MSRS_PARETO_SAMPLE", "100"))
+OMNIBAR_PARETO_SAMPLE = int(_env("PARETO_SAMPLE", "100"))
 
 # CAPE fairness objective (fairness.py). Defaults from the CAPE report, S5.14.
 CAPE_BETA = float(os.environ.get("CAPE_BETA", "0.0"))      # 0 = equality, 1 = demand-proportional
@@ -139,7 +150,7 @@ def generate_full_r_hat(model, n_users, n_items, batch_size=65536):
 
 
 # ---------------------------------------------------------------------------
-# Canonical train/test split (shared by MSRS and the comparison framework)
+# Canonical train/test split (shared by OMNI-BAR and the comparison framework)
 # ---------------------------------------------------------------------------
 
 def build_canonical_split(data, test_frac):
@@ -152,7 +163,7 @@ def build_canonical_split(data, test_frac):
       - data.set_canonical_split() rebuilds the NCF train/val tensors from the
         train positives only (no leakage of held-out items into NCF training).
 
-    Returns a dict with both idx-space (for MSRS) and id-space (for baselines)
+    Returns a dict with both idx-space (for OMNI-BAR) and id-space (for baselines)
     views of the split.
     """
     ratings_df = data.ratings_df
@@ -212,11 +223,11 @@ def build_canonical_split(data, test_frac):
 
 
 # ---------------------------------------------------------------------------
-# MSRS support models
+# OMNI-BAR support models
 # ---------------------------------------------------------------------------
 
 def initialize_shared_models(data, linker):
-    """Initialize the MSRS stakeholder models once for a dataset."""
+    """Initialize the OMNI-BAR stakeholder models once for a dataset."""
     print("\n=== Initializing shared stakeholder models ===")
     movie_genres = {
         item_idx: data.items_df.loc[data.idx2item[item_idx], "genres"].split("|")
@@ -261,11 +272,11 @@ def ensure_recommendation_length(rec_list, fallback_pool, n=N_MAX_REC):
 
 
 def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model):
-    """Run the PSNR-filtered MSRS NSGA-II pipeline for the evaluation users (idx-space).
+    """Run the PSNR-filtered OMNI-BAR NSGA-II pipeline for the evaluation users (idx-space).
 
-    Returns (msrs_recs, pareto_fronts), where pareto_fronts holds the full set of
+    Returns (omnibar_recs, pareto_fronts), where pareto_fronts holds the full set of
     non-dominated (DOPM, Serendipity, CAPE) solutions found for a sample of users
-    (MSRS_PARETO_SAMPLE), used to draw the Pareto front (pareto3d.py).
+    (OMNIBAR_PARETO_SAMPLE), used to draw the Pareto front (pareto3d.py).
 
     CAPE is stateful across users: its exposure state is frozen while one user's
     NSGA-II runs and committed once that user's list is chosen (CAPE report,
@@ -296,8 +307,8 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
     print(f"[CAPE] reachable items: {len(fairness_model.reachable)} / {data.n_items}"
           f"   budget B = {fairness_model.B:.0f}")
 
-    print("\n=== [MSRS] Running PSNR-filtered NSGA-II optimization per user ===")
-    msrs_recs = {}
+    print("\n=== [OMNI-BAR] Running PSNR-filtered NSGA-II optimization per user ===")
+    omnibar_recs = {}
     pareto_fronts = {}
 
     # Diagnostics only — records how much work the PSNR sweet-spot filter is
@@ -312,17 +323,17 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
     }
 
     for pos, user_idx in enumerate(eval_users, start=1):
-        print(f"  MSRS user {user_idx} ({pos}/{len(eval_users)})", end="\r")
+        print(f"  OMNI-BAR user {user_idx} ({pos}/{len(eval_users)})", end="\r")
         candidate_pool = pools[int(user_idx)]
         candidate_scores = pool_scores[int(user_idx)]
 
         if len(candidate_pool) == 0:
-            msrs_recs[int(user_idx)] = []
+            omnibar_recs[int(user_idx)] = []
             continue
 
         rec_size = min(N_MAX_REC, len(candidate_pool))
         if len(candidate_pool) <= rec_size:
-            msrs_recs[int(user_idx)] = [int(item_idx) for item_idx in candidate_pool]
+            omnibar_recs[int(user_idx)] = [int(item_idx) for item_idx in candidate_pool]
             continue
 
         movie_scores_dict = {
@@ -336,8 +347,8 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
             users=[int(user_idx)],
             movies=candidate_pool,
             N=rec_size,
-            variations=MSRS_VARIATIONS,
-            pool_size=min(MSRS_ROULETTE_POOL_SIZE, len(candidate_pool)),
+            variations=OMNIBAR_VARIATIONS,
+            pool_size=min(OMNIBAR_ROULETTE_POOL_SIZE, len(candidate_pool)),
         )
 
         original_ncf_list = candidate_pool[:rec_size]
@@ -384,18 +395,18 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
             user_history=list(data.user_history.get(user_idx, set())),
             initial_population_variants=initial_variants,
             N=rec_size,
-            pop_size=MSRS_POP_SIZE,
-            n_generations=MSRS_GENERATIONS,
+            pop_size=OMNIBAR_POP_SIZE,
+            n_generations=OMNIBAR_GENERATIONS,
         )
-        msrs_recs[int(user_idx)] = ensure_recommendation_length(
+        omnibar_recs[int(user_idx)] = ensure_recommendation_length(
             best_list, candidate_pool, N_MAX_REC,
         )
         # CAPE Phase 4: commit this user's exposure and re-anneal rho.
-        fairness_model.commit(int(user_idx), msrs_recs[int(user_idx)])
-        if pareto_metrics and len(pareto_fronts) < MSRS_PARETO_SAMPLE:
+        fairness_model.commit(int(user_idx), omnibar_recs[int(user_idx)])
+        if pareto_metrics and len(pareto_fronts) < OMNIBAR_PARETO_SAMPLE:
             pareto_fronts[int(user_idx)] = pareto_metrics
 
-    print(f"\n[MSRS] Complete for {len(eval_users)} users.")
+    print(f"\n[OMNI-BAR] Complete for {len(eval_users)} users.")
 
     # PSNR filter diagnostics — how much the sweet-spot filter actually did.
     filtered = psnr_stats["users_filtered"]
@@ -408,50 +419,50 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
         psnr_stats["mean_per_user_accept_rate"] = float(np.mean(rates)) if rates else 0.0
         psnr_stats["fallback_rate"] = fallback / filtered
 
-        print(f"[MSRS/PSNR] users reaching filter : {filtered}")
-        print(f"[MSRS/PSNR] variants offered      : {offered:,}")
-        print(f"[MSRS/PSNR] variants accepted     : {kept:,} "
+        print(f"[OMNI-BAR/PSNR] users reaching filter : {filtered}")
+        print(f"[OMNI-BAR/PSNR] variants offered      : {offered:,}")
+        print(f"[OMNI-BAR/PSNR] variants accepted     : {kept:,} "
               f"({psnr_stats['overall_accept_rate']:.1%})")
-        print(f"[MSRS/PSNR] mean per-user accept  : {psnr_stats['mean_per_user_accept_rate']:.1%}")
-        print(f"[MSRS/PSNR] users falling back to plain NCF top-N : "
+        print(f"[OMNI-BAR/PSNR] mean per-user accept  : {psnr_stats['mean_per_user_accept_rate']:.1%}")
+        print(f"[OMNI-BAR/PSNR] users falling back to plain NCF top-N : "
               f"{fallback} ({psnr_stats['fallback_rate']:.1%})")
         if fallback == filtered:
-            print("[MSRS/PSNR] WARNING: every user fell back — the PSNR filter "
+            print("[OMNI-BAR/PSNR] WARNING: every user fell back — the PSNR filter "
                   "contributed nothing to this run.")
 
-    return msrs_recs, pareto_fronts, psnr_stats
+    return omnibar_recs, pareto_fronts, psnr_stats
 
 
 def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model,
                     fairness_model, dataset):
-    """Load cached MSRS predictions (+ Pareto fronts) for a dataset, or run and cache them."""
-    pred_path = os.path.join(predictions_dir(dataset), "msrs_recommendations.json")
-    pareto_path = os.path.join(predictions_dir(dataset), "msrs_pareto_fronts.json")
+    """Load cached OMNI-BAR predictions (+ Pareto fronts) for a dataset, or run and cache them."""
+    pred_path = os.path.join(predictions_dir(dataset), "omnibar_recommendations.json")
+    pareto_path = os.path.join(predictions_dir(dataset), "omnibar_pareto_fronts.json")
     if os.path.exists(pred_path):
-        print(f"\n[MSRS] Loading existing predictions from {pred_path}")
+        print(f"\n[OMNI-BAR] Loading existing predictions from {pred_path}")
         with open(pred_path, "r", encoding="utf-8") as f:
-            msrs_recs = {int(k): v for k, v in json.load(f).items()}
+            omnibar_recs = {int(k): v for k, v in json.load(f).items()}
         pareto_fronts = {}
         if os.path.exists(pareto_path):
             with open(pareto_path, "r", encoding="utf-8") as f:
                 pareto_fronts = {int(k): v for k, v in json.load(f).items()}
         else:
-            print(f"[MSRS] No cached Pareto fronts at {pareto_path} "
-                  f"(re-run MSRS to backfill — Pareto plot will be skipped).")
-        return msrs_recs, pareto_fronts
+            print(f"[OMNI-BAR] No cached Pareto fronts at {pareto_path} "
+                  f"(re-run OMNI-BAR to backfill — Pareto plot will be skipped).")
+        return omnibar_recs, pareto_fronts
 
-    msrs_recs, pareto_fronts, psnr_stats = run_msrs_pipeline(
+    omnibar_recs, pareto_fronts, psnr_stats = run_msrs_pipeline(
         data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model,
     )
     stats_path = os.path.join(dataset_out_dir(dataset), "psnr_filter_stats.json")
     save_json(stats_path, psnr_stats)
-    print(f"[MSRS/PSNR] Saved filter diagnostics to {stats_path}")
-    save_json(pred_path, msrs_recs)
-    print(f"[MSRS] Saved predictions to {pred_path}")
+    print(f"[OMNI-BAR/PSNR] Saved filter diagnostics to {stats_path}")
+    save_json(pred_path, omnibar_recs)
+    print(f"[OMNI-BAR] Saved predictions to {pred_path}")
     if pareto_fronts:
         save_json(pareto_path, pareto_fronts)
-        print(f"[MSRS] Saved Pareto fronts ({len(pareto_fronts)} users) to {pareto_path}")
-    return msrs_recs, pareto_fronts
+        print(f"[OMNI-BAR] Saved Pareto fronts ({len(pareto_fronts)} users) to {pareto_path}")
+    return omnibar_recs, pareto_fronts
 
 
 # ---------------------------------------------------------------------------
@@ -489,35 +500,35 @@ def run_dataset(dataset, linker):
     R_hat = generate_full_r_hat(model, data.n_users, data.n_items)
     print(f"R_hat shape {R_hat.shape} in {time.perf_counter() - t0:.2f}s")
 
-    # 3. MSRS pipeline
+    # 3. OMNI-BAR pipeline
     dopm_model, serendipity_model, fairness_model = initialize_shared_models(data, linker)
-    msrs_recs_idx, pareto_fronts = get_or_run_msrs(
+    omnibar_recs_idx, pareto_fronts = get_or_run_msrs(
         data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model, dataset,
     )
 
-    # 3b. Real Pareto front for MSRS only (DOPM / Serendipity).
+    # 3b. Real Pareto front for OMNI-BAR only (DOPM / Serendipity).
     if pareto_fronts:
         try:
             from pareto3d import generate_msrs_pareto_front
             generate_msrs_pareto_front(dataset, pareto_fronts, out_dir=out_dir)
         except Exception as e:
-            print(f"  WARNING: MSRS Pareto front generation failed: {e}")
+            print(f"  WARNING: OMNI-BAR Pareto front generation failed: {e}")
     else:
         print("  (no Pareto fronts captured — skipping 3D Pareto plot)")
 
-    # 4. Convert MSRS recs idx-space -> id-space for unified evaluation
-    msrs_recs_id = {
+    # 4. Convert OMNI-BAR recs idx-space -> id-space for unified evaluation
+    omnibar_recs_id = {
         data.idx2user[int(u)]: [data.idx2item[int(i)] for i in recs]
-        for u, recs in msrs_recs_idx.items()
+        for u, recs in omnibar_recs_idx.items()
         if int(u) in data.idx2user
     }
     
-    msrs_pred_r_id = {
+    omnibar_pred_r_id = {
         data.idx2user[int(u)]: {
             data.idx2item[int(i)]: float(R_hat[int(u), int(i)])
             for i in recs
         }
-        for u, recs in msrs_recs_idx.items()
+        for u, recs in omnibar_recs_idx.items()
         if int(u) in data.idx2user
     }
 
@@ -526,15 +537,15 @@ def run_dataset(dataset, linker):
 
     # 6a. Base relevance scores for the re-ranking baselines. FairRec, FairRec+
     # and CPFair all re-rank an existing recommender's scores rather than
-    # learning their own model, so they are handed the SAME NCF matrix MSRS
+    # learning their own model, so they are handed the SAME NCF matrix OMNI-BAR
     # re-ranks. Converted here from idx-space R_hat into id-space.
     from baselines import BaseScores
     base_user_ids = [data.idx2user[u] for u in range(data.n_users)]
     base_item_ids = [data.idx2item[i] for i in range(data.n_items)]
     base_scores = BaseScores(R_hat, base_user_ids, base_item_ids)
 
-    # 6b. Full comparison: baselines + MSRS -> tables + figures
-    print(f"\n=== Running baselines + MSRS comparison for {dataset} ===")
+    # 6b. Full comparison: baselines + OMNI-BAR -> tables + figures
+    print(f"\n=== Running baselines + OMNI-BAR comparison for {dataset} ===")
     run_full_comparison(
         dataset=dataset,
         train_df=split["train_df_id"],
@@ -542,8 +553,8 @@ def run_dataset(dataset, linker):
         ground_truth=split["ground_truth_id"],
         user_train_histories=split["train_history_id"],
         out_dir=out_dir,
-        msrs_recs=msrs_recs_id,
-        msrs_predicted_ratings=msrs_pred_r_id,
+        omnibar_recs=omnibar_recs_id,
+        omnibar_predicted_ratings=omnibar_pred_r_id,
         n_recommend=N_MAX_REC,
         seed=SEED,
         base_scores=base_scores,
@@ -558,7 +569,7 @@ def main():
 
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
-    # IMDb review linker (used by the MSRS serendipity model). It is built once
+    # IMDb review linker (used by the OMNI-BAR serendipity model). It is built once
     # and reused across datasets; its mapping only applies to ML-100K item ids,
     # other datasets fall back to title/genre text embeddings automatically.
     print("=== Initializing dataset linker (IMDb reviews) ===")

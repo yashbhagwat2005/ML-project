@@ -1,10 +1,10 @@
-# Adding a Fairness Objective Back Into MSRS
+# Adding a Fairness Objective Back Into OMNI-BAR
 
-**Audience:** the developer (or AI assistant) re-introducing a fairness objective into the MSRS
+**Audience:** the developer (or AI assistant) re-introducing a fairness objective into the OMNI-BAR
 genetic algorithm.
 
 > ## ✅ STATUS: DONE — CAPE is now the third objective
-> MSRS runs a **3-objective** NSGA-II over **DOPM**, **Serendipity** and **CAPE**
+> OMNI-BAR runs a **3-objective** NSGA-II over **DOPM**, **Serendipity** and **CAPE**
 > (Capacity-Aware Progressive Exposure equity, `fairness.py`), per the CAPE report
 > (August 2026). This document is kept as the record of *why* the previous objective was
 > removed and what contract a replacement must satisfy — CAPE satisfies all of it.
@@ -16,7 +16,7 @@ genetic algorithm.
 > | DOPM ~ fairness | **+0.559** (redundant) | **−0.627** (genuine conflict) |
 > | mean front size | 2453 / 4745 = 51.7% | **50.0 / 50 = 100%** |
 
-**Historical state (before CAPE):** MSRS ran a 2-objective NSGA-II over DOPM and Serendipity
+**Historical state (before CAPE):** OMNI-BAR ran a 2-objective NSGA-II over DOPM and Serendipity
 after the original HDB x GEP x Quality objective was removed. This document tells you exactly
 where the integration points are, what contract a fairness objective must satisfy, and which
 mistakes the previous version made.
@@ -33,13 +33,13 @@ To add objective `f3`:
 2. `genetic_algorithm.py` — 6 edits (§3).
 3. `main.py` — 5 edits (§4).
 4. `pareto3d.py` — restore the 3D plot, or leave it 2D (§5).
-5. **Invalidate the MSRS cache** or nothing will re-run (§6). ← most common mistake
+5. **Invalidate the OMNI-BAR cache** or nothing will re-run (§6). ← most common mistake
 6. Decide whether `evaluation/metrics.py::fairness` should match your objective (§7).
 7. Validate against §8 before running the full experiment.
 
 ---
 
-## 1. What MSRS currently does
+## 1. What OMNI-BAR currently does
 
 Pipeline, per user (see `main.py::run_msrs_pipeline`):
 
@@ -224,21 +224,21 @@ Update the call site in `main.py` (~line 449) if you rename the function.
 
 ---
 
-## 6. ⚠ Invalidate the MSRS cache — most common mistake
+## 6. ⚠ Invalidate the OMNI-BAR cache — most common mistake
 
 `get_or_run_msrs()` **loads cached predictions and skips the GA entirely** if this file exists:
 
 ```
-results/<dataset>/predictions/msrs_recommendations.json
+results/<dataset>/predictions/omnibar_recommendations.json
 ```
 
 If you do not remove it, your new objective **will never run** and you will silently evaluate the
-old results. Also delete `msrs_pareto_fronts.json` (its cached entries lack a `fairness` key).
+old results. Also delete `omnibar_pareto_fronts.json` (its cached entries lack a `fairness` key).
 
 ```powershell
 cd "C:\yash\ML\will this work\recommender-systems"
-Move-Item results\ml-100k\predictions\msrs_recommendations.json results\ml-100k\predictions\msrs_recommendations.bak
-Move-Item results\ml-100k\predictions\msrs_pareto_fronts.json  results\ml-100k\predictions\msrs_pareto_fronts.bak
+Move-Item results\ml-100k\predictions\omnibar_recommendations.json results\ml-100k\predictions\omnibar_recommendations.bak
+Move-Item results\ml-100k\predictions\omnibar_pareto_fronts.json  results\ml-100k\predictions\omnibar_pareto_fronts.bak
 ```
 
 ---
@@ -250,7 +250,7 @@ There are two unrelated "fairness" quantities. Do not confuse them.
 | | GA objective | Evaluation metric |
 |---|---|---|
 | File | `fairness.py` (this document) | `evaluation/metrics.py::fairness` (line ~193) |
-| Scope | MSRS only, drives the search | **All 7 models**, scored identically |
+| Scope | OMNI-BAR only, drives the search | **All 7 models**, scored identically |
 | Formula | yours | genre-distribution deviation vs the global distribution (Eq. 7) |
 | Registered in | — | `SYSTEM_METRICS`, `REPORTED_METRICS` (`evaluation/stakeholder_metrics.py:54,59`) |
 
@@ -270,7 +270,7 @@ independent of DOPM/serendipity, it is **non-separable** (depends on the whole l
 genuinely justified), and it creates real tension — calibration pulls toward the user's familiar
 genre mix while DOPM/serendipity push away.
 
-Changing the evaluation metric affects **all 7 models**, so re-run the full comparison, not just MSRS.
+Changing the evaluation metric affects **all 7 models**, so re-run the full comparison, not just OMNI-BAR.
 
 ---
 
@@ -310,7 +310,7 @@ print(df.corr().round(3))
   (≈ +0.5), you have rebuilt mistake §2a.
 - Front size should hold near the 2-objective baseline, not halve.
 
-**Verified 2-objective baseline** (users 0–2, `MSRS_GENERATIONS=100`) — reproduce this *before*
+**Verified 2-objective baseline** (users 0–2, `OMNIBAR_GENERATIONS=100`) — reproduce this *before*
 your change, then compare after:
 
 ```
@@ -330,7 +330,7 @@ After a full run, `Fairness@10` should **spread** across the 7 models in
 `results/ml-100k/tables/`. If everything sits within ~0.01, the metric is not measuring anything.
 
 ### 8.4 Popularity sanity check
-MSRS currently recommends **87.0% head items** (more than plain NeuMF at 81.1%), partly because
+OMNI-BAR currently recommends **87.0% head items** (more than plain NeuMF at 81.1%), partly because
 the old Quality term rewarded popularity. After your change, check that this does not get worse.
 
 ---
@@ -338,8 +338,8 @@ the old Quality term rewarded popularity. After your change, check that this doe
 ## 9. Known constraints (not bugs to fix here)
 
 - **`ncf_inference.py:9` hardcodes `CANDIDATE_POOL = 200`.** `get_pure_signal()` caps there, so
-  `MSRS_CANDIDATE_POOL` in `main.py` can only *shrink* the pool — setting it to 1000 silently does
-  nothing. MSRS is therefore a **re-ranker over the top-200 NCF items**, and 62.8% of that pool is
+  `OMNIBAR_CANDIDATE_POOL` in `main.py` can only *shrink* the pool — setting it to 1000 silently does
+  nothing. OMNI-BAR is therefore a **re-ranker over the top-200 NCF items**, and 62.8% of that pool is
   head items, capping `LongTailCoverage` at **37.2%** no matter what the objectives do.
 - **All current objectives are separable** (a mean of independent per-item scores). Formally,
   maximizing such a mean over a fixed-size subset is solved exactly by taking the top-N by that
@@ -356,16 +356,16 @@ the old Quality term rewarded popularity. After your change, check that this doe
 ```powershell
 cd "C:\yash\ML\will this work\recommender-systems"
 $env:DATASETS = "ml-100k"
-$env:MSRS_GENERATIONS = "100"
+$env:OMNIBAR_GENERATIONS = "100"
 $env:EVAL_USER_LIMIT = "300"      # omit for all 920 users (~17h)
 python -u main.py > run.log 2>&1
 ```
 
-Runtime ≈ **65 s/user** for MSRS, plus ~1 h for the six baselines. Outputs land in
+Runtime ≈ **65 s/user** for OMNI-BAR, plus ~1 h for the six baselines. Outputs land in
 `results/ml-100k/` → `figures/` (13 comparison plots), `tables/` (incl.
 `all_metrics_ml-100k.csv`, `significance_ml-100k.csv`), `predictions/`.
 
-Useful env vars: `MSRS_POP_SIZE` (50), `MSRS_VARIATIONS` (1000), `MSRS_PARETO_SAMPLE` (100).
+Useful env vars: `OMNIBAR_POP_SIZE` (50), `OMNIBAR_VARIATIONS` (1000), `OMNIBAR_PARETO_SAMPLE` (100).
 
 **Note:** the baselines are now FairRec, FairRec+ and CPFair — two-sided fairness re-rankers with
 no training loop, so there is no epoch budget to tune. See the main `README.md`.

@@ -1,17 +1,17 @@
 """
 pareto3d.py
 ===========
-Real 3D Pareto front plot for MSRS only.
+Real 3D Pareto front plot for OMNI-BAR only.
 
-MSRS's per-user NSGA-II search (genetic_algorithm.py::run_nsga2_optimization)
+OMNI-BAR's per-user NSGA-II search (genetic_algorithm.py::run_nsga2_optimization)
 optimizes three objectives simultaneously — DOPM (genre novelty), Serendipity,
 and CAPE fairness — and already returns the full set of non-dominated solutions
 found for each user. This module combines that real optimization output across a
-sample of users into one 3D scatter showing the MSRS trade-off surface.
+sample of users into one 3D scatter showing the OMNI-BAR trade-off surface.
 
 This intentionally does NOT plot any baseline — every other figure in this
-project (plot_results.py) already compares MSRS against all of them; this one
-is MSRS-only, keeping Pareto-front diagnostics scoped to the proposed model.
+project (plot_results.py) already compares OMNI-BAR against all of them; this one
+is OMNI-BAR-only, keeping Pareto-front diagnostics scoped to the proposed model.
 
 Usage
 -----
@@ -37,7 +37,7 @@ import numpy as np
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
-MSRS_COLOR = "#000000"       # same as MODEL_COLORS["MSRS"] in plot_results.py
+OMNIBAR_COLOR = "#000000"       # same as MODEL_COLORS["OMNI-BAR"] in plot_results.py
 FRONTIER_COLOR = "#e41a1c"   # highlight colour for the combined non-dominated front
 
 
@@ -53,7 +53,7 @@ def _non_dominated_mask(points: np.ndarray) -> np.ndarray:
     genetic_algorithm.py (pymoo minimizes the negated objectives internally;
     the returned pareto_metrics are already the un-negated, maximize-me values).
 
-    O(n^2) — fine here since n is bounded by MSRS_PARETO_SAMPLE * pop_size
+    O(n^2) — fine here since n is bounded by OMNIBAR_PARETO_SAMPLE * pop_size
     (a few thousand points at most).
     """
     n = len(points)
@@ -81,12 +81,12 @@ def generate_msrs_pareto_front(
     out_dir: str = None,
 ) -> None:
     """
-    Render the combined MSRS 3D Pareto front (DOPM / Serendipity / CAPE fairness)
+    Render the combined OMNI-BAR 3D Pareto front (DOPM / Serendipity / CAPE fairness)
     across a sample of users and save it to ``<out_dir>/figures``.
 
     pareto_fronts : {user_id -> [{"dopm":, "serendipity":, "fairness":}, ...]} as captured by
                     main.py::run_msrs_pipeline for a sample of evaluation users
-                    (MSRS_PARETO_SAMPLE).
+                    (OMNIBAR_PARETO_SAMPLE).
     out_dir       : if given, the figure is written to <out_dir>/figures instead
                     of the default results/figures (per-dataset result folders).
     """
@@ -101,7 +101,7 @@ def generate_msrs_pareto_front(
         for sol in solutions
     ]
     if not points:
-        print(f"  [pareto] No MSRS Pareto solutions to plot for {dataset_label} - skipping.")
+        print(f"  [pareto] No OMNI-BAR Pareto solutions to plot for {dataset_label} - skipping.")
         return
 
     points = np.asarray(points, dtype=np.float64)
@@ -117,19 +117,19 @@ def generate_msrs_pareto_front(
         ax.scatter(
             dominated[:, 0], dominated[:, 1], dominated[:, 2],
             c="lightgrey", s=14, alpha=0.5, depthshade=True,
-            label=f"MSRS sampled solutions (n={len(dominated)})",
+            label=f"OMNI-BAR sampled solutions (n={len(dominated)})",
         )
     ax.scatter(
         frontier[:, 0], frontier[:, 1], frontier[:, 2],
-        c=FRONTIER_COLOR, s=45, alpha=0.95, edgecolor=MSRS_COLOR, linewidth=0.4,
-        label=f"MSRS non-dominated front (n={len(frontier)})", depthshade=True,
+        c=FRONTIER_COLOR, s=45, alpha=0.95, edgecolor=OMNIBAR_COLOR, linewidth=0.4,
+        label=f"OMNI-BAR non-dominated front (n={len(frontier)})", depthshade=True,
     )
 
     ax.set_xlabel("DOPM Score", fontsize=11, labelpad=10)
     ax.set_ylabel("Serendipity Score", fontsize=11, labelpad=10)
     ax.set_zlabel("CAPE Fairness", fontsize=11, labelpad=10)
     ax.view_init(elev=22, azim=-60)
-    ax.set_title(f"MSRS Pareto Front - {dataset_label}\n"
+    ax.set_title(f"OMNI-BAR Pareto Front - {dataset_label}\n"
                  f"({len(pareto_fronts)} users, {len(points)} solutions)",
                  fontsize=12, fontweight="bold")
     ax.legend(loc="upper left", fontsize=9)
@@ -144,11 +144,11 @@ def generate_msrs_pareto_front(
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Regenerate the MSRS Pareto front from cached results.")
+    parser = argparse.ArgumentParser(description="Regenerate the OMNI-BAR Pareto front from cached results.")
     parser.add_argument("--dataset", default="ml-100k", choices=["ml-100k", "ml-1m"])
     args = parser.parse_args()
 
-    pareto_path = os.path.join(RESULTS_DIR, args.dataset, "predictions", "msrs_pareto_fronts.json")
+    pareto_path = os.path.join(RESULTS_DIR, args.dataset, "predictions", "omnibar_pareto_fronts.json")
     if not os.path.exists(pareto_path):
         print(f"\nNo cached Pareto fronts found at {pareto_path}")
         print(f"Run first:  python main.py   (with DATASETS={args.dataset})")

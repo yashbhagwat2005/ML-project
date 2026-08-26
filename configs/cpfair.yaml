@@ -1,11 +1,28 @@
 # CPFair — https://doi.org/10.1145/3477495.3531959  (SIGIR 2022)
-# Values from the official fair_model.ipynb defaults.
+# Official code: external/cpfair/fair_model.py, unmodified.
 name: CPFair
 
+# --- On uepsilon / iepsilon -------------------------------------------------
+# These weight the fairness penalties in the LP objective (fair_model.py:83):
+#
+#   maximize  sum(S*W)  -  uepsilon*(ndcg_gap)  -  iepsilon*(item_group_gap)
+#
+# The relevance term sums scores in [0,1] over |users| x topk, so it is O(1e3).
+# At the notebook's 5e-6 / 5e-7 the penalties are ~6 orders of magnitude
+# smaller, the LP maximises relevance alone, and CPFair returns the base
+# ranking UNCHANGED -- verified: 500/500 identical top-10 lists, under two
+# different base retrievers. A no-op is not a meaningful baseline.
+#
+# epsilon is the paper's trade-off knob, not a fixed constant. Measured sweep
+# (120 users, ML-100K), % of lists the method actually changes:
+#     5e-06 -> 0.0%    0.001 -> 0.0%    0.1 -> 1.7%
+#     1.0   -> 95.8%   10.0  -> 97.5%   100+ -> 97.5% (saturated)
+# 1.0 is the smallest value at which CPFair genuinely re-ranks; beyond 10 it
+# saturates and simply destroys accuracy (P@10 0.2050 -> 0.0950).
 params:
   fairness_mode: CP        # 'CP' = joint consumer + producer (paper's headline)
-  uepsilon: 0.000005       # consumer-fairness weight (official default)
-  iepsilon: 0.0000005      # producer-fairness weight (official default)
+  uepsilon: 1.0            # DEVIATION from notebook default 5e-6 -- see above
+  iepsilon: 0.1            # DEVIATION from notebook default 5e-7 -- see above
   topk: 50                 # candidate list size handed to the LP
   short_head_frac: 0.2     # top 20% most-rated items = shorthead (official)
   active_user_frac: 0.05   # top 5% most-active users = active group (official)

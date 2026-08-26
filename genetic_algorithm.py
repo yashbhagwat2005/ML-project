@@ -1,5 +1,15 @@
 import os
 
+def _env(name: str, default: str) -> str:
+    """Read OMNIBAR_<name>, falling back to the legacy MSRS_<name>.
+
+    The model was renamed from MSRS to OMNI-BAR. Run scripts and shell history
+    predating the rename still export MSRS_*, so both spellings are honoured
+    and OMNIBAR_* wins when both are set.
+    """
+    return os.environ.get(f"OMNIBAR_{name}", os.environ.get(f"MSRS_{name}", default))
+
+
 import numpy as np
 from pymoo.core.problem import Problem
 from pymoo.core.crossover import Crossover
@@ -13,7 +23,7 @@ from pymoo.core.population import Population
 #: front (see run_nsga2_optimization). 0.0 = previous behaviour: the compromise
 #: point ignores relevance entirely. 1.0 = relevance weighted equally with each
 #: objective. This changes only which Pareto point is returned, never the search.
-SELECTION_ACC_WEIGHT = float(os.environ.get("MSRS_SELECTION_ACC_WEIGHT", "0.0"))
+SELECTION_ACC_WEIGHT = float(_env("SELECTION_ACC_WEIGHT", "0.0"))
 
 class OrderCrossover(Crossover):
     """

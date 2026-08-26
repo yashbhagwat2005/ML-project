@@ -1,7 +1,7 @@
 """
 compare_models.py
 =================
-Orchestrates the comparison of MSRS against the three two-sided fairness
+Orchestrates the comparison of OMNI-BAR against the three two-sided fairness
 re-ranking baselines: FairRec, FairRec+ and CPFair. Every baseline wraps its
 paper's official
 implementation (see ``external/README.md``) and is trained on the same split,
@@ -12,7 +12,7 @@ Usage
 -----
     python compare_models.py --dataset ml-100k
     python compare_models.py --dataset ml-1m
-    python compare_models.py --dataset ml-100k --msrs_results results/msrs_recs.json
+    python compare_models.py --dataset ml-100k --omnibar_results results/omnibar_recs.json
 
 Set ``BASELINE_EPOCHS`` to override every baseline's epoch budget at once
 (useful for quick runs — these are CPU-only full-graph GNNs).
@@ -22,9 +22,9 @@ Outputs, written under ``results/<dataset>/``
 tables/
     stakeholder_{consumer,producer,system}_<ds>.csv  per-stakeholder metrics @10
     accuracy_<ds>.csv / beyond_accuracy_<ds>.csv     consumer metric splits @10
-    msrs_vs_baselines_{...}_<ds>.csv                 MSRS vs best baseline
+    omnibar_vs_baselines_{...}_<ds>.csv                 OMNI-BAR vs best baseline
     all_metrics_<ds>.csv                             every metric at every cutoff
-    significance_<ds>.csv                            paired tests vs MSRS
+    significance_<ds>.csv                            paired tests vs OMNI-BAR
 figures/    the 13 comparison plots (see plot_results.py)
 predictions/<model>_recommendations.json
 topn_results_<ds>.pkl, peruser_results_<ds>.pkl
@@ -50,6 +50,8 @@ RESULTS_DIR = os.path.join(BASE_DIR, "results")
 import yaml
 
 from baselines import (
+    MOEAMIAE,
+    PMOEA,
     BPR, BaseScores, CPFair, FairRec, FairRecPlus, FairSort, LightGCL, LightGCN,
     NeuMF, PMMF, PureNCF,
 )
@@ -187,11 +189,11 @@ def build_item_features(
 
 
 # ---------------------------------------------------------------------------
-# MSRS result loading
+# OMNI-BAR result loading
 # ---------------------------------------------------------------------------
 
 def load_msrs_results(path: str) -> Optional[Dict[int, List[int]]]:
-    """Load pre-computed MSRS recommendation lists from a JSON file."""
+    """Load pre-computed OMNI-BAR recommendation lists from a JSON file."""
     if not os.path.exists(path):
         return None
     with open(path, "r", encoding="utf-8") as f:
@@ -222,13 +224,13 @@ def _print_table(df: pd.DataFrame, title: str) -> None:
 # Reusable building blocks (shared by main.py and the standalone CLI)
 # ---------------------------------------------------------------------------
 
-# Display order — baselines first, then MSRS (added separately after evaluation)
+# Display order — baselines first, then OMNI-BAR (added separately after evaluation)
 #: Baselines to run. ``SKIP_BASELINES`` (comma-separated names) drops rows from
 #: this list without editing code -- e.g. SKIP_BASELINES="P-MMF" for a run where
 #: P-MMF's identity-provider cost (~64 s/user) is prohibitive.
 BASELINE_ORDER = [
     b for b in ["Pure NCF", "BPR", "NeuMF", "LightGCN", "LightGCL",
-                "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort"]
+                "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "MOEA-MIAE", "PMOEA"]
     if b not in {
         x.strip() for x in os.environ.get("SKIP_BASELINES", "").split(",") if x.strip()
     }
@@ -246,6 +248,8 @@ BASELINE_CLASSES = {
     "CPFair": CPFair,
     "P-MMF": PMMF,
     "FairSort": FairSort,
+    "MOEA-MIAE": MOEAMIAE,
+    "PMOEA": PMOEA,
 }
 
 #: Baselines that LEARN their own model from the interaction graph, rather than
@@ -265,6 +269,8 @@ BASELINE_CONFIG_STEM = {
     "CPFair": "cpfair",
     "P-MMF": "pmmf",
     "FairSort": "fairsort",
+    "MOEA-MIAE": "moea_miae",
+    "PMOEA": "pmoea",
 }
 
 
@@ -285,9 +291,9 @@ def build_models(
 
     Every model gets the same seed, the same recommendation-list length, and the
     same base relevance scores, so the only thing that differs between them —
-    and between them and MSRS — is the re-ranking strategy.
+    and between them and OMNI-BAR — is the re-ranking strategy.
 
-    ``base_scores`` carries the NCF relevance matrix that MSRS also re-ranks.
+    ``base_scores`` carries the NCF relevance matrix that OMNI-BAR also re-ranks.
     It is required: all three baselines are re-rankers, not learners.
     """
     models: Dict[str, BaseRecommender] = {}
@@ -369,17 +375,17 @@ def _msrs_focus_summary(
     dataset: str,
     out_dir: str,
 ) -> Optional[pd.DataFrame]:
-    """MSRS-vs-best-baseline summary for one stakeholder table.
+    """OMNI-BAR-vs-best-baseline summary for one stakeholder table.
 
-    For every metric column, compares MSRS against the best of all other models
+    For every metric column, compares OMNI-BAR against the best of all other models
     baselines, honouring lower-is-better metrics, and reports the
-    percentage improvement and whether MSRS wins. Keeps every stakeholder's
-    output centred on the MSRS comparison.
+    percentage improvement and whether OMNI-BAR wins. Keeps every stakeholder's
+    output centred on the OMNI-BAR comparison.
     """
-    if "MSRS" not in table.index:
+    if "OMNI-BAR" not in table.index:
         return None
 
-    others = table.drop(index="MSRS")
+    others = table.drop(index="OMNI-BAR")
     if others.empty:
         return None
 
@@ -387,7 +393,7 @@ def _msrs_focus_summary(
     for col in table.columns:
         base = col.split("@")[0]
         lower_better = base in LOWER_IS_BETTER
-        msrs_val = float(table.loc["MSRS", col])
+        omnibar_val = float(table.loc["OMNI-BAR", col])
         comp = others[col].dropna()
         if comp.empty:
             continue
@@ -395,18 +401,18 @@ def _msrs_focus_summary(
         best_val = float(comp.loc[best_model])
 
         if lower_better:
-            wins = msrs_val <= best_val
-            improvement = (best_val - msrs_val) / abs(best_val) * 100 if best_val != 0 else 0.0
+            wins = omnibar_val <= best_val
+            improvement = (best_val - omnibar_val) / abs(best_val) * 100 if best_val != 0 else 0.0
         else:
-            wins = msrs_val >= best_val
-            improvement = (msrs_val - best_val) / abs(best_val) * 100 if best_val != 0 else 0.0
+            wins = omnibar_val >= best_val
+            improvement = (omnibar_val - best_val) / abs(best_val) * 100 if best_val != 0 else 0.0
 
         rows[col] = {
-            "MSRS": round(msrs_val, 4),
+            "OMNI-BAR": round(omnibar_val, 4),
             "Best baseline": round(best_val, 4),
             "Best model": best_model,
-            "MSRS improvement %": round(improvement, 2),
-            "MSRS wins": bool(wins),
+            "OMNI-BAR improvement %": round(improvement, 2),
+            "OMNI-BAR wins": bool(wins),
         }
 
     if not rows:
@@ -414,8 +420,8 @@ def _msrs_focus_summary(
 
     summary = pd.DataFrame(rows).T
     dataset_label = dataset.upper().replace("-", " ")
-    _print_table(summary, f"MSRS vs Best Baseline — {stakeholder.capitalize()} Stakeholder ({dataset_label})")
-    _save_table(summary, f"msrs_vs_baselines_{stakeholder}_{dataset}", out_dir=out_dir)
+    _print_table(summary, f"OMNI-BAR vs Best Baseline — {stakeholder.capitalize()} Stakeholder ({dataset_label})")
+    _save_table(summary, f"omnibar_vs_baselines_{stakeholder}_{dataset}", out_dir=out_dir)
     return summary
 
 
@@ -431,8 +437,8 @@ def _build_tables(
     """
     # Preserve a stable, paper-like row order
     order = [m for m in BASELINE_ORDER if m in all_topn_results]
-    if "MSRS" in all_topn_results:
-        order.append("MSRS")
+    if "OMNI-BAR" in all_topn_results:
+        order.append("OMNI-BAR")
 
     dataset_label = dataset.upper().replace("-", " ")
 
@@ -448,8 +454,8 @@ def _build_tables(
     _save_table(producer_tbl, f"stakeholder_producer_{dataset}", out_dir=out_dir)
     _save_table(system_tbl, f"stakeholder_system_{dataset}", out_dir=out_dir)
 
-    # MSRS-focused comparison summary for each stakeholder (MSRS vs best of all
-    # baselines). Skipped automatically if MSRS is not present.
+    # OMNI-BAR-focused comparison summary for each stakeholder (OMNI-BAR vs best of all
+    # baselines). Skipped automatically if OMNI-BAR is not present.
     _msrs_focus_summary(consumer_tbl, "consumer", dataset, out_dir)
     _msrs_focus_summary(producer_tbl, "producer", dataset, out_dir)
     _msrs_focus_summary(system_tbl, "system", dataset, out_dir)
@@ -504,8 +510,8 @@ def run_full_comparison(
     ground_truth: Dict[int, Set[int]],
     user_train_histories: Dict[int, List[int]],
     out_dir: str,
-    msrs_recs: Optional[Dict[int, List[int]]] = None,
-    msrs_predicted_ratings: Optional[Dict[int, Dict[int, float]]] = None,
+    omnibar_recs: Optional[Dict[int, List[int]]] = None,
+    omnibar_predicted_ratings: Optional[Dict[int, Dict[int, float]]] = None,
     n_recommend: int = 30,
     seed: int = 42,
     make_figures: bool = True,
@@ -515,7 +521,7 @@ def run_full_comparison(
     Core comparison routine shared by main.py and the standalone CLI.
 
     Fits all three baselines on ``train_df`` (id-space), evaluates them and
-    (optionally) a pre-computed MSRS recommendation dict against ``ground_truth``,
+    (optionally) a pre-computed OMNI-BAR recommendation dict against ``ground_truth``,
     then writes tables, CSVs, raw pickles, significance tests, and figures into
     ``out_dir``.
 
@@ -559,15 +565,15 @@ def run_full_comparison(
               f"F1@10={all_topn_results[model_name][10].get('F1@10', 0):.4f}  "
               f"Fairness@10={all_topn_results[model_name][10].get('Fairness@10', 0):.4f}")
 
-    # MSRS (pre-computed elsewhere; passed in id-space)
-    if msrs_recs:
-        print("    -> MSRS ...", end=" ", flush=True)
-        all_topn_results["MSRS"] = topn_eval.evaluate_all(
-            msrs_recs, predicted_ratings=msrs_predicted_ratings)
-        all_peruser_results["MSRS"] = topn_eval.evaluate_per_user_all(
-            msrs_recs, predicted_ratings=msrs_predicted_ratings)
-        print(f"done  F1@10={all_topn_results['MSRS'][10].get('F1@10', 0):.4f}  "
-              f"Fairness@10={all_topn_results['MSRS'][10].get('Fairness@10', 0):.4f}")
+    # OMNI-BAR (pre-computed elsewhere; passed in id-space)
+    if omnibar_recs:
+        print("    -> OMNI-BAR ...", end=" ", flush=True)
+        all_topn_results["OMNI-BAR"] = topn_eval.evaluate_all(
+            omnibar_recs, predicted_ratings=omnibar_predicted_ratings)
+        all_peruser_results["OMNI-BAR"] = topn_eval.evaluate_per_user_all(
+            omnibar_recs, predicted_ratings=omnibar_predicted_ratings)
+        print(f"done  F1@10={all_topn_results['OMNI-BAR'][10].get('F1@10', 0):.4f}  "
+              f"Fairness@10={all_topn_results['OMNI-BAR'][10].get('Fairness@10', 0):.4f}")
 
     # Tables + long-format CSV
     _build_tables(all_topn_results, dataset, out_dir)
@@ -579,8 +585,8 @@ def run_full_comparison(
     with open(os.path.join(out_dir, f"peruser_results_{dataset}.pkl"), "wb") as f:
         pickle.dump(all_peruser_results, f)
 
-    # Paired significance tests of every baseline against MSRS
-    if "MSRS" in all_peruser_results:
+    # Paired significance tests of every baseline against OMNI-BAR
+    if "OMNI-BAR" in all_peruser_results:
         try:
             from significance_test import run_significance_tests
             run_significance_tests(dataset, all_peruser_results, out_dir=out_dir)
@@ -599,19 +605,19 @@ def run_full_comparison(
 
 
 # ---------------------------------------------------------------------------
-# Standalone experiment (baselines only, optional MSRS loaded from JSON)
+# Standalone experiment (baselines only, optional OMNI-BAR loaded from JSON)
 # ---------------------------------------------------------------------------
 
 def run_experiment(
     dataset: str,
-    msrs_recs_path: Optional[str],
+    omnibar_recs_path: Optional[str],
     n_recommend: int = 30,
     seed: int = 42,
     verbose: bool = True,
 ) -> None:
     """
     Standalone entry point that loads its own split from the raw dataset files.
-    For the full MSRS + baselines pipeline on both datasets, run
+    For the full OMNI-BAR + baselines pipeline on both datasets, run
     ``python main.py`` instead.
     """
     loader = LOADERS.get(dataset)
@@ -625,10 +631,10 @@ def run_experiment(
         ratings_df, test_frac=test_frac, seed=seed
     )
 
-    msrs_recs_path = msrs_recs_path or os.path.join(RESULTS_DIR, "msrs_recs.json")
-    msrs_recs = load_msrs_results(msrs_recs_path)
-    if msrs_recs is None:
-        print(f"  (no MSRS results at {msrs_recs_path} — running baselines only)")
+    omnibar_recs_path = omnibar_recs_path or os.path.join(RESULTS_DIR, "omnibar_recs.json")
+    omnibar_recs = load_msrs_results(omnibar_recs_path)
+    if omnibar_recs is None:
+        print(f"  (no OMNI-BAR results at {omnibar_recs_path} — running baselines only)")
 
     out_dir = os.path.join(RESULTS_DIR, dataset)
     print("[2/2] Running comparison ...")
@@ -639,7 +645,7 @@ def run_experiment(
         ground_truth=ground_truth,
         user_train_histories=user_train_histories,
         out_dir=out_dir,
-        msrs_recs=msrs_recs,
+        omnibar_recs=omnibar_recs,
         n_recommend=n_recommend,
         seed=seed,
     )
@@ -649,17 +655,17 @@ def run_experiment(
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="MSRS vs baselines comparison")
+    parser = argparse.ArgumentParser(description="OMNI-BAR vs baselines comparison")
     parser.add_argument("--dataset", choices=list(LOADERS), default="ml-100k")
-    parser.add_argument("--msrs_results", default=None,
-                        help="Path to MSRS recommendations JSON ({user_id: [item_ids]})")
+    parser.add_argument("--omnibar_results", default=None,
+                        help="Path to OMNI-BAR recommendations JSON ({user_id: [item_ids]})")
     parser.add_argument("--n_recommend", type=int, default=30)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     run_experiment(
         dataset=args.dataset,
-        msrs_recs_path=args.msrs_results,
+        omnibar_recs_path=args.omnibar_results,
         n_recommend=args.n_recommend,
         seed=args.seed,
     )

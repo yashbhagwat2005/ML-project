@@ -1,8 +1,8 @@
-# MSRS — Multi-Stakeholder Recommendation System
+# OMNI-BAR — Multi-Stakeholder Recommendation System
 
 ### A complete, stage-by-stage technical specification
 
-This document describes the MSRS pipeline exactly as implemented in this repository. Every
+This document describes the OMNI-BAR pipeline exactly as implemented in this repository. Every
 formula below is transcribed from the source, with a file/line pointer so any claim can be
 verified. Where the implementation deviates from the idealised description, that is stated
 explicitly in a **Caveat** block — those are the places that matter most if you are writing this
@@ -128,7 +128,7 @@ Keep them separate in any write-up.
 ```
 
 The single most important structural fact: **NSGA-II runs independently, from scratch, for every
-evaluation user.** There is no shared population, no global optimisation. MSRS solves
+evaluation user.** There is no shared population, no global optimisation. OMNI-BAR solves
 $\lvert U_{\text{eval}}\rvert$ separate 3-objective combinatorial problems. That is why the
 per-user cost matters so much (§16).
 
@@ -226,7 +226,7 @@ The resulting map is cached to `data/movielens_imdb_mapping.json`.
 
 [main.py:137-203](main.py#L137-L203), `build_canonical_split()`.
 
-The design goal is that MSRS and all 11 baselines see **byte-identical** training data, so that
+The design goal is that OMNI-BAR and all 11 baselines see **byte-identical** training data, so that
 performance differences are attributable to the algorithm and not to the split.
 
 ### 3.1 The split itself
@@ -303,7 +303,7 @@ fairness.
 
 [ncf_model.py](ncf_model.py), [ncf_trainer.py](ncf_trainer.py), [ncf_inference.py](ncf_inference.py).
 
-MSRS is **not** an end-to-end learned model. It is a *re-ranking / list-construction* layer that
+OMNI-BAR is **not** an end-to-end learned model. It is a *re-ranking / list-construction* layer that
 sits on top of a frozen accuracy model. NeuMF supplies the single scalar $\hat r_{u,i}$ that every
 downstream objective consumes.
 
@@ -339,7 +339,7 @@ embeddings whose coordinate-wise products are meaningful; the MLP wants embeddin
 after concatenation and non-linear mixing. Sharing one table forces a compromise and empirically
 under-performs — this is the central architectural argument of the NeuMF paper.
 
-**Why does the sigmoid matter for MSRS specifically?** Because it bounds $\hat r \in (0,1)$, which
+**Why does the sigmoid matter for OMNI-BAR specifically?** Because it bounds $\hat r \in (0,1)$, which
 is precisely what makes `MAX_VAL = 1.0` the correct peak value in the PSNR computation (§7). If
 the head emitted unbounded logits, the PSNR filter's dynamic range would be undefined.
 
@@ -426,12 +426,12 @@ $$P_u = \operatorname*{arg\,top-200}_{\;i \,\in\, M \setminus H_u} \hat r_{u,i},
 ### 5.2 Why 200, and why a pool at all?
 
 This is the **accuracy floor** of the entire system, and it is the key design decision that lets
-MSRS optimise aggressively for diversity/serendipity/fairness without collapsing accuracy.
+OMNI-BAR optimise aggressively for diversity/serendipity/fairness without collapsing accuracy.
 
-- The search space of MSRS is $\binom{200}{30} \approx 4.5 \times 10^{35}$ — enormous, so there is
+- The search space of OMNI-BAR is $\binom{200}{30} \approx 4.5 \times 10^{35}$ — enormous, so there is
   ample room for the GA to find genuinely different lists.
 - But **every** item in that space is already in the user's NCF top-200. The worst possible list
-  MSRS can emit is still drawn entirely from items the accuracy model ranked in the top ~12% (for
+  OMNI-BAR can emit is still drawn entirely from items the accuracy model ranked in the top ~12% (for
   ML-100K) of the catalogue. Serendipity and fairness therefore cannot drag the list into
   irrelevance — they can only *rearrange which* of the plausible items get shown.
 - Compare with the alternative of searching over all $\lvert M\rvert$ items: the fairness objective
@@ -440,7 +440,7 @@ MSRS optimise aggressively for diversity/serendipity/fairness without collapsing
   structurally impossible.
 
 Reducing $K$ tightens the accuracy floor and shrinks the search space; increasing it loosens both.
-$K$ is exposed as `MSRS_CANDIDATE_POOL` ([main.py:67](main.py#L67)).
+$K$ is exposed as `OMNIBAR_CANDIDATE_POOL` ([main.py:67](main.py#L67)).
 
 ### 5.3 Early exits
 
@@ -525,7 +525,7 @@ so 1000 draws sample it extremely sparsely; duplicates are effectively impossibl
 
 [psnr_filter.py](psnr_filter.py). Called from [main.py:293-300](main.py#L293-L300).
 
-This is the most distinctive component of MSRS and the one most worth explaining carefully.
+This is the most distinctive component of OMNI-BAR and the one most worth explaining carefully.
 
 ### 7.1 The idea
 
@@ -539,7 +539,7 @@ This is the most distinctive component of MSRS and the one most worth explaining
 - The useful ones are **in between**: recognisably derived from the NCF list, but perturbed enough
   to give crossover real material to work with.
 
-The classic way to find "in between" is a hand-tuned similarity threshold. MSRS instead borrows a
+The classic way to find "in between" is a hand-tuned similarity threshold. OMNI-BAR instead borrows a
 signal-processing metric and derives the thresholds *from the data, per user*.
 
 ### 7.2 Reframing a recommendation list as a signal
@@ -1166,7 +1166,7 @@ frequently *popular* within their niche (the canonical Film-Noir title is well k
 $\mathrm{GEP}$ punishes exactly the items DOPM likes most.
 
 Empirically this shows up as a genuinely multi-dimensional Pareto front — [pareto3d.py](pareto3d.py)
-renders it from the fronts cached for the first `MSRS_PARETO_SAMPLE = 100` users
+renders it from the fronts cached for the first `OMNIBAR_PARETO_SAMPLE = 100` users
 ([main.py:327-328](main.py#L327-L328)). If the objectives did not conflict, that front would
 collapse to a point and the entire NSGA-II machinery would be unnecessary.
 
@@ -1439,7 +1439,7 @@ coherent design choice worth stating explicitly.
   ```
 
   These are cached for the first 100 users ([main.py:327-328](main.py#L327-L328)) and written to
-  `results/{dataset}/predictions/msrs_pareto_fronts.json`, which is what
+  `results/{dataset}/predictions/omnibar_pareto_fronts.json`, which is what
   [pareto3d.py](pareto3d.py) renders as the 3D front figure.
 
 ---
@@ -1466,26 +1466,26 @@ the highest-scoring not-yet-included items — the least damaging possible fille
 
 ### 14.2 Index-space to ID-space conversion
 
-[main.py:415-428](main.py#L415-L428). MSRS works internally in contiguous **index space**
+[main.py:415-428](main.py#L415-L428). OMNI-BAR works internally in contiguous **index space**
 (`user_idx` $\in [0, \lvert U\rvert)$, `item_idx` $\in [0, \lvert M\rvert)$) because that is what
 embedding tables and NumPy matrices require. The evaluation framework and all baselines work in
 original **MovieLens ID space**. Two dictionaries are emitted:
 
 ```python
-msrs_recs_id      = {user_id: [item_id, ...]}                    # the ranked list
-msrs_pred_r_id    = {user_id: {item_id: float(R_hat[u, i])}}     # scores, for score-aware metrics
+omnibar_recs_id      = {user_id: [item_id, ...]}                    # the ranked list
+omnibar_pred_r_id    = {user_id: {item_id: float(R_hat[u, i])}}     # scores, for score-aware metrics
 ```
 
 ### 14.3 Caching
 
 [main.py:334-360](main.py#L334-L360), `get_or_run_msrs()`. Predictions land in
-`results/{dataset}/predictions/msrs_recommendations.json` and are reloaded on subsequent runs. To
+`results/{dataset}/predictions/omnibar_recommendations.json` and are reloaded on subsequent runs. To
 force a re-run, delete that file. Note the Pareto fronts are cached separately and their absence is
 handled gracefully (the 3D plot is skipped with a warning).
 
 ### 14.4 Evaluation
 
-[main.py:434-448](main.py#L434-L448) hands MSRS's lists, alongside all baselines, to
+[main.py:434-448](main.py#L434-L448) hands OMNI-BAR's lists, alongside all baselines, to
 `run_full_comparison()` in [compare_models.py](compare_models.py), which evaluates every model on the
 same three stakeholder groups described in the module docstring
 ([main.py:14-24](main.py#L14-L24)):
@@ -1500,18 +1500,18 @@ same three stakeholder groups described in the module docstring
 
 ## 15. Complete hyperparameter reference
 
-### 15.1 MSRS pipeline
+### 15.1 OMNI-BAR pipeline
 
 | Constant | Value | Env override | Source | Role |
 |---|---|---|---|---|
 | `SEED` | 42 | — | [main.py:65](main.py#L65) | global reproducibility |
 | `N_MAX_REC` | 30 | — | [main.py:66](main.py#L66) | final list length $N$ |
-| `N_CANDIDATE_POOL` | 200 | `MSRS_CANDIDATE_POOL` | [main.py:67](main.py#L67) | candidate pool size $K$; the accuracy floor |
-| `MSRS_VARIATIONS` | 1000 | `MSRS_VARIATIONS` | [main.py:69](main.py#L69) | roulette variants per user |
-| `MSRS_ROULETTE_POOL_SIZE` | 50 | `MSRS_ROULETTE_POOL_SIZE` | [main.py:70](main.py#L70) | roulette restricted to top-50 |
-| `MSRS_POP_SIZE` | 50 | `MSRS_POP_SIZE` | [main.py:71](main.py#L71) | NSGA-II $\mu$ |
-| `MSRS_GENERATIONS` | 200 | `MSRS_GENERATIONS` | [main.py:72](main.py#L72) | NSGA-II generations |
-| `MSRS_PARETO_SAMPLE` | 100 | `MSRS_PARETO_SAMPLE` | [main.py:76](main.py#L76) | users whose front is cached for plotting |
+| `N_CANDIDATE_POOL` | 200 | `OMNIBAR_CANDIDATE_POOL` | [main.py:67](main.py#L67) | candidate pool size $K$; the accuracy floor |
+| `OMNIBAR_VARIATIONS` | 1000 | `OMNIBAR_VARIATIONS` | [main.py:69](main.py#L69) | roulette variants per user |
+| `OMNIBAR_ROULETTE_POOL_SIZE` | 50 | `OMNIBAR_ROULETTE_POOL_SIZE` | [main.py:70](main.py#L70) | roulette restricted to top-50 |
+| `OMNIBAR_POP_SIZE` | 50 | `OMNIBAR_POP_SIZE` | [main.py:71](main.py#L71) | NSGA-II $\mu$ |
+| `OMNIBAR_GENERATIONS` | 200 | `OMNIBAR_GENERATIONS` | [main.py:72](main.py#L72) | NSGA-II generations |
+| `OMNIBAR_PARETO_SAMPLE` | 100 | `OMNIBAR_PARETO_SAMPLE` | [main.py:76](main.py#L76) | users whose front is cached for plotting |
 | PSNR percentiles | 10 / 90 | — | [main.py:297-298](main.py#L297-L298) | sweet-spot bounds |
 | PSNR `max_val` | 1.0 | — | [main.py:299](main.py#L299) | sigmoid peak |
 
@@ -1568,7 +1568,7 @@ same three stakeholder groups described in the module docstring
 | Fairness fit | $O(\lvert M\rvert)$ | trivial |
 | Audience sets | $O(\lvert \mathcal R\rvert)$ | one pass over ratings |
 
-### 16.2 Per user, per MSRS run
+### 16.2 Per user, per OMNI-BAR run
 
 | Phase | Complexity | Approximate cost |
 |---|---|---|
@@ -1603,9 +1603,9 @@ construction repeats). This is the single highest-value performance change avail
 
 | Goal | Change |
 |---|---|
-| Fast smoke test | `EVAL_USER_LIMIT=20 MSRS_GENERATIONS=20 MSRS_VARIATIONS=100` |
-| Better convergence | raise `MSRS_POP_SIZE` and `MSRS_GENERATIONS` together (μ and g interact) |
-| Tighter accuracy floor | lower `MSRS_CANDIDATE_POOL` |
+| Fast smoke test | `EVAL_USER_LIMIT=20 OMNIBAR_GENERATIONS=20 OMNIBAR_VARIATIONS=100` |
+| Better convergence | raise `OMNIBAR_POP_SIZE` and `OMNIBAR_GENERATIONS` together (μ and g interact) |
+| Tighter accuracy floor | lower `OMNIBAR_CANDIDATE_POOL` |
 | Wider seed diversity | widen PSNR percentiles toward 0/100 |
 | Cut generation-0 cost | subsample `initial_variants` before `Population.new` |
 
@@ -1654,8 +1654,8 @@ take the argmin. That chromosome decodes to 30 item indices, already ranked by N
 
 **8. Output.** Deduplicate, backfill from $P_0$ if short, map `item_idx → item_id`, emit alongside a
 `{item_id: score}` dictionary. Written to
-`results/ml-100k/predictions/msrs_recommendations.json`; the 23-row front is written to
-`msrs_pareto_fronts.json` for the 3D plot.
+`results/ml-100k/predictions/omnibar_recommendations.json`; the 23-row front is written to
+`omnibar_pareto_fronts.json` for the 3D plot.
 
 ---
 

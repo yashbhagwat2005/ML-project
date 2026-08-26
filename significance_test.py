@@ -1,9 +1,9 @@
 """
 significance_test.py
 ====================
-Paired statistical tests of every baseline against MSRS.
+Paired statistical tests of every baseline against OMNI-BAR.
 
-For each (metric, cutoff, baseline) the per-user scores of MSRS and the baseline
+For each (metric, cutoff, baseline) the per-user scores of OMNI-BAR and the baseline
 are paired over the users both models scored, then compared with:
 
   * a paired t-test (``scipy.stats.ttest_rel``) — parametric, assumes the
@@ -43,7 +43,7 @@ from scipy import stats
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
-PROPOSED = "MSRS"
+PROPOSED = "OMNI-BAR"
 ALPHA = 0.05
 
 
@@ -62,10 +62,10 @@ def _paired_vectors(
 
 
 def _test_pair(a: np.ndarray, b: np.ndarray) -> dict:
-    """Run both paired tests on aligned score vectors ``a`` (MSRS) and ``b``."""
+    """Run both paired tests on aligned score vectors ``a`` (OMNI-BAR) and ``b``."""
     result = {
         "n_users": len(a),
-        "msrs_mean": float(np.mean(a)) if len(a) else float("nan"),
+        "omnibar_mean": float(np.mean(a)) if len(a) else float("nan"),
         "baseline_mean": float(np.mean(b)) if len(b) else float("nan"),
         "mean_difference": float(np.mean(a - b)) if len(a) else float("nan"),
         "t_stat": float("nan"),
@@ -102,7 +102,7 @@ def run_significance_tests(
     out_dir: Optional[str] = None,
     alpha: float = ALPHA,
 ) -> pd.DataFrame:
-    """Compare every baseline against MSRS and write the results to CSV.
+    """Compare every baseline against OMNI-BAR and write the results to CSV.
 
     ``all_peruser_results`` is ``{model: {k: {metric_key: {user_id: value}}}}``,
     as produced by ``TopNEvaluator.evaluate_per_user_all``.
@@ -135,7 +135,7 @@ def run_significance_tests(
                     "Baseline": baseline,
                     "Comparison": f"{PROPOSED} vs {baseline}",
                     **result,
-                    "msrs_better": result["mean_difference"] > 0,
+                    "omnibar_better": result["mean_difference"] > 0,
                     "significant_ttest": result["t_pvalue"] < alpha,
                     "significant_wilcoxon": result["wilcoxon_pvalue"] < alpha,
                 })
@@ -151,7 +151,7 @@ def run_significance_tests(
 
 
 def _print_summary(df: pd.DataFrame, dataset: str, alpha: float, k: int = 10) -> None:
-    """Print the @k slice: which metrics MSRS wins, and whether significantly."""
+    """Print the @k slice: which metrics OMNI-BAR wins, and whether significantly."""
     if df.empty:
         return
     at_k = df[df["K"] == k]
@@ -161,13 +161,13 @@ def _print_summary(df: pd.DataFrame, dataset: str, alpha: float, k: int = 10) ->
     print(f"\n{'=' * 78}")
     print(f"  Paired significance vs {PROPOSED} @{k} — {dataset.upper()}  (alpha={alpha})")
     print(f"{'=' * 78}")
-    print(f"  {'Metric':<16}{'Baseline':<12}{'MSRS':>9}{'Base':>9}{'Diff':>10}"
+    print(f"  {'Metric':<16}{'Baseline':<12}{'OMNI-BAR':>9}{'Base':>9}{'Diff':>10}"
           f"{'t-p':>10}{'W-p':>10}  sig")
     for _, r in at_k.iterrows():
         sig = "**" if (r["significant_ttest"] and r["significant_wilcoxon"]) else \
               "*" if (r["significant_ttest"] or r["significant_wilcoxon"]) else ""
         print(f"  {r['Metric']:<16}{r['Baseline']:<12}"
-              f"{r['msrs_mean']:>9.4f}{r['baseline_mean']:>9.4f}"
+              f"{r['omnibar_mean']:>9.4f}{r['baseline_mean']:>9.4f}"
               f"{r['mean_difference']:>+10.4f}"
               f"{r['t_pvalue']:>10.2e}{r['wilcoxon_pvalue']:>10.2e}  {sig}")
     print("  ** significant under both tests, * under one")
@@ -175,7 +175,7 @@ def _print_summary(df: pd.DataFrame, dataset: str, alpha: float, k: int = 10) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Paired significance tests of each baseline against MSRS.")
+        description="Paired significance tests of each baseline against OMNI-BAR.")
     parser.add_argument("--dataset", default="ml-100k", choices=["ml-100k", "ml-1m"])
     parser.add_argument("--alpha", type=float, default=ALPHA)
     args = parser.parse_args()

@@ -2,8 +2,8 @@
 
 Every baseline here is a **two-sided fairness re-ranker** wrapping that paper's
 official implementation (vendored verbatim under ``external/``). All three take
-the same NCF relevance scores MSRS re-ranks, so the only difference between them
-and MSRS is the re-ranking strategy.
+the same NCF relevance scores OMNI-BAR re-ranks, so the only difference between them
+and OMNI-BAR is the re-ranking strategy.
 
     FairRec, FairRec+  -- Patro et al., WWW 2020
     CPFair             -- Naghiaei, Rahmani & Deldjoo, SIGIR 2022
@@ -30,6 +30,8 @@ from .lightgcl import LightGCL
 from .neumf import NeuMF
 from .lightgcn import LightGCN
 from .fairsort import FairSort
+from .moea_miae import MOEAMIAE
+from .pmoea import PMOEA
 from .purencf import PureNCF
 from .pmmf import PMMF
 
@@ -41,6 +43,8 @@ __all__ = [
     "CPFair",
     "PMMF",
     "FairSort",
+    "MOEAMIAE",
+    "PMOEA",
     "PureNCF",
     "LightGCN",
     "LightGCL",

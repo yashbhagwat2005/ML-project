@@ -13,16 +13,16 @@
 *kind* of thing, so most of the hard work is already done and you should reuse it rather than
 start fresh.
 
-**Do not touch MSRS.** `dopm.py`, `serendipity.py`, `genetic_algorithm.py`, `psnr_filter.py`,
+**Do not touch OMNI-BAR.** `dopm.py`, `serendipity.py`, `genetic_algorithm.py`, `psnr_filter.py`,
 `weighted_roulette.py`, `ncf_model.py`, `ncf_trainer.py`, `ncf_inference.py`, `data_loader.py`
-and the MSRS-running parts of `main.py` are read-only for this task.
+and the OMNI-BAR-running parts of `main.py` are read-only for this task.
 
 ---
 
 ## 0. Read this first — the scaffolding you inherit
 
 Every baseline in this project is a **re-ranker**: it does not learn a model, it re-orders an
-existing recommender's scores. All of them (and MSRS) are handed the **same NCF relevance
+existing recommender's scores. All of them (and OMNI-BAR) are handed the **same NCF relevance
 matrix**, so the only difference between them is the re-ranking strategy. That makes the
 comparison genuinely controlled.
 
@@ -253,7 +253,7 @@ match config filenames. `build_models()` needs no change — it passes `base_sco
 per value (see `configs/cpfair.yaml` for the format).
 
 **4. `plot_results.py`** (line 44) — add colour / marker / linestyle entries and extend
-`MODEL_ORDER`. Keep `"MSRS"` last and black; `LEGEND_LABELS` maps it to *"MSRS (Proposed)"*.
+`MODEL_ORDER`. Keep `"OMNI-BAR"` last and black; `LEGEND_LABELS` maps it to *"OMNI-BAR (Proposed)"*.
 
 `main.py` needs **no change** — it already builds `BaseScores` from `R_hat` and passes it through.
 
@@ -299,7 +299,7 @@ EVAL_USER_LIMIT=80 DATASETS=ml-100k python -c "import main; main.main()"
 
 **4. Sanity-check the numbers.** Both are *fairness* re-rankers, so expect:
 - **Lower** Precision/NDCG than plain relevance ranking — that is the trade-off, not a bug
-- **Higher** LongTailCoverage / lower ProviderGini than MSRS
+- **Higher** LongTailCoverage / lower ProviderGini than OMNI-BAR
 
 For reference, measured on ML-100K with the same NCF scores:
 
@@ -308,10 +308,10 @@ For reference, measured on ML-100K with the same NCF scores:
 | FairRec | 0.0738 | 0.1225 | **0.6525** |
 | FairRec+ | 0.0675 | 0.1132 | — |
 | CPFair | 0.1850 | 0.2380 | — |
-| MSRS | ~0.10 | ~0.15 | 0.1330 |
+| OMNI-BAR | ~0.10 | ~0.15 | 0.1330 |
 
 If P-MMF or FairSort lands far outside this range — say Precision@10 near 0, or LongTailCoverage
-below MSRS — something is wired wrong. Check the provider mapping first.
+below OMNI-BAR — something is wired wrong. Check the provider mapping first.
 
 ⚠️ **Metric keys are suffixed:** `Fairness@10`, `CatalogCoverage@10`, `DOPM@10` — *not* `Fairness`.
 `res.get("Fairness", 0)` silently returns `0` and looks like a bug. It isn't.

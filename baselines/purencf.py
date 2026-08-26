@@ -1,6 +1,6 @@
 """Pure NCF — the un-re-ranked base recommender, used as the reference row.
 
-Every other model in this comparison (MSRS included) re-ranks the NCF relevance
+Every other model in this comparison (OMNI-BAR included) re-ranks the NCF relevance
 scores. Pure NCF is those scores taken straight: the top-N highest-scoring items
 the user has not already seen, with no fairness, diversity or novelty treatment
 applied at all.

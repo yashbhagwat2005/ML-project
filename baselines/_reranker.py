@@ -2,8 +2,8 @@
 
 All three take an existing recommender's relevance scores and re-rank them for
 two-sided fairness; none of them learns a model of its own. They are therefore
-given the **same NCF scores MSRS re-ranks**, so the only difference between
-MSRS and these baselines is the re-ranking strategy itself.
+given the **same NCF scores OMNI-BAR re-ranks**, so the only difference between
+OMNI-BAR and these baselines is the re-ranking strategy itself.
 
 The score matrix is supplied by ``main.py`` (which already holds ``R_hat``) and
 threaded through ``compare_models.run_full_comparison`` as ``base_scores``.

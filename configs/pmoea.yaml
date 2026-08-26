@@ -1,0 +1,18 @@
+# PMOEA — J. Parallel Distrib. Comput. 103 (2017) 53–63
+# http://dx.doi.org/10.1016/j.jpdc.2016.10.014
+#
+# REIMPLEMENTED FROM THE PAPER — no official code release exists.
+# See baselines/pmoea.py for the four documented deviations.
+#
+# Values below are Table 1 ("The parameter settings of PMOEA and MOEA") verbatim.
+name: PMOEA
+
+params:
+  list_size: 10        # Table 1, L    — length of the recommendation list
+  n_solutions: 100     # Table 1, NP   — number of solutions
+  n_parents: 5         # Table 1, pn   — number of parents to crossover
+  p_mutation: 0.5      # Table 1, pm   — probability for mutation
+  generations: 500     # Table 1, gmax — number of iterations
+
+  # Not specified by the paper; documented deviation (tractability).
+  candidate_pool: 200  # per-user pool cap; paper searches the full item space

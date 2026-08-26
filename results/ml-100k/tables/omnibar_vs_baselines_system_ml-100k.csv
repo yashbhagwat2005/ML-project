@@ -1,0 +1,6 @@
+,OMNI-BAR,Best baseline,Best model,OMNI-BAR improvement %,OMNI-BAR wins
+Fairness@10,0.9675,0.9685,CPFair,-0.1,False
+ExposureGini@10,0.8518,0.367,LightGCL,-132.1,False
+JSDivergence@10,0.5637,0.0961,LightGCL,-486.58,False
+GenreCoverage@10,0.9474,1.0,LightGCL,-5.26,False
+SystemUtility@10,0.2008,0.2576,NeuMF,-22.05,False

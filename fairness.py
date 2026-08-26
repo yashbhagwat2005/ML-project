@@ -1,8 +1,8 @@
 """
 CAPE — Capacity-Aware Progressive Exposure equity.
 
-MSRS's third objective (f3), replacing the previous HDB x GEP x Quality
-formulation. Specified in "A New Fairness Objective Function for the MSRS
+OMNI-BAR's third objective (f3), replacing the previous HDB x GEP x Quality
+formulation. Specified in "A New Fairness Objective Function for the OMNI-BAR
 Pipeline" (CAPE report, August 2026); equation numbers below refer to it.
 
 Why this and not the old objective
@@ -19,7 +19,7 @@ built from three quantities none of them touch:
     allocation rather than of a single list.
   * genre calibration        -- the list's attention split across genres vs a
     catalogue/user blend. This is the quantity the reported Fairness metric
-    measures, which nothing in MSRS previously optimised.
+    measures, which nothing in OMNI-BAR previously optimised.
 
 Structure (CAPE report Part D)
 ------------------------------

@@ -43,12 +43,12 @@ STEM_TO_MODEL = {
     "pure ncf": "Pure NCF", "bpr": "BPR", "neumf": "NeuMF",
     "lightgcn": "LightGCN", "lightgcl": "LightGCL",
     "fairrec": "FairRec", "fairrec+": "FairRec+", "cpfair": "CPFair",
-    "p-mmf": "P-MMF", "pmmf": "P-MMF", "fairsort": "FairSort", "msrs": "MSRS",
+    "p-mmf": "P-MMF", "pmmf": "P-MMF", "fairsort": "FairSort", "omnibar": "OMNI-BAR", "msrs": "OMNI-BAR",   # legacy pre-rename files
 }
 
 
 def load_predictions(dataset, data):
-    """Load every saved recommendation list, converting MSRS out of idx-space."""
+    """Load every saved recommendation list, converting OMNI-BAR out of idx-space."""
     out = {}
     pattern = os.path.join(RESULTS_DIR, dataset, "predictions", "*_recommendations.json")
     for path in sorted(glob.glob(pattern)):
@@ -59,8 +59,8 @@ def load_predictions(dataset, data):
             continue
         with open(path, "r", encoding="utf-8") as f:
             recs = {int(k): v for k, v in json.load(f).items()}
-        if stem == "msrs":
-            # MSRS writes idx-space; every baseline writes id-space.
+        if stem in ("omnibar", "msrs"):
+            # OMNI-BAR writes idx-space; every baseline writes id-space.
             recs = {data.idx2user[u]: [data.idx2item[int(i)] for i in v]
                     for u, v in recs.items()}
         out[model] = recs
@@ -122,12 +122,12 @@ def recompute(dataset, verify_only=False):
         pickle.dump(all_peruser, f)
 
     # Reuse the run's own table builder rather than reimplementing it, so the
-    # stakeholder tables, the accuracy/beyond splits, the MSRS-focus summaries
+    # stakeholder tables, the accuracy/beyond splits, the OMNI-BAR-focus summaries
     # and the long-format CSV all stay byte-identical in structure to a real run.
     _build_tables(all_topn, dataset, out_dir)
 
     generate_all_figures(dataset, all_topn, out_dir=out_dir)
-    if "MSRS" in all_peruser:
+    if "OMNI-BAR" in all_peruser:
         run_significance_tests(dataset, all_peruser, out_dir=out_dir)
     print(f"  Done: {out_dir}")
 

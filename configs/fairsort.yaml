@@ -1,7 +1,25 @@
 # FairSort — https://arxiv.org/abs/2412.00424  (IEEE TKDE 2024)
-# FairSort binary-searches the fairness strength per user subject to an NDCG floor.
+# Official code: external/fairsort/, unmodified.
 name: FairSort
 
+# --- On provider_mode -------------------------------------------------------
+# FairSort equalises exposure ACROSS PROVIDERS. Under provider_mode "item"
+# every item is its own provider, so the target is "balance 1682 providers
+# across 10 slots" -- degenerate, and the method barely acts: the item set of
+# the top-10 was essentially the base ranking's.
+#
+# ndcg_low_bound is NOT the binding constraint. Measured sweep (120 users),
+# identity providers, floor from 0.9 down to 0.3: byte-identical metrics at
+# every value (P@10 0.2042, ProvGini 0.9164, LTail 0.0367). The accuracy floor
+# was never reached because the algorithm found no imbalance worth correcting.
+#
+# With genre providers (19 real groups) the method engages properly --
+# 100% of top-10 item sets change, and it is 4-7x faster (bookkeeping is
+# O(providers) per slot):
+#     item  -> P@10 0.2042  ProvGini 0.9164  LTail 0.0367   (~150 s)
+#     genre -> P@10 0.1433  ProvGini 0.9320  LTail 0.0967   (~26 s)
+# Stable across ndcg_low_bound {0.9..0.3} and force {1,2,3}, so the official
+# defaults for those are kept.
 params:
   lam: 1.0               # upper bound of the lambda binary search
   ndcg_low_bound: 0.9    # accuracy floor: NDCG may not fall below this
@@ -10,4 +28,5 @@ params:
   fair_regulation: 1     # 0 = exposure ~ provider value, 1 = exposure ~ item count
   force: 1.0             # differentiation strength of the fairness demand (>= 1)
   topk: 100              # candidate list length handed to the algorithm
-  provider_mode: item    # 'item' = identity providers (matches the evaluator)
+  provider_mode: genre   # DEVIATION from 'item' -- identity providers are
+                         # degenerate here; see above

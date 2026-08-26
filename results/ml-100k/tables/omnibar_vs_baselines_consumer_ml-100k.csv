@@ -1,0 +1,13 @@
+,OMNI-BAR,Best baseline,Best model,OMNI-BAR improvement %,OMNI-BAR wins
+Precision@10,0.1444,0.2492,LightGCN,-42.05,False
+Recall@10,0.1353,0.2511,LightGCN,-46.12,False
+F1@10,0.1397,0.2502,LightGCN,-44.16,False
+MAP@10,0.0635,0.1401,LightGCN,-54.68,False
+NDCG@10,0.1851,0.3326,LightGCN,-44.35,False
+Novelty@10,0.1859,0.5011,LightGCL,-62.9,False
+Serendipity@10,0.0248,0.0314,LightGCN,-21.02,False
+SerendipityUngated@10,0.1085,0.3135,LightGCL,-65.39,False
+GenreEntropy@10,0.9246,0.9166,CPFair,0.87,True
+ILD@10,0.8255,0.8063,CPFair,2.38,True
+Diversity@10,0.9109,0.929,CPFair,-1.95,False
+Explainability@10,0.3857,0.4067,FairRec,-5.16,False

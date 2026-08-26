@@ -221,10 +221,10 @@ def producer_hdb_fairness(
     pure-serendipity specialists looks perfectly balanced under an arithmetic
     mean but scores near zero here -- which is the whole point of the measure.
 
-    DEVIATION from MSRS_EXPLAINED.md S10.4: the objective form of HDB feeds on
+    DEVIATION from OMNIBAR_EXPLAINED.md S10.4: the objective form of HDB feeds on
     ``DOPMRecommender`` and ``SerendipityModel`` (BERT + Jaccard). Those are
-    MSRS's own internals, so scoring every model with them would grade the
-    baselines on a quantity only MSRS optimises. This metric therefore uses the
+    OMNI-BAR's own internals, so scoring every model with them would grade the
+    baselines on a quantity only OMNI-BAR optimises. This metric therefore uses the
     same model-independent axes the rest of this module already uses -- the
     popularity novelty of ``novelty()`` and the SVD-feature serendipity of
     ``serendipity_ungated()``. The HDB structure (within-list normalisation,

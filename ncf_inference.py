@@ -1,4 +1,14 @@
 import os
+
+def _env(name: str, default: str) -> str:
+    """Read OMNIBAR_<name>, falling back to the legacy MSRS_<name>.
+
+    The model was renamed from MSRS to OMNI-BAR. Run scripts and shell history
+    predating the rename still export MSRS_*, so both spellings are honoured
+    and OMNIBAR_* wins when both are set.
+    """
+    return os.environ.get(f"OMNIBAR_{name}", os.environ.get(f"MSRS_{name}", default))
+
 import numpy as np
 import torch
 from ncf_model import NeuMF
@@ -7,13 +17,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_SAVE = os.path.join(BASE_DIR, "saved_model", "ncf_model.pt")
 TOP_K = 10
 
-#: Size of the per-user candidate pool MSRS re-ranks. get_pure_signal() truncates
-#: here, so this is the REAL cap -- MSRS_CANDIDATE_POOL in main.py only slices an
+#: Size of the per-user candidate pool OMNI-BAR re-ranks. get_pure_signal() truncates
+#: here, so this is the REAL cap -- OMNIBAR_CANDIDATE_POOL in main.py only slices an
 #: already-capped list and cannot enlarge it. Shrinking this keeps every list
 #: nearer the top of the NCF ranking (more ground-truth hits, less room for the
 #: DOPM / CAPE objectives to move); enlarging it raises the coverage ceiling.
 #: Both files read the same variable so one setting controls the whole pipeline.
-CANDIDATE_POOL = int(os.environ.get("MSRS_CANDIDATE_POOL", "200"))
+CANDIDATE_POOL = int(_env("CANDIDATE_POOL", "200"))
 
 
 def model_path(dataset="ml-100k"):

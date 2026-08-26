@@ -56,7 +56,7 @@ SYSTEM_METRICS = [
     "Fairness", "ExposureGini", "JSDivergence", "GenreCoverage", "SystemUtility",
 ]
 
-# The 13 metrics reported in the MSRS-vs-baselines comparison figures.
+# The 13 metrics reported in the OMNI-BAR-vs-baselines comparison figures.
 REPORTED_METRICS = [
     "Precision", "Recall", "F1", "MAP", "NDCG",
     "Novelty", "Serendipity", "SerendipityUngated", "ILD", "GenreEntropy",
@@ -67,7 +67,7 @@ REPORTED_METRICS = [
 # Metrics for which lower is better (used when styling tables / picking winners).
 LOWER_IS_BETTER = {"ProviderGini", "ProviderExposureError", "ExposureGini", "JSDivergence"}
 
-# Metrics that decompose to a per-user value, so MSRS can be compared against a
+# Metrics that decompose to a per-user value, so OMNI-BAR can be compared against a
 # baseline with a paired significance test. Everything else in the metric dict
 # is a cross-user aggregate (coverage, Gini, divergence) with a single value per
 # model, which no paired test applies to.
@@ -264,7 +264,7 @@ def dopm_at_k(
     genres. Higher means the list serves genres the user is not already
     saturated with, favouring under-exposed genres.
 
-    Unlike ``dopm.DOPMRecommender`` (the MSRS optimisation objective, which
+    Unlike ``dopm.DOPMRecommender`` (the OMNI-BAR optimisation objective, which
     multiplies by the model's predicted rating), this evaluation-side version
     omits the rating factor: raw scores are on incompatible scales across model
     families, so including them would compare units rather than behaviour. This

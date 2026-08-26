@@ -185,7 +185,7 @@ class FairSort(RerankerBaseline):
                     _PROVIDER_COL,
                     self.fair_regulation,
                     self.force,
-                    "msrs",                          # dataSetName (unused after DEVIATION A)
+                    "omnibar",                          # dataSetName (unused after DEVIATION A)
                 )
             ranked = dict(mod._fairsort_rerank_lists)   # DEVIATION B
         finally:

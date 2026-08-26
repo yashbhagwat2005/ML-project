@@ -1,7 +1,7 @@
 """
 plot_results.py
 ===============
-Publication-quality figures comparing MSRS against FairRec, FairRec+ and CPFair.
+Publication-quality figures comparing OMNI-BAR against FairRec, FairRec+ and CPFair.
 
 The 13 comparison figures
 -------------------------
@@ -52,7 +52,7 @@ MODEL_COLORS = {
     "CPFair":   "#4daf4a",
     "P-MMF":    "#984ea3",
     "FairSort": "#a65628",
-    "MSRS":     "#e41a1c",   # the proposed model: bold red, as in the paper figures
+    "OMNI-BAR":     "#e41a1c",   # the proposed model: bold red, as in the paper figures
 }
 
 MODEL_MARKERS = {
@@ -66,7 +66,7 @@ MODEL_MARKERS = {
     "CPFair":   "^",
     "P-MMF":    "D",
     "FairSort": "v",
-    "MSRS":     "*",
+    "OMNI-BAR":     "*",
 }
 
 LINE_STYLES = {
@@ -80,15 +80,15 @@ LINE_STYLES = {
     "CPFair":   "-",
     "P-MMF":    "-",
     "FairSort": "-",
-    "MSRS":     "-",
+    "OMNI-BAR":     "-",
 }
 
 MODEL_ORDER = ["Pure NCF", "BPR", "NeuMF", "LightGCN", "LightGCL",
-               "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "MSRS"]
+               "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "OMNI-BAR"]
 
-#: Legend text. Only MSRS differs from its dict key, which stays "MSRS"
+#: Legend text. Only OMNI-BAR differs from its dict key, which stays "OMNI-BAR"
 #: everywhere else so it keeps matching the tables and pickles.
-LEGEND_LABELS = {"MSRS": "MSRS (Proposed)"}
+LEGEND_LABELS = {"OMNI-BAR": "OMNI-BAR (Proposed)"}
 
 
 def _legend_label(name: str) -> str:
@@ -96,7 +96,7 @@ def _legend_label(name: str) -> str:
 
 
 def _style(name: str) -> dict:
-    proposed = name == "MSRS"
+    proposed = name == "OMNI-BAR"
     return dict(
         color=MODEL_COLORS.get(name, "grey"),
         marker=MODEL_MARKERS.get(name, "o"),
@@ -302,7 +302,7 @@ def plot_metric_bar(
     present = [m for m in MODEL_ORDER if m in all_topn_results]
     scores = [_lookup(all_topn_results[m].get(k, {}), metric_base, k) for m in present]
     colors = [MODEL_COLORS.get(m, "grey") for m in present]
-    edge_widths = [2.5 if m == "MSRS" else 0.5 for m in present]
+    edge_widths = [2.5 if m == "OMNI-BAR" else 0.5 for m in present]
 
     fig, ax = plt.subplots(figsize=(max(7.0, len(present) * 1.05), 4.6))
     bars = ax.bar(present, scores, color=colors, edgecolor="black", linewidth=edge_widths)
@@ -418,15 +418,15 @@ def plot_metric_radar(
     fig, ax = plt.subplots(figsize=(8.5, 8.5), subplot_kw={"polar": True})
     for i, model in enumerate(present):
         vals = norm[i].tolist() + [norm[i][0]]
-        is_msrs = model == "MSRS"
+        is_omnibar = model == "OMNI-BAR"
         ax.plot(angles, vals, label=_legend_label(model),
                 color=MODEL_COLORS.get(model, "grey"),
-                linestyle="-" if is_msrs else LINE_STYLES.get(model, "-"),
-                linewidth=3.0 if is_msrs else 1.4,
+                linestyle="-" if is_omnibar else LINE_STYLES.get(model, "-"),
+                linewidth=3.0 if is_omnibar else 1.4,
                 marker=MODEL_MARKERS.get(model, "o"),
-                markersize=8 if is_msrs else 4,
-                zorder=5 if is_msrs else 2)
-        if is_msrs:
+                markersize=8 if is_omnibar else 4,
+                zorder=5 if is_omnibar else 2)
+        if is_omnibar:
             ax.fill(angles, vals, color=MODEL_COLORS[model], alpha=0.12, zorder=1)
 
     ax.set_xticks(angles[:-1])
@@ -449,7 +449,7 @@ def plot_comparison_figures(
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
     dataset_label: str,
 ) -> None:
-    """The 13 MSRS-vs-baselines comparison figures (all metric-vs-Top-N lines)."""
+    """The 13 OMNI-BAR-vs-baselines comparison figures (all metric-vs-Top-N lines)."""
     for metric_base, axis_label, file_stem in METRIC_FIGURES:
         plot_metric_vs_topn(
             all_topn_results, metric_base, axis_label, dataset_label, file_stem)
