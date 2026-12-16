@@ -1,0 +1,21 @@
+# BARGAIN-Rec on ml-100k: game-theoretic list bargaining.
+# Used by:  python -m gametheory.run_bargain_ml100k --config configs/gametheory.yaml --users 40
+
+# Candidate pool and list size. The pool is the top-N unseen items by the same NCF model
+# the OMNI-BAR and KS pipelines use; K is the list length.
+candidate_pool: 200
+list_size: 30
+
+# Players: consumer = DOPM, producer = serendipity, system = accuracy (NCF score).
+# Bargaining weights for the Nash solution.
+weights:
+  equal: [0.3333333333, 0.3333333333, 0.3333333333]
+
+# Solver (Frank-Wolfe with exact assignment oracle; see gametheory/solvers.py).
+solver:
+  method: frank_wolfe
+  tol: 0.0001
+  max_iter: 1000
+  tau: 0.01
+  feas_tol: 0.001
+  margin: 0.000001

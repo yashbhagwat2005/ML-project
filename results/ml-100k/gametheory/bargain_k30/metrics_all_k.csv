@@ -1,0 +1,1951 @@
+method,k,metric,key,value
+BARGAIN-Rec (Nash),5,Precision,Precision@5,0.18
+BARGAIN-Rec (Nash),5,Recall,Recall@5,0.0605
+BARGAIN-Rec (Nash),5,NDCG,NDCG@5,0.2187
+BARGAIN-Rec (Nash),5,MAP,MAP@5,0.0529
+BARGAIN-Rec (Nash),5,F1,F1@5,0.0905
+BARGAIN-Rec (Nash),5,Diversity,Diversity@5,0.8861
+BARGAIN-Rec (Nash),5,ILD,ILD@5,0.7474
+BARGAIN-Rec (Nash),5,GenreEntropy,GenreEntropy@5,0.9269
+BARGAIN-Rec (Nash),5,Explainability,Explainability@5,0.3918
+BARGAIN-Rec (Nash),5,Novelty,Novelty@5,0.1598
+BARGAIN-Rec (Nash),5,Fairness,Fairness@5,0.9524
+BARGAIN-Rec (Nash),5,Serendipity,Serendipity@5,0.0133
+BARGAIN-Rec (Nash),5,SerendipityUngated,SerendipityUngated@5,0.0935
+BARGAIN-Rec (Nash),5,ProducerHDBFairness,ProducerHDBFairness@5,0.703
+BARGAIN-Rec (Nash),5,DOPM,DOPM@5,2.7252
+BARGAIN-Rec (Nash),5,ProviderReach,ProviderReach@5,0.0743
+BARGAIN-Rec (Nash),5,CatalogCoverage,CatalogCoverage@5,0.0743
+BARGAIN-Rec (Nash),5,LongTailCoverage,LongTailCoverage@5,0.05
+BARGAIN-Rec (Nash),5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+BARGAIN-Rec (Nash),5,ProviderGini,ProviderGini@5,0.9473
+BARGAIN-Rec (Nash),5,ProviderExposureError,ProviderExposureError@5,0.001101
+BARGAIN-Rec (Nash),5,ExposureGini,ExposureGini@5,0.9473
+BARGAIN-Rec (Nash),5,JSDivergence,JSDivergence@5,0.8127
+BARGAIN-Rec (Nash),5,GenreCoverage,GenreCoverage@5,0.8947
+BARGAIN-Rec (Nash),5,SystemUtility,SystemUtility@5,0.0966
+BARGAIN-Rec (Nash),10,Precision,Precision@10,0.145
+BARGAIN-Rec (Nash),10,Recall,Recall@10,0.1139
+BARGAIN-Rec (Nash),10,NDCG,NDCG@10,0.2015
+BARGAIN-Rec (Nash),10,MAP,MAP@10,0.0671
+BARGAIN-Rec (Nash),10,F1,F1@10,0.1276
+BARGAIN-Rec (Nash),10,Diversity,Diversity@10,0.8979
+BARGAIN-Rec (Nash),10,ILD,ILD@10,0.7832
+BARGAIN-Rec (Nash),10,GenreEntropy,GenreEntropy@10,0.9049
+BARGAIN-Rec (Nash),10,Explainability,Explainability@10,0.3857
+BARGAIN-Rec (Nash),10,Novelty,Novelty@10,0.1708
+BARGAIN-Rec (Nash),10,Fairness,Fairness@10,0.962
+BARGAIN-Rec (Nash),10,Serendipity,Serendipity@10,0.0238
+BARGAIN-Rec (Nash),10,SerendipityUngated,SerendipityUngated@10,0.1001
+BARGAIN-Rec (Nash),10,ProducerHDBFairness,ProducerHDBFairness@10,0.6345
+BARGAIN-Rec (Nash),10,DOPM,DOPM@10,2.702
+BARGAIN-Rec (Nash),10,ProviderReach,ProviderReach@10,0.1118
+BARGAIN-Rec (Nash),10,CatalogCoverage,CatalogCoverage@10,0.1118
+BARGAIN-Rec (Nash),10,LongTailCoverage,LongTailCoverage@10,0.075
+BARGAIN-Rec (Nash),10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+BARGAIN-Rec (Nash),10,ProviderGini,ProviderGini@10,0.9271
+BARGAIN-Rec (Nash),10,ProviderExposureError,ProviderExposureError@10,0.001056
+BARGAIN-Rec (Nash),10,ExposureGini,ExposureGini@10,0.9271
+BARGAIN-Rec (Nash),10,JSDivergence,JSDivergence@10,0.7528
+BARGAIN-Rec (Nash),10,GenreCoverage,GenreCoverage@10,0.8947
+BARGAIN-Rec (Nash),10,SystemUtility,SystemUtility@10,0.1328
+BARGAIN-Rec (Nash),15,Precision,Precision@15,0.1317
+BARGAIN-Rec (Nash),15,Recall,Recall@15,0.1761
+BARGAIN-Rec (Nash),15,NDCG,NDCG@15,0.2089
+BARGAIN-Rec (Nash),15,MAP,MAP@15,0.0785
+BARGAIN-Rec (Nash),15,F1,F1@15,0.1507
+BARGAIN-Rec (Nash),15,Diversity,Diversity@15,0.9057
+BARGAIN-Rec (Nash),15,ILD,ILD@15,0.8083
+BARGAIN-Rec (Nash),15,GenreEntropy,GenreEntropy@15,0.8994
+BARGAIN-Rec (Nash),15,Explainability,Explainability@15,0.3871
+BARGAIN-Rec (Nash),15,Novelty,Novelty@15,0.1822
+BARGAIN-Rec (Nash),15,Fairness,Fairness@15,0.9671
+BARGAIN-Rec (Nash),15,Serendipity,Serendipity@15,0.0325
+BARGAIN-Rec (Nash),15,SerendipityUngated,SerendipityUngated@15,0.1067
+BARGAIN-Rec (Nash),15,ProducerHDBFairness,ProducerHDBFairness@15,0.6064
+BARGAIN-Rec (Nash),15,DOPM,DOPM@15,2.7491
+BARGAIN-Rec (Nash),15,ProviderReach,ProviderReach@15,0.1522
+BARGAIN-Rec (Nash),15,CatalogCoverage,CatalogCoverage@15,0.1522
+BARGAIN-Rec (Nash),15,LongTailCoverage,LongTailCoverage@15,0.1067
+BARGAIN-Rec (Nash),15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+BARGAIN-Rec (Nash),15,ProviderGini,ProviderGini@15,0.9051
+BARGAIN-Rec (Nash),15,ProviderExposureError,ProviderExposureError@15,0.001008
+BARGAIN-Rec (Nash),15,ExposureGini,ExposureGini@15,0.9051
+BARGAIN-Rec (Nash),15,JSDivergence,JSDivergence@15,0.6977
+BARGAIN-Rec (Nash),15,GenreCoverage,GenreCoverage@15,0.8947
+BARGAIN-Rec (Nash),15,SystemUtility,SystemUtility@15,0.1647
+BARGAIN-Rec (Nash),20,Precision,Precision@20,0.1175
+BARGAIN-Rec (Nash),20,Recall,Recall@20,0.1968
+BARGAIN-Rec (Nash),20,NDCG,NDCG@20,0.2084
+BARGAIN-Rec (Nash),20,MAP,MAP@20,0.0836
+BARGAIN-Rec (Nash),20,F1,F1@20,0.1471
+BARGAIN-Rec (Nash),20,Diversity,Diversity@20,0.9085
+BARGAIN-Rec (Nash),20,ILD,ILD@20,0.824
+BARGAIN-Rec (Nash),20,GenreEntropy,GenreEntropy@20,0.9005
+BARGAIN-Rec (Nash),20,Explainability,Explainability@20,0.3899
+BARGAIN-Rec (Nash),20,Novelty,Novelty@20,0.1913
+BARGAIN-Rec (Nash),20,Fairness,Fairness@20,0.9685
+BARGAIN-Rec (Nash),20,Serendipity,Serendipity@20,0.0396
+BARGAIN-Rec (Nash),20,SerendipityUngated,SerendipityUngated@20,0.1119
+BARGAIN-Rec (Nash),20,ProducerHDBFairness,ProducerHDBFairness@20,0.5915
+BARGAIN-Rec (Nash),20,DOPM,DOPM@20,2.8086
+BARGAIN-Rec (Nash),20,ProviderReach,ProviderReach@20,0.1807
+BARGAIN-Rec (Nash),20,CatalogCoverage,CatalogCoverage@20,0.1807
+BARGAIN-Rec (Nash),20,LongTailCoverage,LongTailCoverage@20,0.13
+BARGAIN-Rec (Nash),20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+BARGAIN-Rec (Nash),20,ProviderGini,ProviderGini@20,0.8908
+BARGAIN-Rec (Nash),20,ProviderExposureError,ProviderExposureError@20,0.000974
+BARGAIN-Rec (Nash),20,ExposureGini,ExposureGini@20,0.8908
+BARGAIN-Rec (Nash),20,JSDivergence,JSDivergence@20,0.6638
+BARGAIN-Rec (Nash),20,GenreCoverage,GenreCoverage@20,0.9474
+BARGAIN-Rec (Nash),20,SystemUtility,SystemUtility@20,0.1766
+BARGAIN-Rec (Nash),25,Precision,Precision@25,0.106
+BARGAIN-Rec (Nash),25,Recall,Recall@25,0.2101
+BARGAIN-Rec (Nash),25,NDCG,NDCG@25,0.2073
+BARGAIN-Rec (Nash),25,MAP,MAP@25,0.0869
+BARGAIN-Rec (Nash),25,F1,F1@25,0.1409
+BARGAIN-Rec (Nash),25,Diversity,Diversity@25,0.9107
+BARGAIN-Rec (Nash),25,ILD,ILD@25,0.8389
+BARGAIN-Rec (Nash),25,GenreEntropy,GenreEntropy@25,0.9044
+BARGAIN-Rec (Nash),25,Explainability,Explainability@25,0.3908
+BARGAIN-Rec (Nash),25,Novelty,Novelty@25,0.2036
+BARGAIN-Rec (Nash),25,Fairness,Fairness@25,0.9685
+BARGAIN-Rec (Nash),25,Serendipity,Serendipity@25,0.0475
+BARGAIN-Rec (Nash),25,SerendipityUngated,SerendipityUngated@25,0.1189
+BARGAIN-Rec (Nash),25,ProducerHDBFairness,ProducerHDBFairness@25,0.5783
+BARGAIN-Rec (Nash),25,DOPM,DOPM@25,2.8957
+BARGAIN-Rec (Nash),25,ProviderReach,ProviderReach@25,0.2099
+BARGAIN-Rec (Nash),25,CatalogCoverage,CatalogCoverage@25,0.2099
+BARGAIN-Rec (Nash),25,LongTailCoverage,LongTailCoverage@25,0.171
+BARGAIN-Rec (Nash),25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+BARGAIN-Rec (Nash),25,ProviderGini,ProviderGini@25,0.8757
+BARGAIN-Rec (Nash),25,ProviderExposureError,ProviderExposureError@25,0.00094
+BARGAIN-Rec (Nash),25,ExposureGini,ExposureGini@25,0.8757
+BARGAIN-Rec (Nash),25,JSDivergence,JSDivergence@25,0.6315
+BARGAIN-Rec (Nash),25,GenreCoverage,GenreCoverage@25,0.9474
+BARGAIN-Rec (Nash),25,SystemUtility,SystemUtility@25,0.1855
+BARGAIN-Rec (Nash),30,Precision,Precision@30,0.0983
+BARGAIN-Rec (Nash),30,Recall,Recall@30,0.2318
+BARGAIN-Rec (Nash),30,NDCG,NDCG@30,0.2098
+BARGAIN-Rec (Nash),30,MAP,MAP@30,0.0899
+BARGAIN-Rec (Nash),30,F1,F1@30,0.1381
+BARGAIN-Rec (Nash),30,Diversity,Diversity@30,0.9121
+BARGAIN-Rec (Nash),30,ILD,ILD@30,0.8597
+BARGAIN-Rec (Nash),30,GenreEntropy,GenreEntropy@30,0.9135
+BARGAIN-Rec (Nash),30,Explainability,Explainability@30,0.3914
+BARGAIN-Rec (Nash),30,Novelty,Novelty@30,0.218
+BARGAIN-Rec (Nash),30,Fairness,Fairness@30,0.9683
+BARGAIN-Rec (Nash),30,Serendipity,Serendipity@30,0.0562
+BARGAIN-Rec (Nash),30,SerendipityUngated,SerendipityUngated@30,0.1275
+BARGAIN-Rec (Nash),30,ProducerHDBFairness,ProducerHDBFairness@30,0.546
+BARGAIN-Rec (Nash),30,DOPM,DOPM@30,3.0411
+BARGAIN-Rec (Nash),30,ProviderReach,ProviderReach@30,0.2354
+BARGAIN-Rec (Nash),30,CatalogCoverage,CatalogCoverage@30,0.2354
+BARGAIN-Rec (Nash),30,LongTailCoverage,LongTailCoverage@30,0.215
+BARGAIN-Rec (Nash),30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+BARGAIN-Rec (Nash),30,ProviderGini,ProviderGini@30,0.8634
+BARGAIN-Rec (Nash),30,ProviderExposureError,ProviderExposureError@30,0.000909
+BARGAIN-Rec (Nash),30,ExposureGini,ExposureGini@30,0.8634
+BARGAIN-Rec (Nash),30,JSDivergence,JSDivergence@30,0.6057
+BARGAIN-Rec (Nash),30,GenreCoverage,GenreCoverage@30,1.0
+BARGAIN-Rec (Nash),30,SystemUtility,SystemUtility@30,0.1924
+BARGAIN-Rec (KS),5,Precision,Precision@5,0.18
+BARGAIN-Rec (KS),5,Recall,Recall@5,0.0647
+BARGAIN-Rec (KS),5,NDCG,NDCG@5,0.2103
+BARGAIN-Rec (KS),5,MAP,MAP@5,0.0497
+BARGAIN-Rec (KS),5,F1,F1@5,0.0952
+BARGAIN-Rec (KS),5,Diversity,Diversity@5,0.8821
+BARGAIN-Rec (KS),5,ILD,ILD@5,0.7482
+BARGAIN-Rec (KS),5,GenreEntropy,GenreEntropy@5,0.931
+BARGAIN-Rec (KS),5,Explainability,Explainability@5,0.3921
+BARGAIN-Rec (KS),5,Novelty,Novelty@5,0.1667
+BARGAIN-Rec (KS),5,Fairness,Fairness@5,0.9539
+BARGAIN-Rec (KS),5,Serendipity,Serendipity@5,0.013
+BARGAIN-Rec (KS),5,SerendipityUngated,SerendipityUngated@5,0.0983
+BARGAIN-Rec (KS),5,ProducerHDBFairness,ProducerHDBFairness@5,0.7249
+BARGAIN-Rec (KS),5,DOPM,DOPM@5,2.6807
+BARGAIN-Rec (KS),5,ProviderReach,ProviderReach@5,0.0731
+BARGAIN-Rec (KS),5,CatalogCoverage,CatalogCoverage@5,0.0731
+BARGAIN-Rec (KS),5,LongTailCoverage,LongTailCoverage@5,0.045
+BARGAIN-Rec (KS),5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+BARGAIN-Rec (KS),5,ProviderGini,ProviderGini@5,0.9479
+BARGAIN-Rec (KS),5,ProviderExposureError,ProviderExposureError@5,0.001102
+BARGAIN-Rec (KS),5,ExposureGini,ExposureGini@5,0.9479
+BARGAIN-Rec (KS),5,JSDivergence,JSDivergence@5,0.8146
+BARGAIN-Rec (KS),5,GenreCoverage,GenreCoverage@5,0.8947
+BARGAIN-Rec (KS),5,SystemUtility,SystemUtility@5,0.0976
+BARGAIN-Rec (KS),10,Precision,Precision@10,0.1425
+BARGAIN-Rec (KS),10,Recall,Recall@10,0.1296
+BARGAIN-Rec (KS),10,NDCG,NDCG@10,0.1965
+BARGAIN-Rec (KS),10,MAP,MAP@10,0.0641
+BARGAIN-Rec (KS),10,F1,F1@10,0.1357
+BARGAIN-Rec (KS),10,Diversity,Diversity@10,0.896
+BARGAIN-Rec (KS),10,ILD,ILD@10,0.7875
+BARGAIN-Rec (KS),10,GenreEntropy,GenreEntropy@10,0.9036
+BARGAIN-Rec (KS),10,Explainability,Explainability@10,0.3892
+BARGAIN-Rec (KS),10,Novelty,Novelty@10,0.182
+BARGAIN-Rec (KS),10,Fairness,Fairness@10,0.9622
+BARGAIN-Rec (KS),10,Serendipity,Serendipity@10,0.0238
+BARGAIN-Rec (KS),10,SerendipityUngated,SerendipityUngated@10,0.1068
+BARGAIN-Rec (KS),10,ProducerHDBFairness,ProducerHDBFairness@10,0.6626
+BARGAIN-Rec (KS),10,DOPM,DOPM@10,2.691
+BARGAIN-Rec (KS),10,ProviderReach,ProviderReach@10,0.1153
+BARGAIN-Rec (KS),10,CatalogCoverage,CatalogCoverage@10,0.1153
+BARGAIN-Rec (KS),10,LongTailCoverage,LongTailCoverage@10,0.085
+BARGAIN-Rec (KS),10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+BARGAIN-Rec (KS),10,ProviderGini,ProviderGini@10,0.925
+BARGAIN-Rec (KS),10,ProviderExposureError,ProviderExposureError@10,0.001052
+BARGAIN-Rec (KS),10,ExposureGini,ExposureGini@10,0.925
+BARGAIN-Rec (KS),10,JSDivergence,JSDivergence@10,0.7476
+BARGAIN-Rec (KS),10,GenreCoverage,GenreCoverage@10,0.8947
+BARGAIN-Rec (KS),10,SystemUtility,SystemUtility@10,0.138
+BARGAIN-Rec (KS),15,Precision,Precision@15,0.1267
+BARGAIN-Rec (KS),15,Recall,Recall@15,0.1735
+BARGAIN-Rec (KS),15,NDCG,NDCG@15,0.1986
+BARGAIN-Rec (KS),15,MAP,MAP@15,0.0738
+BARGAIN-Rec (KS),15,F1,F1@15,0.1464
+BARGAIN-Rec (KS),15,Diversity,Diversity@15,0.895
+BARGAIN-Rec (KS),15,ILD,ILD@15,0.8075
+BARGAIN-Rec (KS),15,GenreEntropy,GenreEntropy@15,0.9004
+BARGAIN-Rec (KS),15,Explainability,Explainability@15,0.3946
+BARGAIN-Rec (KS),15,Novelty,Novelty@15,0.1954
+BARGAIN-Rec (KS),15,Fairness,Fairness@15,0.9669
+BARGAIN-Rec (KS),15,Serendipity,Serendipity@15,0.0317
+BARGAIN-Rec (KS),15,SerendipityUngated,SerendipityUngated@15,0.1136
+BARGAIN-Rec (KS),15,ProducerHDBFairness,ProducerHDBFairness@15,0.6309
+BARGAIN-Rec (KS),15,DOPM,DOPM@15,2.6998
+BARGAIN-Rec (KS),15,ProviderReach,ProviderReach@15,0.1576
+BARGAIN-Rec (KS),15,CatalogCoverage,CatalogCoverage@15,0.1576
+BARGAIN-Rec (KS),15,LongTailCoverage,LongTailCoverage@15,0.1333
+BARGAIN-Rec (KS),15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+BARGAIN-Rec (KS),15,ProviderGini,ProviderGini@15,0.8996
+BARGAIN-Rec (KS),15,ProviderExposureError,ProviderExposureError@15,0.001002
+BARGAIN-Rec (KS),15,ExposureGini,ExposureGini@15,0.8996
+BARGAIN-Rec (KS),15,JSDivergence,JSDivergence@15,0.689
+BARGAIN-Rec (KS),15,GenreCoverage,GenreCoverage@15,0.8947
+BARGAIN-Rec (KS),15,SystemUtility,SystemUtility@15,0.1683
+BARGAIN-Rec (KS),20,Precision,Precision@20,0.1137
+BARGAIN-Rec (KS),20,Recall,Recall@20,0.1869
+BARGAIN-Rec (KS),20,NDCG,NDCG@20,0.1973
+BARGAIN-Rec (KS),20,MAP,MAP@20,0.0783
+BARGAIN-Rec (KS),20,F1,F1@20,0.1414
+BARGAIN-Rec (KS),20,Diversity,Diversity@20,0.9024
+BARGAIN-Rec (KS),20,ILD,ILD@20,0.8238
+BARGAIN-Rec (KS),20,GenreEntropy,GenreEntropy@20,0.9004
+BARGAIN-Rec (KS),20,Explainability,Explainability@20,0.3945
+BARGAIN-Rec (KS),20,Novelty,Novelty@20,0.2048
+BARGAIN-Rec (KS),20,Fairness,Fairness@20,0.9691
+BARGAIN-Rec (KS),20,Serendipity,Serendipity@20,0.0403
+BARGAIN-Rec (KS),20,SerendipityUngated,SerendipityUngated@20,0.1195
+BARGAIN-Rec (KS),20,ProducerHDBFairness,ProducerHDBFairness@20,0.6244
+BARGAIN-Rec (KS),20,DOPM,DOPM@20,2.7468
+BARGAIN-Rec (KS),20,ProviderReach,ProviderReach@20,0.192
+BARGAIN-Rec (KS),20,CatalogCoverage,CatalogCoverage@20,0.192
+BARGAIN-Rec (KS),20,LongTailCoverage,LongTailCoverage@20,0.16
+BARGAIN-Rec (KS),20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+BARGAIN-Rec (KS),20,ProviderGini,ProviderGini@20,0.8813
+BARGAIN-Rec (KS),20,ProviderExposureError,ProviderExposureError@20,0.000961
+BARGAIN-Rec (KS),20,ExposureGini,ExposureGini@20,0.8813
+BARGAIN-Rec (KS),20,JSDivergence,JSDivergence@20,0.6482
+BARGAIN-Rec (KS),20,GenreCoverage,GenreCoverage@20,0.9474
+BARGAIN-Rec (KS),20,SystemUtility,SystemUtility@20,0.1815
+BARGAIN-Rec (KS),25,Precision,Precision@25,0.1
+BARGAIN-Rec (KS),25,Recall,Recall@25,0.1967
+BARGAIN-Rec (KS),25,NDCG,NDCG@25,0.195
+BARGAIN-Rec (KS),25,MAP,MAP@25,0.0808
+BARGAIN-Rec (KS),25,F1,F1@25,0.1326
+BARGAIN-Rec (KS),25,Diversity,Diversity@25,0.9046
+BARGAIN-Rec (KS),25,ILD,ILD@25,0.8369
+BARGAIN-Rec (KS),25,GenreEntropy,GenreEntropy@25,0.9041
+BARGAIN-Rec (KS),25,Explainability,Explainability@25,0.3966
+BARGAIN-Rec (KS),25,Novelty,Novelty@25,0.2172
+BARGAIN-Rec (KS),25,Fairness,Fairness@25,0.97
+BARGAIN-Rec (KS),25,Serendipity,Serendipity@25,0.0469
+BARGAIN-Rec (KS),25,SerendipityUngated,SerendipityUngated@25,0.1262
+BARGAIN-Rec (KS),25,ProducerHDBFairness,ProducerHDBFairness@25,0.6037
+BARGAIN-Rec (KS),25,DOPM,DOPM@25,2.8234
+BARGAIN-Rec (KS),25,ProviderReach,ProviderReach@25,0.2259
+BARGAIN-Rec (KS),25,CatalogCoverage,CatalogCoverage@25,0.2259
+BARGAIN-Rec (KS),25,LongTailCoverage,LongTailCoverage@25,0.201
+BARGAIN-Rec (KS),25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+BARGAIN-Rec (KS),25,ProviderGini,ProviderGini@25,0.8633
+BARGAIN-Rec (KS),25,ProviderExposureError,ProviderExposureError@25,0.00092
+BARGAIN-Rec (KS),25,ExposureGini,ExposureGini@25,0.8633
+BARGAIN-Rec (KS),25,JSDivergence,JSDivergence@25,0.6115
+BARGAIN-Rec (KS),25,GenreCoverage,GenreCoverage@25,0.9474
+BARGAIN-Rec (KS),25,SystemUtility,SystemUtility@25,0.1888
+BARGAIN-Rec (KS),30,Precision,Precision@30,0.0933
+BARGAIN-Rec (KS),30,Recall,Recall@30,0.2195
+BARGAIN-Rec (KS),30,NDCG,NDCG@30,0.1985
+BARGAIN-Rec (KS),30,MAP,MAP@30,0.0836
+BARGAIN-Rec (KS),30,F1,F1@30,0.131
+BARGAIN-Rec (KS),30,Diversity,Diversity@30,0.9067
+BARGAIN-Rec (KS),30,ILD,ILD@30,0.857
+BARGAIN-Rec (KS),30,GenreEntropy,GenreEntropy@30,0.9076
+BARGAIN-Rec (KS),30,Explainability,Explainability@30,0.3964
+BARGAIN-Rec (KS),30,Novelty,Novelty@30,0.2306
+BARGAIN-Rec (KS),30,Fairness,Fairness@30,0.9699
+BARGAIN-Rec (KS),30,Serendipity,Serendipity@30,0.0559
+BARGAIN-Rec (KS),30,SerendipityUngated,SerendipityUngated@30,0.1344
+BARGAIN-Rec (KS),30,ProducerHDBFairness,ProducerHDBFairness@30,0.574
+BARGAIN-Rec (KS),30,DOPM,DOPM@30,2.9564
+BARGAIN-Rec (KS),30,ProviderReach,ProviderReach@30,0.2521
+BARGAIN-Rec (KS),30,CatalogCoverage,CatalogCoverage@30,0.2521
+BARGAIN-Rec (KS),30,LongTailCoverage,LongTailCoverage@30,0.25
+BARGAIN-Rec (KS),30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+BARGAIN-Rec (KS),30,ProviderGini,ProviderGini@30,0.8491
+BARGAIN-Rec (KS),30,ProviderExposureError,ProviderExposureError@30,0.000889
+BARGAIN-Rec (KS),30,ExposureGini,ExposureGini@30,0.8491
+BARGAIN-Rec (KS),30,JSDivergence,JSDivergence@30,0.5849
+BARGAIN-Rec (KS),30,GenreCoverage,GenreCoverage@30,1.0
+BARGAIN-Rec (KS),30,SystemUtility,SystemUtility@30,0.1962
+KS selector (OMNI-BAR),5,Precision,Precision@5,0.14
+KS selector (OMNI-BAR),5,Recall,Recall@5,0.0566
+KS selector (OMNI-BAR),5,NDCG,NDCG@5,0.1448
+KS selector (OMNI-BAR),5,MAP,MAP@5,0.0251
+KS selector (OMNI-BAR),5,F1,F1@5,0.0806
+KS selector (OMNI-BAR),5,Diversity,Diversity@5,0.9122
+KS selector (OMNI-BAR),5,ILD,ILD@5,0.8244
+KS selector (OMNI-BAR),5,GenreEntropy,GenreEntropy@5,0.9501
+KS selector (OMNI-BAR),5,Explainability,Explainability@5,0.3852
+KS selector (OMNI-BAR),5,Novelty,Novelty@5,0.1849
+KS selector (OMNI-BAR),5,Fairness,Fairness@5,0.9616
+KS selector (OMNI-BAR),5,Serendipity,Serendipity@5,0.0111
+KS selector (OMNI-BAR),5,SerendipityUngated,SerendipityUngated@5,0.1073
+KS selector (OMNI-BAR),5,ProducerHDBFairness,ProducerHDBFairness@5,0.6832
+KS selector (OMNI-BAR),5,DOPM,DOPM@5,2.654
+KS selector (OMNI-BAR),5,ProviderReach,ProviderReach@5,0.0975
+KS selector (OMNI-BAR),5,CatalogCoverage,CatalogCoverage@5,0.0975
+KS selector (OMNI-BAR),5,LongTailCoverage,LongTailCoverage@5,0.16
+KS selector (OMNI-BAR),5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+KS selector (OMNI-BAR),5,ProviderGini,ProviderGini@5,0.9173
+KS selector (OMNI-BAR),5,ProviderExposureError,ProviderExposureError@5,0.001073
+KS selector (OMNI-BAR),5,ExposureGini,ExposureGini@5,0.9173
+KS selector (OMNI-BAR),5,JSDivergence,JSDivergence@5,0.7663
+KS selector (OMNI-BAR),5,GenreCoverage,GenreCoverage@5,0.8947
+KS selector (OMNI-BAR),5,SystemUtility,SystemUtility@5,0.1175
+KS selector (OMNI-BAR),10,Precision,Precision@10,0.1225
+KS selector (OMNI-BAR),10,Recall,Recall@10,0.0879
+KS selector (OMNI-BAR),10,NDCG,NDCG@10,0.143
+KS selector (OMNI-BAR),10,MAP,MAP@10,0.0333
+KS selector (OMNI-BAR),10,F1,F1@10,0.1024
+KS selector (OMNI-BAR),10,Diversity,Diversity@10,0.9151
+KS selector (OMNI-BAR),10,ILD,ILD@10,0.8324
+KS selector (OMNI-BAR),10,GenreEntropy,GenreEntropy@10,0.9271
+KS selector (OMNI-BAR),10,Explainability,Explainability@10,0.3829
+KS selector (OMNI-BAR),10,Novelty,Novelty@10,0.1958
+KS selector (OMNI-BAR),10,Fairness,Fairness@10,0.9679
+KS selector (OMNI-BAR),10,Serendipity,Serendipity@10,0.0202
+KS selector (OMNI-BAR),10,SerendipityUngated,SerendipityUngated@10,0.1145
+KS selector (OMNI-BAR),10,ProducerHDBFairness,ProducerHDBFairness@10,0.6401
+KS selector (OMNI-BAR),10,DOPM,DOPM@10,2.7224
+KS selector (OMNI-BAR),10,ProviderReach,ProviderReach@10,0.1623
+KS selector (OMNI-BAR),10,CatalogCoverage,CatalogCoverage@10,0.1623
+KS selector (OMNI-BAR),10,LongTailCoverage,LongTailCoverage@10,0.1825
+KS selector (OMNI-BAR),10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+KS selector (OMNI-BAR),10,ProviderGini,ProviderGini@10,0.8758
+KS selector (OMNI-BAR),10,ProviderExposureError,ProviderExposureError@10,0.000996
+KS selector (OMNI-BAR),10,ExposureGini,ExposureGini@10,0.8758
+KS selector (OMNI-BAR),10,JSDivergence,JSDivergence@10,0.6714
+KS selector (OMNI-BAR),10,GenreCoverage,GenreCoverage@10,0.9474
+KS selector (OMNI-BAR),10,SystemUtility,SystemUtility@10,0.1592
+KS selector (OMNI-BAR),15,Precision,Precision@15,0.1033
+KS selector (OMNI-BAR),15,Recall,Recall@15,0.1075
+KS selector (OMNI-BAR),15,NDCG,NDCG@15,0.1367
+KS selector (OMNI-BAR),15,MAP,MAP@15,0.0374
+KS selector (OMNI-BAR),15,F1,F1@15,0.1054
+KS selector (OMNI-BAR),15,Diversity,Diversity@15,0.9187
+KS selector (OMNI-BAR),15,ILD,ILD@15,0.8417
+KS selector (OMNI-BAR),15,GenreEntropy,GenreEntropy@15,0.9206
+KS selector (OMNI-BAR),15,Explainability,Explainability@15,0.3848
+KS selector (OMNI-BAR),15,Novelty,Novelty@15,0.2086
+KS selector (OMNI-BAR),15,Fairness,Fairness@15,0.9715
+KS selector (OMNI-BAR),15,Serendipity,Serendipity@15,0.0252
+KS selector (OMNI-BAR),15,SerendipityUngated,SerendipityUngated@15,0.1216
+KS selector (OMNI-BAR),15,ProducerHDBFairness,ProducerHDBFairness@15,0.6093
+KS selector (OMNI-BAR),15,DOPM,DOPM@15,2.7568
+KS selector (OMNI-BAR),15,ProviderReach,ProviderReach@15,0.2093
+KS selector (OMNI-BAR),15,CatalogCoverage,CatalogCoverage@15,0.2093
+KS selector (OMNI-BAR),15,LongTailCoverage,LongTailCoverage@15,0.215
+KS selector (OMNI-BAR),15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+KS selector (OMNI-BAR),15,ProviderGini,ProviderGini@15,0.8488
+KS selector (OMNI-BAR),15,ProviderExposureError,ProviderExposureError@15,0.00094
+KS selector (OMNI-BAR),15,ExposureGini,ExposureGini@15,0.8488
+KS selector (OMNI-BAR),15,JSDivergence,JSDivergence@15,0.6146
+KS selector (OMNI-BAR),15,GenreCoverage,GenreCoverage@15,0.9474
+KS selector (OMNI-BAR),15,SystemUtility,SystemUtility@15,0.1751
+KS selector (OMNI-BAR),20,Precision,Precision@20,0.0963
+KS selector (OMNI-BAR),20,Recall,Recall@20,0.1281
+KS selector (OMNI-BAR),20,NDCG,NDCG@20,0.1386
+KS selector (OMNI-BAR),20,MAP,MAP@20,0.0419
+KS selector (OMNI-BAR),20,F1,F1@20,0.1099
+KS selector (OMNI-BAR),20,Diversity,Diversity@20,0.9239
+KS selector (OMNI-BAR),20,ILD,ILD@20,0.8526
+KS selector (OMNI-BAR),20,GenreEntropy,GenreEntropy@20,0.9157
+KS selector (OMNI-BAR),20,Explainability,Explainability@20,0.3864
+KS selector (OMNI-BAR),20,Novelty,Novelty@20,0.2243
+KS selector (OMNI-BAR),20,Fairness,Fairness@20,0.973
+KS selector (OMNI-BAR),20,Serendipity,Serendipity@20,0.0334
+KS selector (OMNI-BAR),20,SerendipityUngated,SerendipityUngated@20,0.1313
+KS selector (OMNI-BAR),20,ProducerHDBFairness,ProducerHDBFairness@20,0.5862
+KS selector (OMNI-BAR),20,DOPM,DOPM@20,2.7909
+KS selector (OMNI-BAR),20,ProviderReach,ProviderReach@20,0.261
+KS selector (OMNI-BAR),20,CatalogCoverage,CatalogCoverage@20,0.261
+KS selector (OMNI-BAR),20,LongTailCoverage,LongTailCoverage@20,0.2587
+KS selector (OMNI-BAR),20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+KS selector (OMNI-BAR),20,ProviderGini,ProviderGini@20,0.8149
+KS selector (OMNI-BAR),20,ProviderExposureError,ProviderExposureError@20,0.000879
+KS selector (OMNI-BAR),20,ExposureGini,ExposureGini@20,0.8149
+KS selector (OMNI-BAR),20,JSDivergence,JSDivergence@20,0.5574
+KS selector (OMNI-BAR),20,GenreCoverage,GenreCoverage@20,0.9474
+KS selector (OMNI-BAR),20,SystemUtility,SystemUtility@20,0.1932
+KS selector (OMNI-BAR),25,Precision,Precision@25,0.088
+KS selector (OMNI-BAR),25,Recall,Recall@25,0.1456
+KS selector (OMNI-BAR),25,NDCG,NDCG@25,0.14
+KS selector (OMNI-BAR),25,MAP,MAP@25,0.0446
+KS selector (OMNI-BAR),25,F1,F1@25,0.1097
+KS selector (OMNI-BAR),25,Diversity,Diversity@25,0.9244
+KS selector (OMNI-BAR),25,ILD,ILD@25,0.857
+KS selector (OMNI-BAR),25,GenreEntropy,GenreEntropy@25,0.9135
+KS selector (OMNI-BAR),25,Explainability,Explainability@25,0.3908
+KS selector (OMNI-BAR),25,Novelty,Novelty@25,0.2406
+KS selector (OMNI-BAR),25,Fairness,Fairness@25,0.9752
+KS selector (OMNI-BAR),25,Serendipity,Serendipity@25,0.0415
+KS selector (OMNI-BAR),25,SerendipityUngated,SerendipityUngated@25,0.1401
+KS selector (OMNI-BAR),25,ProducerHDBFairness,ProducerHDBFairness@25,0.5663
+KS selector (OMNI-BAR),25,DOPM,DOPM@25,2.8019
+KS selector (OMNI-BAR),25,ProviderReach,ProviderReach@25,0.3109
+KS selector (OMNI-BAR),25,CatalogCoverage,CatalogCoverage@25,0.3109
+KS selector (OMNI-BAR),25,LongTailCoverage,LongTailCoverage@25,0.313
+KS selector (OMNI-BAR),25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+KS selector (OMNI-BAR),25,ProviderGini,ProviderGini@25,0.7848
+KS selector (OMNI-BAR),25,ProviderExposureError,ProviderExposureError@25,0.000819
+KS selector (OMNI-BAR),25,ExposureGini,ExposureGini@25,0.7848
+KS selector (OMNI-BAR),25,JSDivergence,JSDivergence@25,0.509
+KS selector (OMNI-BAR),25,GenreCoverage,GenreCoverage@25,0.9474
+KS selector (OMNI-BAR),25,SystemUtility,SystemUtility@25,0.2029
+KS selector (OMNI-BAR),30,Precision,Precision@30,0.0792
+KS selector (OMNI-BAR),30,Recall,Recall@30,0.1547
+KS selector (OMNI-BAR),30,NDCG,NDCG@30,0.1385
+KS selector (OMNI-BAR),30,MAP,MAP@30,0.0461
+KS selector (OMNI-BAR),30,F1,F1@30,0.1047
+KS selector (OMNI-BAR),30,Diversity,Diversity@30,0.9246
+KS selector (OMNI-BAR),30,ILD,ILD@30,0.8605
+KS selector (OMNI-BAR),30,GenreEntropy,GenreEntropy@30,0.9099
+KS selector (OMNI-BAR),30,Explainability,Explainability@30,0.3917
+KS selector (OMNI-BAR),30,Novelty,Novelty@30,0.256
+KS selector (OMNI-BAR),30,Fairness,Fairness@30,0.9757
+KS selector (OMNI-BAR),30,Serendipity,Serendipity@30,0.0465
+KS selector (OMNI-BAR),30,SerendipityUngated,SerendipityUngated@30,0.1494
+KS selector (OMNI-BAR),30,ProducerHDBFairness,ProducerHDBFairness@30,0.5605
+KS selector (OMNI-BAR),30,DOPM,DOPM@30,2.8243
+KS selector (OMNI-BAR),30,ProviderReach,ProviderReach@30,0.3585
+KS selector (OMNI-BAR),30,CatalogCoverage,CatalogCoverage@30,0.3585
+KS selector (OMNI-BAR),30,LongTailCoverage,LongTailCoverage@30,0.3675
+KS selector (OMNI-BAR),30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+KS selector (OMNI-BAR),30,ProviderGini,ProviderGini@30,0.754
+KS selector (OMNI-BAR),30,ProviderExposureError,ProviderExposureError@30,0.000763
+KS selector (OMNI-BAR),30,ExposureGini,ExposureGini@30,0.754
+KS selector (OMNI-BAR),30,JSDivergence,JSDivergence@30,0.4656
+KS selector (OMNI-BAR),30,GenreCoverage,GenreCoverage@30,1.0
+KS selector (OMNI-BAR),30,SystemUtility,SystemUtility@30,0.2049
+OMNI-BAR (heuristic),5,Precision,Precision@5,0.155
+OMNI-BAR (heuristic),5,Recall,Recall@5,0.0509
+OMNI-BAR (heuristic),5,NDCG,NDCG@5,0.1537
+OMNI-BAR (heuristic),5,MAP,MAP@5,0.0225
+OMNI-BAR (heuristic),5,F1,F1@5,0.0767
+OMNI-BAR (heuristic),5,Diversity,Diversity@5,0.9128
+OMNI-BAR (heuristic),5,ILD,ILD@5,0.8271
+OMNI-BAR (heuristic),5,GenreEntropy,GenreEntropy@5,0.9498
+OMNI-BAR (heuristic),5,Explainability,Explainability@5,0.3826
+OMNI-BAR (heuristic),5,Novelty,Novelty@5,0.197
+OMNI-BAR (heuristic),5,Fairness,Fairness@5,0.9622
+OMNI-BAR (heuristic),5,Serendipity,Serendipity@5,0.0121
+OMNI-BAR (heuristic),5,SerendipityUngated,SerendipityUngated@5,0.1158
+OMNI-BAR (heuristic),5,ProducerHDBFairness,ProducerHDBFairness@5,0.7207
+OMNI-BAR (heuristic),5,DOPM,DOPM@5,2.6212
+OMNI-BAR (heuristic),5,ProviderReach,ProviderReach@5,0.1064
+OMNI-BAR (heuristic),5,CatalogCoverage,CatalogCoverage@5,0.1064
+OMNI-BAR (heuristic),5,LongTailCoverage,LongTailCoverage@5,0.185
+OMNI-BAR (heuristic),5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+OMNI-BAR (heuristic),5,ProviderGini,ProviderGini@5,0.9038
+OMNI-BAR (heuristic),5,ProviderExposureError,ProviderExposureError@5,0.001063
+OMNI-BAR (heuristic),5,ExposureGini,ExposureGini@5,0.9038
+OMNI-BAR (heuristic),5,JSDivergence,JSDivergence@5,0.7498
+OMNI-BAR (heuristic),5,GenreCoverage,GenreCoverage@5,0.8947
+OMNI-BAR (heuristic),5,SystemUtility,SystemUtility@5,0.1226
+OMNI-BAR (heuristic),10,Precision,Precision@10,0.1125
+OMNI-BAR (heuristic),10,Recall,Recall@10,0.0767
+OMNI-BAR (heuristic),10,NDCG,NDCG@10,0.1322
+OMNI-BAR (heuristic),10,MAP,MAP@10,0.0292
+OMNI-BAR (heuristic),10,F1,F1@10,0.0912
+OMNI-BAR (heuristic),10,Diversity,Diversity@10,0.9149
+OMNI-BAR (heuristic),10,ILD,ILD@10,0.8374
+OMNI-BAR (heuristic),10,GenreEntropy,GenreEntropy@10,0.9282
+OMNI-BAR (heuristic),10,Explainability,Explainability@10,0.3821
+OMNI-BAR (heuristic),10,Novelty,Novelty@10,0.2082
+OMNI-BAR (heuristic),10,Fairness,Fairness@10,0.9706
+OMNI-BAR (heuristic),10,Serendipity,Serendipity@10,0.0182
+OMNI-BAR (heuristic),10,SerendipityUngated,SerendipityUngated@10,0.1226
+OMNI-BAR (heuristic),10,ProducerHDBFairness,ProducerHDBFairness@10,0.6546
+OMNI-BAR (heuristic),10,DOPM,DOPM@10,2.6949
+OMNI-BAR (heuristic),10,ProviderReach,ProviderReach@10,0.1718
+OMNI-BAR (heuristic),10,CatalogCoverage,CatalogCoverage@10,0.1718
+OMNI-BAR (heuristic),10,LongTailCoverage,LongTailCoverage@10,0.21
+OMNI-BAR (heuristic),10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+OMNI-BAR (heuristic),10,ProviderGini,ProviderGini@10,0.8645
+OMNI-BAR (heuristic),10,ProviderExposureError,ProviderExposureError@10,0.000985
+OMNI-BAR (heuristic),10,ExposureGini,ExposureGini@10,0.8645
+OMNI-BAR (heuristic),10,JSDivergence,JSDivergence@10,0.6571
+OMNI-BAR (heuristic),10,GenreCoverage,GenreCoverage@10,0.9474
+OMNI-BAR (heuristic),10,SystemUtility,SystemUtility@10,0.1548
+OMNI-BAR (heuristic),15,Precision,Precision@15,0.1017
+OMNI-BAR (heuristic),15,Recall,Recall@15,0.0984
+OMNI-BAR (heuristic),15,NDCG,NDCG@15,0.1287
+OMNI-BAR (heuristic),15,MAP,MAP@15,0.0338
+OMNI-BAR (heuristic),15,F1,F1@15,0.1
+OMNI-BAR (heuristic),15,Diversity,Diversity@15,0.9161
+OMNI-BAR (heuristic),15,ILD,ILD@15,0.8525
+OMNI-BAR (heuristic),15,GenreEntropy,GenreEntropy@15,0.9236
+OMNI-BAR (heuristic),15,Explainability,Explainability@15,0.3891
+OMNI-BAR (heuristic),15,Novelty,Novelty@15,0.2234
+OMNI-BAR (heuristic),15,Fairness,Fairness@15,0.9727
+OMNI-BAR (heuristic),15,Serendipity,Serendipity@15,0.0262
+OMNI-BAR (heuristic),15,SerendipityUngated,SerendipityUngated@15,0.1301
+OMNI-BAR (heuristic),15,ProducerHDBFairness,ProducerHDBFairness@15,0.6289
+OMNI-BAR (heuristic),15,DOPM,DOPM@15,2.7641
+OMNI-BAR (heuristic),15,ProviderReach,ProviderReach@15,0.2241
+OMNI-BAR (heuristic),15,CatalogCoverage,CatalogCoverage@15,0.2241
+OMNI-BAR (heuristic),15,LongTailCoverage,LongTailCoverage@15,0.2483
+OMNI-BAR (heuristic),15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+OMNI-BAR (heuristic),15,ProviderGini,ProviderGini@15,0.8351
+OMNI-BAR (heuristic),15,ProviderExposureError,ProviderExposureError@15,0.000923
+OMNI-BAR (heuristic),15,ExposureGini,ExposureGini@15,0.8351
+OMNI-BAR (heuristic),15,JSDivergence,JSDivergence@15,0.5959
+OMNI-BAR (heuristic),15,GenreCoverage,GenreCoverage@15,0.9474
+OMNI-BAR (heuristic),15,SystemUtility,SystemUtility@15,0.1755
+OMNI-BAR (heuristic),20,Precision,Precision@20,0.0938
+OMNI-BAR (heuristic),20,Recall,Recall@20,0.1156
+OMNI-BAR (heuristic),20,NDCG,NDCG@20,0.1288
+OMNI-BAR (heuristic),20,MAP,MAP@20,0.0374
+OMNI-BAR (heuristic),20,F1,F1@20,0.1035
+OMNI-BAR (heuristic),20,Diversity,Diversity@20,0.9199
+OMNI-BAR (heuristic),20,ILD,ILD@20,0.8584
+OMNI-BAR (heuristic),20,GenreEntropy,GenreEntropy@20,0.918
+OMNI-BAR (heuristic),20,Explainability,Explainability@20,0.389
+OMNI-BAR (heuristic),20,Novelty,Novelty@20,0.238
+OMNI-BAR (heuristic),20,Fairness,Fairness@20,0.9734
+OMNI-BAR (heuristic),20,Serendipity,Serendipity@20,0.0353
+OMNI-BAR (heuristic),20,SerendipityUngated,SerendipityUngated@20,0.1392
+OMNI-BAR (heuristic),20,ProducerHDBFairness,ProducerHDBFairness@20,0.6142
+OMNI-BAR (heuristic),20,DOPM,DOPM@20,2.791
+OMNI-BAR (heuristic),20,ProviderReach,ProviderReach@20,0.2776
+OMNI-BAR (heuristic),20,CatalogCoverage,CatalogCoverage@20,0.2776
+OMNI-BAR (heuristic),20,LongTailCoverage,LongTailCoverage@20,0.2913
+OMNI-BAR (heuristic),20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+OMNI-BAR (heuristic),20,ProviderGini,ProviderGini@20,0.7996
+OMNI-BAR (heuristic),20,ProviderExposureError,ProviderExposureError@20,0.000859
+OMNI-BAR (heuristic),20,ExposureGini,ExposureGini@20,0.7996
+OMNI-BAR (heuristic),20,JSDivergence,JSDivergence@20,0.5383
+OMNI-BAR (heuristic),20,GenreCoverage,GenreCoverage@20,0.9474
+OMNI-BAR (heuristic),20,SystemUtility,SystemUtility@20,0.1913
+OMNI-BAR (heuristic),25,Precision,Precision@25,0.083
+OMNI-BAR (heuristic),25,Recall,Recall@25,0.1315
+OMNI-BAR (heuristic),25,NDCG,NDCG@25,0.1282
+OMNI-BAR (heuristic),25,MAP,MAP@25,0.0397
+OMNI-BAR (heuristic),25,F1,F1@25,0.1018
+OMNI-BAR (heuristic),25,Diversity,Diversity@25,0.9214
+OMNI-BAR (heuristic),25,ILD,ILD@25,0.8619
+OMNI-BAR (heuristic),25,GenreEntropy,GenreEntropy@25,0.9142
+OMNI-BAR (heuristic),25,Explainability,Explainability@25,0.3902
+OMNI-BAR (heuristic),25,Novelty,Novelty@25,0.2512
+OMNI-BAR (heuristic),25,Fairness,Fairness@25,0.9752
+OMNI-BAR (heuristic),25,Serendipity,Serendipity@25,0.0411
+OMNI-BAR (heuristic),25,SerendipityUngated,SerendipityUngated@25,0.147
+OMNI-BAR (heuristic),25,ProducerHDBFairness,ProducerHDBFairness@25,0.5912
+OMNI-BAR (heuristic),25,DOPM,DOPM@25,2.8062
+OMNI-BAR (heuristic),25,ProviderReach,ProviderReach@25,0.3288
+OMNI-BAR (heuristic),25,CatalogCoverage,CatalogCoverage@25,0.3288
+OMNI-BAR (heuristic),25,LongTailCoverage,LongTailCoverage@25,0.341
+OMNI-BAR (heuristic),25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+OMNI-BAR (heuristic),25,ProviderGini,ProviderGini@25,0.7696
+OMNI-BAR (heuristic),25,ProviderExposureError,ProviderExposureError@25,0.000798
+OMNI-BAR (heuristic),25,ExposureGini,ExposureGini@25,0.7696
+OMNI-BAR (heuristic),25,JSDivergence,JSDivergence@25,0.4907
+OMNI-BAR (heuristic),25,GenreCoverage,GenreCoverage@25,0.9474
+OMNI-BAR (heuristic),25,SystemUtility,SystemUtility@25,0.1975
+OMNI-BAR (heuristic),30,Precision,Precision@30,0.0767
+OMNI-BAR (heuristic),30,Recall,Recall@30,0.1417
+OMNI-BAR (heuristic),30,NDCG,NDCG@30,0.1278
+OMNI-BAR (heuristic),30,MAP,MAP@30,0.0416
+OMNI-BAR (heuristic),30,F1,F1@30,0.0995
+OMNI-BAR (heuristic),30,Diversity,Diversity@30,0.9216
+OMNI-BAR (heuristic),30,ILD,ILD@30,0.866
+OMNI-BAR (heuristic),30,GenreEntropy,GenreEntropy@30,0.9135
+OMNI-BAR (heuristic),30,Explainability,Explainability@30,0.3921
+OMNI-BAR (heuristic),30,Novelty,Novelty@30,0.2648
+OMNI-BAR (heuristic),30,Fairness,Fairness@30,0.9759
+OMNI-BAR (heuristic),30,Serendipity,Serendipity@30,0.0482
+OMNI-BAR (heuristic),30,SerendipityUngated,SerendipityUngated@30,0.155
+OMNI-BAR (heuristic),30,ProducerHDBFairness,ProducerHDBFairness@30,0.5806
+OMNI-BAR (heuristic),30,DOPM,DOPM@30,2.8286
+OMNI-BAR (heuristic),30,ProviderReach,ProviderReach@30,0.3746
+OMNI-BAR (heuristic),30,CatalogCoverage,CatalogCoverage@30,0.3746
+OMNI-BAR (heuristic),30,LongTailCoverage,LongTailCoverage@30,0.3858
+OMNI-BAR (heuristic),30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+OMNI-BAR (heuristic),30,ProviderGini,ProviderGini@30,0.7412
+OMNI-BAR (heuristic),30,ProviderExposureError,ProviderExposureError@30,0.000744
+OMNI-BAR (heuristic),30,ExposureGini,ExposureGini@30,0.7412
+OMNI-BAR (heuristic),30,JSDivergence,JSDivergence@30,0.4506
+OMNI-BAR (heuristic),30,GenreCoverage,GenreCoverage@30,1.0
+OMNI-BAR (heuristic),30,SystemUtility,SystemUtility@30,0.2008
+Pure NCF,5,Precision,Precision@5,0.0167
+Pure NCF,5,Recall,Recall@5,0.0188
+Pure NCF,5,NDCG,NDCG@5,0.0201
+Pure NCF,5,MAP,MAP@5,0.007
+Pure NCF,5,F1,F1@5,0.0177
+Pure NCF,5,Diversity,Diversity@5,0.9436
+Pure NCF,5,ILD,ILD@5,0.8686
+Pure NCF,5,GenreEntropy,GenreEntropy@5,0.9579
+Pure NCF,5,Explainability,Explainability@5,0.4568
+Pure NCF,5,Novelty,Novelty@5,0.2822
+Pure NCF,5,Fairness,Fairness@5,0.9678
+Pure NCF,5,Serendipity,Serendipity@5,0.001
+Pure NCF,5,SerendipityUngated,SerendipityUngated@5,0.1618
+Pure NCF,5,ProducerHDBFairness,ProducerHDBFairness@5,0.52
+Pure NCF,5,DOPM,DOPM@5,2.7061
+Pure NCF,5,ProviderReach,ProviderReach@5,0.0654
+Pure NCF,5,CatalogCoverage,CatalogCoverage@5,0.0654
+Pure NCF,5,LongTailCoverage,LongTailCoverage@5,0.4222
+Pure NCF,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+Pure NCF,5,ProviderGini,ProviderGini@5,0.9537
+Pure NCF,5,ProviderExposureError,ProviderExposureError@5,0.001111
+Pure NCF,5,ExposureGini,ExposureGini@5,0.9537
+Pure NCF,5,JSDivergence,JSDivergence@5,0.8294
+Pure NCF,5,GenreCoverage,GenreCoverage@5,0.8421
+Pure NCF,5,SystemUtility,SystemUtility@5,0.0379
+Pure NCF,10,Precision,Precision@10,0.0167
+Pure NCF,10,Recall,Recall@10,0.023
+Pure NCF,10,NDCG,NDCG@10,0.0226
+Pure NCF,10,MAP,MAP@10,0.0075
+Pure NCF,10,F1,F1@10,0.0193
+Pure NCF,10,Diversity,Diversity@10,0.9556
+Pure NCF,10,ILD,ILD@10,0.8496
+Pure NCF,10,GenreEntropy,GenreEntropy@10,0.9311
+Pure NCF,10,Explainability,Explainability@10,0.4238
+Pure NCF,10,Novelty,Novelty@10,0.2795
+Pure NCF,10,Fairness,Fairness@10,0.9745
+Pure NCF,10,Serendipity,Serendipity@10,0.0029
+Pure NCF,10,SerendipityUngated,SerendipityUngated@10,0.1671
+Pure NCF,10,ProducerHDBFairness,ProducerHDBFairness@10,0.4565
+Pure NCF,10,DOPM,DOPM@10,2.6415
+Pure NCF,10,ProviderReach,ProviderReach@10,0.0987
+Pure NCF,10,CatalogCoverage,CatalogCoverage@10,0.0987
+Pure NCF,10,LongTailCoverage,LongTailCoverage@10,0.4167
+Pure NCF,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+Pure NCF,10,ProviderGini,ProviderGini@10,0.934
+Pure NCF,10,ProviderExposureError,ProviderExposureError@10,0.001072
+Pure NCF,10,ExposureGini,ExposureGini@10,0.934
+Pure NCF,10,JSDivergence,JSDivergence@10,0.7723
+Pure NCF,10,GenreCoverage,GenreCoverage@10,0.9474
+Pure NCF,10,SystemUtility,SystemUtility@10,0.0441
+Pure NCF,15,Precision,Precision@15,0.0204
+Pure NCF,15,Recall,Recall@15,0.0315
+Pure NCF,15,NDCG,NDCG@15,0.0278
+Pure NCF,15,MAP,MAP@15,0.0085
+Pure NCF,15,F1,F1@15,0.0248
+Pure NCF,15,Diversity,Diversity@15,0.9562
+Pure NCF,15,ILD,ILD@15,0.8516
+Pure NCF,15,GenreEntropy,GenreEntropy@15,0.9176
+Pure NCF,15,Explainability,Explainability@15,0.4191
+Pure NCF,15,Novelty,Novelty@15,0.2702
+Pure NCF,15,Fairness,Fairness@15,0.9776
+Pure NCF,15,Serendipity,Serendipity@15,0.0058
+Pure NCF,15,SerendipityUngated,SerendipityUngated@15,0.163
+Pure NCF,15,ProducerHDBFairness,ProducerHDBFairness@15,0.4191
+Pure NCF,15,DOPM,DOPM@15,2.6616
+Pure NCF,15,ProviderReach,ProviderReach@15,0.1296
+Pure NCF,15,CatalogCoverage,CatalogCoverage@15,0.1296
+Pure NCF,15,LongTailCoverage,LongTailCoverage@15,0.3981
+Pure NCF,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+Pure NCF,15,ProviderGini,ProviderGini@15,0.9204
+Pure NCF,15,ProviderExposureError,ProviderExposureError@15,0.001035
+Pure NCF,15,ExposureGini,ExposureGini@15,0.9204
+Pure NCF,15,JSDivergence,JSDivergence@15,0.7301
+Pure NCF,15,GenreCoverage,GenreCoverage@15,1.0
+Pure NCF,15,SystemUtility,SystemUtility@15,0.0556
+Pure NCF,20,Precision,Precision@20,0.0194
+Pure NCF,20,Recall,Recall@20,0.0362
+Pure NCF,20,NDCG,NDCG@20,0.0294
+Pure NCF,20,MAP,MAP@20,0.0088
+Pure NCF,20,F1,F1@20,0.0253
+Pure NCF,20,Diversity,Diversity@20,0.9579
+Pure NCF,20,ILD,ILD@20,0.846
+Pure NCF,20,GenreEntropy,GenreEntropy@20,0.9063
+Pure NCF,20,Explainability,Explainability@20,0.4163
+Pure NCF,20,Novelty,Novelty@20,0.2769
+Pure NCF,20,Fairness,Fairness@20,0.9795
+Pure NCF,20,Serendipity,Serendipity@20,0.0084
+Pure NCF,20,SerendipityUngated,SerendipityUngated@20,0.1674
+Pure NCF,20,ProducerHDBFairness,ProducerHDBFairness@20,0.3947
+Pure NCF,20,DOPM,DOPM@20,2.6383
+Pure NCF,20,ProviderReach,ProviderReach@20,0.1576
+Pure NCF,20,CatalogCoverage,CatalogCoverage@20,0.1576
+Pure NCF,20,LongTailCoverage,LongTailCoverage@20,0.4111
+Pure NCF,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+Pure NCF,20,ProviderGini,ProviderGini@20,0.9051
+Pure NCF,20,ProviderExposureError,ProviderExposureError@20,0.001002
+Pure NCF,20,ExposureGini,ExposureGini@20,0.9051
+Pure NCF,20,JSDivergence,JSDivergence@20,0.6934
+Pure NCF,20,GenreCoverage,GenreCoverage@20,1.0
+Pure NCF,20,SystemUtility,SystemUtility@20,0.0587
+Pure NCF,25,Precision,Precision@25,0.0189
+Pure NCF,25,Recall,Recall@25,0.0381
+Pure NCF,25,NDCG,NDCG@25,0.031
+Pure NCF,25,MAP,MAP@25,0.0089
+Pure NCF,25,F1,F1@25,0.0253
+Pure NCF,25,Diversity,Diversity@25,0.959
+Pure NCF,25,ILD,ILD@25,0.8443
+Pure NCF,25,GenreEntropy,GenreEntropy@25,0.9008
+Pure NCF,25,Explainability,Explainability@25,0.4176
+Pure NCF,25,Novelty,Novelty@25,0.2808
+Pure NCF,25,Fairness,Fairness@25,0.9814
+Pure NCF,25,Serendipity,Serendipity@25,0.0099
+Pure NCF,25,SerendipityUngated,SerendipityUngated@25,0.1691
+Pure NCF,25,ProducerHDBFairness,ProducerHDBFairness@25,0.3797
+Pure NCF,25,DOPM,DOPM@25,2.6262
+Pure NCF,25,ProviderReach,ProviderReach@25,0.1831
+Pure NCF,25,CatalogCoverage,CatalogCoverage@25,0.1831
+Pure NCF,25,LongTailCoverage,LongTailCoverage@25,0.42
+Pure NCF,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+Pure NCF,25,ProviderGini,ProviderGini@25,0.8929
+Pure NCF,25,ProviderExposureError,ProviderExposureError@25,0.000971
+Pure NCF,25,ExposureGini,ExposureGini@25,0.8929
+Pure NCF,25,JSDivergence,JSDivergence@25,0.6641
+Pure NCF,25,GenreCoverage,GenreCoverage@25,1.0
+Pure NCF,25,SystemUtility,SystemUtility@25,0.0601
+Pure NCF,30,Precision,Precision@30,0.0176
+Pure NCF,30,Recall,Recall@30,0.0422
+Pure NCF,30,NDCG,NDCG@30,0.0323
+Pure NCF,30,MAP,MAP@30,0.0091
+Pure NCF,30,F1,F1@30,0.0248
+Pure NCF,30,Diversity,Diversity@30,0.962
+Pure NCF,30,ILD,ILD@30,0.8466
+Pure NCF,30,GenreEntropy,GenreEntropy@30,0.8956
+Pure NCF,30,Explainability,Explainability@30,0.4182
+Pure NCF,30,Novelty,Novelty@30,0.2847
+Pure NCF,30,Fairness,Fairness@30,0.9821
+Pure NCF,30,Serendipity,Serendipity@30,0.0107
+Pure NCF,30,SerendipityUngated,SerendipityUngated@30,0.1712
+Pure NCF,30,ProducerHDBFairness,ProducerHDBFairness@30,0.3738
+Pure NCF,30,DOPM,DOPM@30,2.6544
+Pure NCF,30,ProviderReach,ProviderReach@30,0.2087
+Pure NCF,30,CatalogCoverage,CatalogCoverage@30,0.2087
+Pure NCF,30,LongTailCoverage,LongTailCoverage@30,0.4278
+Pure NCF,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+Pure NCF,30,ProviderGini,ProviderGini@30,0.8787
+Pure NCF,30,ProviderExposureError,ProviderExposureError@30,0.000941
+Pure NCF,30,ExposureGini,ExposureGini@30,0.8787
+Pure NCF,30,JSDivergence,JSDivergence@30,0.635
+Pure NCF,30,GenreCoverage,GenreCoverage@30,1.0
+Pure NCF,30,SystemUtility,SystemUtility@30,0.0605
+BPR,5,Precision,Precision@5,0.32
+BPR,5,Recall,Recall@5,0.1563
+BPR,5,NDCG,NDCG@5,0.3413
+BPR,5,MAP,MAP@5,0.1153
+BPR,5,F1,F1@5,0.21
+BPR,5,Diversity,Diversity@5,0.9147
+BPR,5,ILD,ILD@5,0.7933
+BPR,5,GenreEntropy,GenreEntropy@5,0.9471
+BPR,5,Explainability,Explainability@5,0.3625
+BPR,5,Novelty,Novelty@5,0.1222
+BPR,5,Fairness,Fairness@5,0.9596
+BPR,5,Serendipity,Serendipity@5,0.0201
+BPR,5,SerendipityUngated,SerendipityUngated@5,0.0715
+BPR,5,ProducerHDBFairness,ProducerHDBFairness@5,0.618
+BPR,5,DOPM,DOPM@5,2.594
+BPR,5,ProviderReach,ProviderReach@5,0.0648
+BPR,5,CatalogCoverage,CatalogCoverage@5,0.0648
+BPR,5,LongTailCoverage,LongTailCoverage@5,0.045
+BPR,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+BPR,5,ProviderGini,ProviderGini@5,0.9574
+BPR,5,ProviderExposureError,ProviderExposureError@5,0.001112
+BPR,5,ExposureGini,ExposureGini@5,0.9574
+BPR,5,JSDivergence,JSDivergence@5,0.8327
+BPR,5,GenreCoverage,GenreCoverage@5,0.8421
+BPR,5,SystemUtility,SystemUtility@5,0.1025
+BPR,10,Precision,Precision@10,0.26
+BPR,10,Recall,Recall@10,0.2409
+BPR,10,NDCG,NDCG@10,0.3357
+BPR,10,MAP,MAP@10,0.1444
+BPR,10,F1,F1@10,0.2501
+BPR,10,Diversity,Diversity@10,0.9268
+BPR,10,ILD,ILD@10,0.8045
+BPR,10,GenreEntropy,GenreEntropy@10,0.9204
+BPR,10,Explainability,Explainability@10,0.3612
+BPR,10,Novelty,Novelty@10,0.1317
+BPR,10,Fairness,Fairness@10,0.965
+BPR,10,Serendipity,Serendipity@10,0.0322
+BPR,10,SerendipityUngated,SerendipityUngated@10,0.0765
+BPR,10,ProducerHDBFairness,ProducerHDBFairness@10,0.5437
+BPR,10,DOPM,DOPM@10,2.6715
+BPR,10,ProviderReach,ProviderReach@10,0.1017
+BPR,10,CatalogCoverage,CatalogCoverage@10,0.1017
+BPR,10,LongTailCoverage,LongTailCoverage@10,0.0675
+BPR,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+BPR,10,ProviderGini,ProviderGini@10,0.9398
+BPR,10,ProviderExposureError,ProviderExposureError@10,0.001068
+BPR,10,ExposureGini,ExposureGini@10,0.9398
+BPR,10,JSDivergence,JSDivergence@10,0.7737
+BPR,10,GenreCoverage,GenreCoverage@10,0.8947
+BPR,10,SystemUtility,SystemUtility@10,0.1387
+BPR,15,Precision,Precision@15,0.2233
+BPR,15,Recall,Recall@15,0.3095
+BPR,15,NDCG,NDCG@15,0.339
+BPR,15,MAP,MAP@15,0.1637
+BPR,15,F1,F1@15,0.2594
+BPR,15,Diversity,Diversity@15,0.931
+BPR,15,ILD,ILD@15,0.804
+BPR,15,GenreEntropy,GenreEntropy@15,0.9054
+BPR,15,Explainability,Explainability@15,0.3676
+BPR,15,Novelty,Novelty@15,0.1448
+BPR,15,Fairness,Fairness@15,0.9689
+BPR,15,Serendipity,Serendipity@15,0.0427
+BPR,15,SerendipityUngated,SerendipityUngated@15,0.084
+BPR,15,ProducerHDBFairness,ProducerHDBFairness@15,0.5212
+BPR,15,DOPM,DOPM@15,2.6194
+BPR,15,ProviderReach,ProviderReach@15,0.1379
+BPR,15,CatalogCoverage,CatalogCoverage@15,0.1379
+BPR,15,LongTailCoverage,LongTailCoverage@15,0.0883
+BPR,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+BPR,15,ProviderGini,ProviderGini@15,0.9214
+BPR,15,ProviderExposureError,ProviderExposureError@15,0.001025
+BPR,15,ExposureGini,ExposureGini@15,0.9214
+BPR,15,JSDivergence,JSDivergence@15,0.7237
+BPR,15,GenreCoverage,GenreCoverage@15,0.8947
+BPR,15,SystemUtility,SystemUtility@15,0.1703
+BPR,20,Precision,Precision@20,0.2025
+BPR,20,Recall,Recall@20,0.3724
+BPR,20,NDCG,NDCG@20,0.3504
+BPR,20,MAP,MAP@20,0.1775
+BPR,20,F1,F1@20,0.2623
+BPR,20,Diversity,Diversity@20,0.9317
+BPR,20,ILD,ILD@20,0.8081
+BPR,20,GenreEntropy,GenreEntropy@20,0.8971
+BPR,20,Explainability,Explainability@20,0.3715
+BPR,20,Novelty,Novelty@20,0.1538
+BPR,20,Fairness,Fairness@20,0.9719
+BPR,20,Serendipity,Serendipity@20,0.0538
+BPR,20,SerendipityUngated,SerendipityUngated@20,0.0889
+BPR,20,ProducerHDBFairness,ProducerHDBFairness@20,0.5219
+BPR,20,DOPM,DOPM@20,2.6078
+BPR,20,ProviderReach,ProviderReach@20,0.1694
+BPR,20,CatalogCoverage,CatalogCoverage@20,0.1694
+BPR,20,LongTailCoverage,LongTailCoverage@20,0.1025
+BPR,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+BPR,20,ProviderGini,ProviderGini@20,0.9046
+BPR,20,ProviderExposureError,ProviderExposureError@20,0.000988
+BPR,20,ExposureGini,ExposureGini@20,0.9046
+BPR,20,JSDivergence,JSDivergence@20,0.684
+BPR,20,GenreCoverage,GenreCoverage@20,0.8947
+BPR,20,SystemUtility,SystemUtility@20,0.1957
+BPR,25,Precision,Precision@25,0.178
+BPR,25,Recall,Recall@25,0.396
+BPR,25,NDCG,NDCG@25,0.3499
+BPR,25,MAP,MAP@25,0.1837
+BPR,25,F1,F1@25,0.2456
+BPR,25,Diversity,Diversity@25,0.9348
+BPR,25,ILD,ILD@25,0.8092
+BPR,25,GenreEntropy,GenreEntropy@25,0.8925
+BPR,25,Explainability,Explainability@25,0.3719
+BPR,25,Novelty,Novelty@25,0.1589
+BPR,25,Fairness,Fairness@25,0.9725
+BPR,25,Serendipity,Serendipity@25,0.0602
+BPR,25,SerendipityUngated,SerendipityUngated@25,0.092
+BPR,25,ProducerHDBFairness,ProducerHDBFairness@25,0.514
+BPR,25,DOPM,DOPM@25,2.6081
+BPR,25,ProviderReach,ProviderReach@25,0.1956
+BPR,25,CatalogCoverage,CatalogCoverage@25,0.1956
+BPR,25,LongTailCoverage,LongTailCoverage@25,0.11
+BPR,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+BPR,25,ProviderGini,ProviderGini@25,0.8925
+BPR,25,ProviderExposureError,ProviderExposureError@25,0.000956
+BPR,25,ExposureGini,ExposureGini@25,0.8925
+BPR,25,JSDivergence,JSDivergence@25,0.6554
+BPR,25,GenreCoverage,GenreCoverage@25,0.8947
+BPR,25,SystemUtility,SystemUtility@25,0.2083
+BPR,30,Precision,Precision@30,0.1692
+BPR,30,Recall,Recall@30,0.4284
+BPR,30,NDCG,NDCG@30,0.3574
+BPR,30,MAP,MAP@30,0.193
+BPR,30,F1,F1@30,0.2426
+BPR,30,Diversity,Diversity@30,0.9356
+BPR,30,ILD,ILD@30,0.813
+BPR,30,GenreEntropy,GenreEntropy@30,0.8876
+BPR,30,Explainability,Explainability@30,0.3721
+BPR,30,Novelty,Novelty@30,0.1656
+BPR,30,Fairness,Fairness@30,0.9743
+BPR,30,Serendipity,Serendipity@30,0.0712
+BPR,30,SerendipityUngated,SerendipityUngated@30,0.0961
+BPR,30,ProducerHDBFairness,ProducerHDBFairness@30,0.5054
+BPR,30,DOPM,DOPM@30,2.606
+BPR,30,ProviderReach,ProviderReach@30,0.2212
+BPR,30,CatalogCoverage,CatalogCoverage@30,0.2212
+BPR,30,LongTailCoverage,LongTailCoverage@30,0.1233
+BPR,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+BPR,30,ProviderGini,ProviderGini@30,0.8789
+BPR,30,ProviderExposureError,ProviderExposureError@30,0.000926
+BPR,30,ExposureGini,ExposureGini@30,0.8789
+BPR,30,JSDivergence,JSDivergence@30,0.6274
+BPR,30,GenreCoverage,GenreCoverage@30,0.8947
+BPR,30,SystemUtility,SystemUtility@30,0.2238
+LightGCN,5,Precision,Precision@5,0.31
+LightGCN,5,Recall,Recall@5,0.1653
+LightGCN,5,NDCG,NDCG@5,0.3387
+LightGCN,5,MAP,MAP@5,0.1052
+LightGCN,5,F1,F1@5,0.2156
+LightGCN,5,Diversity,Diversity@5,0.8959
+LightGCN,5,ILD,ILD@5,0.782
+LightGCN,5,GenreEntropy,GenreEntropy@5,0.9403
+LightGCN,5,Explainability,Explainability@5,0.3697
+LightGCN,5,Novelty,Novelty@5,0.1265
+LightGCN,5,Fairness,Fairness@5,0.9562
+LightGCN,5,Serendipity,Serendipity@5,0.0176
+LightGCN,5,SerendipityUngated,SerendipityUngated@5,0.0707
+LightGCN,5,ProducerHDBFairness,ProducerHDBFairness@5,0.6061
+LightGCN,5,DOPM,DOPM@5,2.6664
+LightGCN,5,ProviderReach,ProviderReach@5,0.066
+LightGCN,5,CatalogCoverage,CatalogCoverage@5,0.066
+LightGCN,5,LongTailCoverage,LongTailCoverage@5,0.07
+LightGCN,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+LightGCN,5,ProviderGini,ProviderGini@5,0.956
+LightGCN,5,ProviderExposureError,ProviderExposureError@5,0.001111
+LightGCN,5,ExposureGini,ExposureGini@5,0.956
+LightGCN,5,JSDivergence,JSDivergence@5,0.83
+LightGCN,5,GenreCoverage,GenreCoverage@5,0.8947
+LightGCN,5,SystemUtility,SystemUtility@5,0.1056
+LightGCN,10,Precision,Precision@10,0.26
+LightGCN,10,Recall,Recall@10,0.2368
+LightGCN,10,NDCG,NDCG@10,0.3318
+LightGCN,10,MAP,MAP@10,0.1341
+LightGCN,10,F1,F1@10,0.2478
+LightGCN,10,Diversity,Diversity@10,0.9126
+LightGCN,10,ILD,ILD@10,0.7951
+LightGCN,10,GenreEntropy,GenreEntropy@10,0.9167
+LightGCN,10,Explainability,Explainability@10,0.3752
+LightGCN,10,Novelty,Novelty@10,0.137
+LightGCN,10,Fairness,Fairness@10,0.9638
+LightGCN,10,Serendipity,Serendipity@10,0.0331
+LightGCN,10,SerendipityUngated,SerendipityUngated@10,0.0768
+LightGCN,10,ProducerHDBFairness,ProducerHDBFairness@10,0.5449
+LightGCN,10,DOPM,DOPM@10,2.6617
+LightGCN,10,ProviderReach,ProviderReach@10,0.1058
+LightGCN,10,CatalogCoverage,CatalogCoverage@10,0.1058
+LightGCN,10,LongTailCoverage,LongTailCoverage@10,0.07
+LightGCN,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+LightGCN,10,ProviderGini,ProviderGini@10,0.9362
+LightGCN,10,ProviderExposureError,ProviderExposureError@10,0.001063
+LightGCN,10,ExposureGini,ExposureGini@10,0.9362
+LightGCN,10,JSDivergence,JSDivergence@10,0.7663
+LightGCN,10,GenreCoverage,GenreCoverage@10,0.8947
+LightGCN,10,SystemUtility,SystemUtility@10,0.1446
+LightGCN,15,Precision,Precision@15,0.2267
+LightGCN,15,Recall,Recall@15,0.3099
+LightGCN,15,NDCG,NDCG@15,0.338
+LightGCN,15,MAP,MAP@15,0.1549
+LightGCN,15,F1,F1@15,0.2618
+LightGCN,15,Diversity,Diversity@15,0.9181
+LightGCN,15,ILD,ILD@15,0.8037
+LightGCN,15,GenreEntropy,GenreEntropy@15,0.9024
+LightGCN,15,Explainability,Explainability@15,0.3735
+LightGCN,15,Novelty,Novelty@15,0.1479
+LightGCN,15,Fairness,Fairness@15,0.9683
+LightGCN,15,Serendipity,Serendipity@15,0.0455
+LightGCN,15,SerendipityUngated,SerendipityUngated@15,0.0844
+LightGCN,15,ProducerHDBFairness,ProducerHDBFairness@15,0.5364
+LightGCN,15,DOPM,DOPM@15,2.6375
+LightGCN,15,ProviderReach,ProviderReach@15,0.1403
+LightGCN,15,CatalogCoverage,CatalogCoverage@15,0.1403
+LightGCN,15,LongTailCoverage,LongTailCoverage@15,0.08
+LightGCN,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+LightGCN,15,ProviderGini,ProviderGini@15,0.9183
+LightGCN,15,ProviderExposureError,ProviderExposureError@15,0.001022
+LightGCN,15,ExposureGini,ExposureGini@15,0.9183
+LightGCN,15,JSDivergence,JSDivergence@15,0.7187
+LightGCN,15,GenreCoverage,GenreCoverage@15,0.8947
+LightGCN,15,SystemUtility,SystemUtility@15,0.1756
+LightGCN,20,Precision,Precision@20,0.2075
+LightGCN,20,Recall,Recall@20,0.3668
+LightGCN,20,NDCG,NDCG@20,0.3488
+LightGCN,20,MAP,MAP@20,0.1687
+LightGCN,20,F1,F1@20,0.2651
+LightGCN,20,Diversity,Diversity@20,0.9222
+LightGCN,20,ILD,ILD@20,0.7997
+LightGCN,20,GenreEntropy,GenreEntropy@20,0.8944
+LightGCN,20,Explainability,Explainability@20,0.3756
+LightGCN,20,Novelty,Novelty@20,0.1583
+LightGCN,20,Fairness,Fairness@20,0.9705
+LightGCN,20,Serendipity,Serendipity@20,0.0572
+LightGCN,20,SerendipityUngated,SerendipityUngated@20,0.0903
+LightGCN,20,ProducerHDBFairness,ProducerHDBFairness@20,0.5192
+LightGCN,20,DOPM,DOPM@20,2.6196
+LightGCN,20,ProviderReach,ProviderReach@20,0.173
+LightGCN,20,CatalogCoverage,CatalogCoverage@20,0.173
+LightGCN,20,LongTailCoverage,LongTailCoverage@20,0.1037
+LightGCN,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+LightGCN,20,ProviderGini,ProviderGini@20,0.9008
+LightGCN,20,ProviderExposureError,ProviderExposureError@20,0.000983
+LightGCN,20,ExposureGini,ExposureGini@20,0.9008
+LightGCN,20,JSDivergence,JSDivergence@20,0.6778
+LightGCN,20,GenreCoverage,GenreCoverage@20,0.8947
+LightGCN,20,SystemUtility,SystemUtility@20,0.2016
+LightGCN,25,Precision,Precision@25,0.183
+LightGCN,25,Recall,Recall@25,0.3846
+LightGCN,25,NDCG,NDCG@25,0.3469
+LightGCN,25,MAP,MAP@25,0.175
+LightGCN,25,F1,F1@25,0.248
+LightGCN,25,Diversity,Diversity@25,0.9277
+LightGCN,25,ILD,ILD@25,0.8051
+LightGCN,25,GenreEntropy,GenreEntropy@25,0.8912
+LightGCN,25,Explainability,Explainability@25,0.3782
+LightGCN,25,Novelty,Novelty@25,0.1653
+LightGCN,25,Fairness,Fairness@25,0.9719
+LightGCN,25,Serendipity,Serendipity@25,0.0644
+LightGCN,25,SerendipityUngated,SerendipityUngated@25,0.0944
+LightGCN,25,ProducerHDBFairness,ProducerHDBFairness@25,0.513
+LightGCN,25,DOPM,DOPM@25,2.6189
+LightGCN,25,ProviderReach,ProviderReach@25,0.2051
+LightGCN,25,CatalogCoverage,CatalogCoverage@25,0.2051
+LightGCN,25,LongTailCoverage,LongTailCoverage@25,0.121
+LightGCN,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+LightGCN,25,ProviderGini,ProviderGini@25,0.8855
+LightGCN,25,ProviderExposureError,ProviderExposureError@25,0.000945
+LightGCN,25,ExposureGini,ExposureGini@25,0.8855
+LightGCN,25,JSDivergence,JSDivergence@25,0.643
+LightGCN,25,GenreCoverage,GenreCoverage@25,0.8947
+LightGCN,25,SystemUtility,SystemUtility@25,0.2174
+LightGCN,30,Precision,Precision@30,0.175
+LightGCN,30,Recall,Recall@30,0.4342
+LightGCN,30,NDCG,NDCG@30,0.3597
+LightGCN,30,MAP,MAP@30,0.186
+LightGCN,30,F1,F1@30,0.2495
+LightGCN,30,Diversity,Diversity@30,0.9309
+LightGCN,30,ILD,ILD@30,0.8087
+LightGCN,30,GenreEntropy,GenreEntropy@30,0.8864
+LightGCN,30,Explainability,Explainability@30,0.3788
+LightGCN,30,Novelty,Novelty@30,0.1693
+LightGCN,30,Fairness,Fairness@30,0.9738
+LightGCN,30,Serendipity,Serendipity@30,0.0749
+LightGCN,30,SerendipityUngated,SerendipityUngated@30,0.0969
+LightGCN,30,ProducerHDBFairness,ProducerHDBFairness@30,0.5104
+LightGCN,30,DOPM,DOPM@30,2.6052
+LightGCN,30,ProviderReach,ProviderReach@30,0.2247
+LightGCN,30,CatalogCoverage,CatalogCoverage@30,0.2247
+LightGCN,30,LongTailCoverage,LongTailCoverage@30,0.125
+LightGCN,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+LightGCN,30,ProviderGini,ProviderGini@30,0.8755
+LightGCN,30,ProviderExposureError,ProviderExposureError@30,0.000922
+LightGCN,30,ExposureGini,ExposureGini@30,0.8755
+LightGCN,30,JSDivergence,JSDivergence@30,0.6223
+LightGCN,30,GenreCoverage,GenreCoverage@30,0.9474
+LightGCN,30,SystemUtility,SystemUtility@30,0.2296
+LightGCL,5,Precision,Precision@5,0.07
+LightGCL,5,Recall,Recall@5,0.0284
+LightGCL,5,NDCG,NDCG@5,0.0692
+LightGCL,5,MAP,MAP@5,0.0103
+LightGCL,5,F1,F1@5,0.0404
+LightGCL,5,Diversity,Diversity@5,0.8832
+LightGCL,5,ILD,ILD@5,0.7875
+LightGCL,5,GenreEntropy,GenreEntropy@5,0.9083
+LightGCL,5,Explainability,Explainability@5,0.4052
+LightGCL,5,Novelty,Novelty@5,0.4609
+LightGCL,5,Fairness,Fairness@5,0.9504
+LightGCL,5,Serendipity,Serendipity@5,0.0085
+LightGCL,5,SerendipityUngated,SerendipityUngated@5,0.2833
+LightGCL,5,ProducerHDBFairness,ProducerHDBFairness@5,0.657
+LightGCL,5,DOPM,DOPM@5,2.6682
+LightGCL,5,ProviderReach,ProviderReach@5,0.1052
+LightGCL,5,CatalogCoverage,CatalogCoverage@5,0.1052
+LightGCL,5,LongTailCoverage,LongTailCoverage@5,0.725
+LightGCL,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+LightGCL,5,ProviderGini,ProviderGini@5,0.9057
+LightGCL,5,ProviderExposureError,ProviderExposureError@5,0.001064
+LightGCL,5,ExposureGini,ExposureGini@5,0.9057
+LightGCL,5,JSDivergence,JSDivergence@5,0.7519
+LightGCL,5,GenreCoverage,GenreCoverage@5,0.9474
+LightGCL,5,SystemUtility,SystemUtility@5,0.0824
+LightGCL,10,Precision,Precision@10,0.055
+LightGCL,10,Recall,Recall@10,0.0391
+LightGCL,10,NDCG,NDCG@10,0.0631
+LightGCL,10,MAP,MAP@10,0.0123
+LightGCL,10,F1,F1@10,0.0457
+LightGCL,10,Diversity,Diversity@10,0.9098
+LightGCL,10,ILD,ILD@10,0.8056
+LightGCL,10,GenreEntropy,GenreEntropy@10,0.9024
+LightGCL,10,Explainability,Explainability@10,0.399
+LightGCL,10,Novelty,Novelty@10,0.4945
+LightGCL,10,Fairness,Fairness@10,0.9643
+LightGCL,10,Serendipity,Serendipity@10,0.0119
+LightGCL,10,SerendipityUngated,SerendipityUngated@10,0.3072
+LightGCL,10,ProducerHDBFairness,ProducerHDBFairness@10,0.586
+LightGCL,10,DOPM,DOPM@10,2.5634
+LightGCL,10,ProviderReach,ProviderReach@10,0.2081
+LightGCL,10,CatalogCoverage,CatalogCoverage@10,0.2081
+LightGCL,10,LongTailCoverage,LongTailCoverage@10,0.7875
+LightGCL,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+LightGCL,10,ProviderGini,ProviderGini@10,0.8151
+LightGCL,10,ProviderExposureError,ProviderExposureError@10,0.000942
+LightGCL,10,ExposureGini,ExposureGini@10,0.8151
+LightGCL,10,JSDivergence,JSDivergence@10,0.6048
+LightGCL,10,GenreCoverage,GenreCoverage@10,0.9474
+LightGCL,10,SystemUtility,SystemUtility@10,0.1059
+LightGCL,15,Precision,Precision@15,0.06
+LightGCL,15,Recall,Recall@15,0.0894
+LightGCL,15,NDCG,NDCG@15,0.0785
+LightGCL,15,MAP,MAP@15,0.0175
+LightGCL,15,F1,F1@15,0.0718
+LightGCL,15,Diversity,Diversity@15,0.912
+LightGCL,15,ILD,ILD@15,0.8123
+LightGCL,15,GenreEntropy,GenreEntropy@15,0.8888
+LightGCL,15,Explainability,Explainability@15,0.3932
+LightGCL,15,Novelty,Novelty@15,0.4978
+LightGCL,15,Fairness,Fairness@15,0.9715
+LightGCL,15,Serendipity,Serendipity@15,0.0188
+LightGCL,15,SerendipityUngated,SerendipityUngated@15,0.3111
+LightGCL,15,ProducerHDBFairness,ProducerHDBFairness@15,0.5646
+LightGCL,15,DOPM,DOPM@15,2.5393
+LightGCL,15,ProviderReach,ProviderReach@15,0.2889
+LightGCL,15,CatalogCoverage,CatalogCoverage@15,0.2889
+LightGCL,15,LongTailCoverage,LongTailCoverage@15,0.8067
+LightGCL,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+LightGCL,15,ProviderGini,ProviderGini@15,0.7566
+LightGCL,15,ProviderExposureError,ProviderExposureError@15,0.000845
+LightGCL,15,ExposureGini,ExposureGini@15,0.7566
+LightGCL,15,JSDivergence,JSDivergence@15,0.5152
+LightGCL,15,GenreCoverage,GenreCoverage@15,1.0
+LightGCL,15,SystemUtility,SystemUtility@15,0.1574
+LightGCL,20,Precision,Precision@20,0.06
+LightGCL,20,Recall,Recall@20,0.0978
+LightGCL,20,NDCG,NDCG@20,0.0816
+LightGCL,20,MAP,MAP@20,0.0193
+LightGCL,20,F1,F1@20,0.0744
+LightGCL,20,Diversity,Diversity@20,0.9213
+LightGCL,20,ILD,ILD@20,0.8191
+LightGCL,20,GenreEntropy,GenreEntropy@20,0.8785
+LightGCL,20,Explainability,Explainability@20,0.3914
+LightGCL,20,Novelty,Novelty@20,0.5028
+LightGCL,20,Fairness,Fairness@20,0.9731
+LightGCL,20,Serendipity,Serendipity@20,0.0253
+LightGCL,20,SerendipityUngated,SerendipityUngated@20,0.3152
+LightGCL,20,ProducerHDBFairness,ProducerHDBFairness@20,0.5545
+LightGCL,20,DOPM,DOPM@20,2.5607
+LightGCL,20,ProviderReach,ProviderReach@20,0.3644
+LightGCL,20,CatalogCoverage,CatalogCoverage@20,0.3644
+LightGCL,20,LongTailCoverage,LongTailCoverage@20,0.8087
+LightGCL,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+LightGCL,20,ProviderGini,ProviderGini@20,0.7022
+LightGCL,20,ProviderExposureError,ProviderExposureError@20,0.000756
+LightGCL,20,ExposureGini,ExposureGini@20,0.7022
+LightGCL,20,JSDivergence,JSDivergence@20,0.4429
+LightGCL,20,GenreCoverage,GenreCoverage@20,1.0
+LightGCL,20,SystemUtility,SystemUtility@20,0.1683
+LightGCL,25,Precision,Precision@25,0.051
+LightGCL,25,Recall,Recall@25,0.0999
+LightGCL,25,NDCG,NDCG@25,0.0782
+LightGCL,25,MAP,MAP@25,0.0198
+LightGCL,25,F1,F1@25,0.0675
+LightGCL,25,Diversity,Diversity@25,0.925
+LightGCL,25,ILD,ILD@25,0.8155
+LightGCL,25,GenreEntropy,GenreEntropy@25,0.8663
+LightGCL,25,Explainability,Explainability@25,0.3872
+LightGCL,25,Novelty,Novelty@25,0.5114
+LightGCL,25,Fairness,Fairness@25,0.9749
+LightGCL,25,Serendipity,Serendipity@25,0.0273
+LightGCL,25,SerendipityUngated,SerendipityUngated@25,0.3225
+LightGCL,25,ProducerHDBFairness,ProducerHDBFairness@25,0.5539
+LightGCL,25,DOPM,DOPM@25,2.5417
+LightGCL,25,ProviderReach,ProviderReach@25,0.4411
+LightGCL,25,CatalogCoverage,CatalogCoverage@25,0.4411
+LightGCL,25,LongTailCoverage,LongTailCoverage@25,0.814
+LightGCL,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+LightGCL,25,ProviderGini,ProviderGini@25,0.6462
+LightGCL,25,ProviderExposureError,ProviderExposureError@25,0.000665
+LightGCL,25,ExposureGini,ExposureGini@25,0.6462
+LightGCL,25,JSDivergence,JSDivergence@25,0.3777
+LightGCL,25,GenreCoverage,GenreCoverage@25,1.0
+LightGCL,25,SystemUtility,SystemUtility@25,0.1607
+LightGCL,30,Precision,Precision@30,0.0483
+LightGCL,30,Recall,Recall@30,0.107
+LightGCL,30,NDCG,NDCG@30,0.0788
+LightGCL,30,MAP,MAP@30,0.0209
+LightGCL,30,F1,F1@30,0.0666
+LightGCL,30,Diversity,Diversity@30,0.9294
+LightGCL,30,ILD,ILD@30,0.8168
+LightGCL,30,GenreEntropy,GenreEntropy@30,0.8602
+LightGCL,30,Explainability,Explainability@30,0.3868
+LightGCL,30,Novelty,Novelty@30,0.5141
+LightGCL,30,Fairness,Fairness@30,0.9761
+LightGCL,30,Serendipity,Serendipity@30,0.0323
+LightGCL,30,SerendipityUngated,SerendipityUngated@30,0.324
+LightGCL,30,ProducerHDBFairness,ProducerHDBFairness@30,0.5461
+LightGCL,30,DOPM,DOPM@30,2.5389
+LightGCL,30,ProviderReach,ProviderReach@30,0.5
+LightGCL,30,CatalogCoverage,CatalogCoverage@30,0.5
+LightGCL,30,LongTailCoverage,LongTailCoverage@30,0.8208
+LightGCL,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+LightGCL,30,ProviderGini,ProviderGini@30,0.6104
+LightGCL,30,ProviderExposureError,ProviderExposureError@30,0.000595
+LightGCL,30,ExposureGini,ExposureGini@30,0.6104
+LightGCL,30,JSDivergence,JSDivergence@30,0.3339
+LightGCL,30,GenreCoverage,GenreCoverage@30,1.0
+LightGCL,30,SystemUtility,SystemUtility@30,0.1612
+NeuMF,5,Precision,Precision@5,0.215
+NeuMF,5,Recall,Recall@5,0.0883
+NeuMF,5,NDCG,NDCG@5,0.224
+NeuMF,5,MAP,MAP@5,0.052
+NeuMF,5,F1,F1@5,0.1252
+NeuMF,5,Diversity,Diversity@5,0.8974
+NeuMF,5,ILD,ILD@5,0.8109
+NeuMF,5,GenreEntropy,GenreEntropy@5,0.949
+NeuMF,5,Explainability,Explainability@5,0.3875
+NeuMF,5,Novelty,Novelty@5,0.1725
+NeuMF,5,Fairness,Fairness@5,0.9607
+NeuMF,5,Serendipity,Serendipity@5,0.0137
+NeuMF,5,SerendipityUngated,SerendipityUngated@5,0.0994
+NeuMF,5,ProducerHDBFairness,ProducerHDBFairness@5,0.637
+NeuMF,5,DOPM,DOPM@5,2.5706
+NeuMF,5,ProviderReach,ProviderReach@5,0.085
+NeuMF,5,CatalogCoverage,CatalogCoverage@5,0.085
+NeuMF,5,LongTailCoverage,LongTailCoverage@5,0.115
+NeuMF,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+NeuMF,5,ProviderGini,ProviderGini@5,0.9345
+NeuMF,5,ProviderExposureError,ProviderExposureError@5,0.001088
+NeuMF,5,ExposureGini,ExposureGini@5,0.9345
+NeuMF,5,JSDivergence,JSDivergence@5,0.7911
+NeuMF,5,GenreCoverage,GenreCoverage@5,0.8947
+NeuMF,5,SystemUtility,SystemUtility@5,0.1235
+NeuMF,10,Precision,Precision@10,0.175
+NeuMF,10,Recall,Recall@10,0.1444
+NeuMF,10,NDCG,NDCG@10,0.2136
+NeuMF,10,MAP,MAP@10,0.0692
+NeuMF,10,F1,F1@10,0.1582
+NeuMF,10,Diversity,Diversity@10,0.9137
+NeuMF,10,ILD,ILD@10,0.7914
+NeuMF,10,GenreEntropy,GenreEntropy@10,0.9139
+NeuMF,10,Explainability,Explainability@10,0.3896
+NeuMF,10,Novelty,Novelty@10,0.1878
+NeuMF,10,Fairness,Fairness@10,0.966
+NeuMF,10,Serendipity,Serendipity@10,0.0225
+NeuMF,10,SerendipityUngated,SerendipityUngated@10,0.1081
+NeuMF,10,ProducerHDBFairness,ProducerHDBFairness@10,0.5396
+NeuMF,10,DOPM,DOPM@10,2.5593
+NeuMF,10,ProviderReach,ProviderReach@10,0.148
+NeuMF,10,CatalogCoverage,CatalogCoverage@10,0.148
+NeuMF,10,LongTailCoverage,LongTailCoverage@10,0.165
+NeuMF,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+NeuMF,10,ProviderGini,ProviderGini@10,0.8934
+NeuMF,10,ProviderExposureError,ProviderExposureError@10,0.001013
+NeuMF,10,ExposureGini,ExposureGini@10,0.8934
+NeuMF,10,JSDivergence,JSDivergence@10,0.6948
+NeuMF,10,GenreCoverage,GenreCoverage@10,0.8947
+NeuMF,10,SystemUtility,SystemUtility@10,0.1792
+NeuMF,15,Precision,Precision@15,0.1633
+NeuMF,15,Recall,Recall@15,0.2109
+NeuMF,15,NDCG,NDCG@15,0.2286
+NeuMF,15,MAP,MAP@15,0.0842
+NeuMF,15,F1,F1@15,0.1841
+NeuMF,15,Diversity,Diversity@15,0.9256
+NeuMF,15,ILD,ILD@15,0.8085
+NeuMF,15,GenreEntropy,GenreEntropy@15,0.905
+NeuMF,15,Explainability,Explainability@15,0.3892
+NeuMF,15,Novelty,Novelty@15,0.1927
+NeuMF,15,Fairness,Fairness@15,0.9701
+NeuMF,15,Serendipity,Serendipity@15,0.0336
+NeuMF,15,SerendipityUngated,SerendipityUngated@15,0.1108
+NeuMF,15,ProducerHDBFairness,ProducerHDBFairness@15,0.4956
+NeuMF,15,DOPM,DOPM@15,2.5856
+NeuMF,15,ProviderReach,ProviderReach@15,0.195
+NeuMF,15,CatalogCoverage,CatalogCoverage@15,0.195
+NeuMF,15,LongTailCoverage,LongTailCoverage@15,0.185
+NeuMF,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+NeuMF,15,ProviderGini,ProviderGini@15,0.8684
+NeuMF,15,ProviderExposureError,ProviderExposureError@15,0.000957
+NeuMF,15,ExposureGini,ExposureGini@15,0.8684
+NeuMF,15,JSDivergence,JSDivergence@15,0.6376
+NeuMF,15,GenreCoverage,GenreCoverage@15,0.9474
+NeuMF,15,SystemUtility,SystemUtility@15,0.2134
+NeuMF,20,Precision,Precision@20,0.1463
+NeuMF,20,Recall,Recall@20,0.2606
+NeuMF,20,NDCG,NDCG@20,0.2369
+NeuMF,20,MAP,MAP@20,0.0928
+NeuMF,20,F1,F1@20,0.1873
+NeuMF,20,Diversity,Diversity@20,0.9295
+NeuMF,20,ILD,ILD@20,0.8149
+NeuMF,20,GenreEntropy,GenreEntropy@20,0.8998
+NeuMF,20,Explainability,Explainability@20,0.3921
+NeuMF,20,Novelty,Novelty@20,0.1986
+NeuMF,20,Fairness,Fairness@20,0.9736
+NeuMF,20,Serendipity,Serendipity@20,0.0408
+NeuMF,20,SerendipityUngated,SerendipityUngated@20,0.1138
+NeuMF,20,ProducerHDBFairness,ProducerHDBFairness@20,0.4619
+NeuMF,20,DOPM,DOPM@20,2.5842
+NeuMF,20,ProviderReach,ProviderReach@20,0.2319
+NeuMF,20,CatalogCoverage,CatalogCoverage@20,0.2319
+NeuMF,20,LongTailCoverage,LongTailCoverage@20,0.2025
+NeuMF,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+NeuMF,20,ProviderGini,ProviderGini@20,0.8495
+NeuMF,20,ProviderExposureError,ProviderExposureError@20,0.000913
+NeuMF,20,ExposureGini,ExposureGini@20,0.8495
+NeuMF,20,JSDivergence,JSDivergence@20,0.5979
+NeuMF,20,GenreCoverage,GenreCoverage@20,0.9474
+NeuMF,20,SystemUtility,SystemUtility@20,0.2306
+NeuMF,25,Precision,Precision@25,0.139
+NeuMF,25,Recall,Recall@25,0.3042
+NeuMF,25,NDCG,NDCG@25,0.2485
+NeuMF,25,MAP,MAP@25,0.1002
+NeuMF,25,F1,F1@25,0.1908
+NeuMF,25,Diversity,Diversity@25,0.933
+NeuMF,25,ILD,ILD@25,0.8175
+NeuMF,25,GenreEntropy,GenreEntropy@25,0.8926
+NeuMF,25,Explainability,Explainability@25,0.3918
+NeuMF,25,Novelty,Novelty@25,0.2069
+NeuMF,25,Fairness,Fairness@25,0.9759
+NeuMF,25,Serendipity,Serendipity@25,0.0501
+NeuMF,25,SerendipityUngated,SerendipityUngated@25,0.1186
+NeuMF,25,ProducerHDBFairness,ProducerHDBFairness@25,0.4549
+NeuMF,25,DOPM,DOPM@25,2.5818
+NeuMF,25,ProviderReach,ProviderReach@25,0.2711
+NeuMF,25,CatalogCoverage,CatalogCoverage@25,0.2711
+NeuMF,25,LongTailCoverage,LongTailCoverage@25,0.229
+NeuMF,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+NeuMF,25,ProviderGini,ProviderGini@25,0.8287
+NeuMF,25,ProviderExposureError,ProviderExposureError@25,0.000867
+NeuMF,25,ExposureGini,ExposureGini@25,0.8287
+NeuMF,25,JSDivergence,JSDivergence@25,0.5591
+NeuMF,25,GenreCoverage,GenreCoverage@25,0.9474
+NeuMF,25,SystemUtility,SystemUtility@25,0.2478
+NeuMF,30,Precision,Precision@30,0.1333
+NeuMF,30,Recall,Recall@30,0.3686
+NeuMF,30,NDCG,NDCG@30,0.2648
+NeuMF,30,MAP,MAP@30,0.1088
+NeuMF,30,F1,F1@30,0.1958
+NeuMF,30,Diversity,Diversity@30,0.9361
+NeuMF,30,ILD,ILD@30,0.8189
+NeuMF,30,GenreEntropy,GenreEntropy@30,0.8883
+NeuMF,30,Explainability,Explainability@30,0.3914
+NeuMF,30,Novelty,Novelty@30,0.2097
+NeuMF,30,Fairness,Fairness@30,0.9765
+NeuMF,30,Serendipity,Serendipity@30,0.0584
+NeuMF,30,SerendipityUngated,SerendipityUngated@30,0.12
+NeuMF,30,ProducerHDBFairness,ProducerHDBFairness@30,0.4479
+NeuMF,30,DOPM,DOPM@30,2.5831
+NeuMF,30,ProviderReach,ProviderReach@30,0.3008
+NeuMF,30,CatalogCoverage,CatalogCoverage@30,0.3008
+NeuMF,30,LongTailCoverage,LongTailCoverage@30,0.2408
+NeuMF,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+NeuMF,30,ProviderGini,ProviderGini@30,0.8155
+NeuMF,30,ProviderExposureError,ProviderExposureError@30,0.000831
+NeuMF,30,ExposureGini,ExposureGini@30,0.8155
+NeuMF,30,JSDivergence,JSDivergence@30,0.5333
+NeuMF,30,GenreCoverage,GenreCoverage@30,0.9474
+NeuMF,30,SystemUtility,SystemUtility@30,0.2597
+CPFair,5,Precision,Precision@5,0.145
+CPFair,5,Recall,Recall@5,0.0611
+CPFair,5,NDCG,NDCG@5,0.1487
+CPFair,5,MAP,MAP@5,0.0244
+CPFair,5,F1,F1@5,0.086
+CPFair,5,Diversity,Diversity@5,0.9284
+CPFair,5,ILD,ILD@5,0.8188
+CPFair,5,GenreEntropy,GenreEntropy@5,0.9461
+CPFair,5,Explainability,Explainability@5,0.3685
+CPFair,5,Novelty,Novelty@5,0.164
+CPFair,5,Fairness,Fairness@5,0.9604
+CPFair,5,Serendipity,Serendipity@5,0.0101
+CPFair,5,SerendipityUngated,SerendipityUngated@5,0.096
+CPFair,5,ProducerHDBFairness,ProducerHDBFairness@5,0.6342
+CPFair,5,DOPM,DOPM@5,2.6023
+CPFair,5,ProviderReach,ProviderReach@5,0.0791
+CPFair,5,CatalogCoverage,CatalogCoverage@5,0.0791
+CPFair,5,LongTailCoverage,LongTailCoverage@5,0.125
+CPFair,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+CPFair,5,ProviderGini,ProviderGini@5,0.9403
+CPFair,5,ProviderExposureError,ProviderExposureError@5,0.001095
+CPFair,5,ExposureGini,ExposureGini@5,0.9403
+CPFair,5,JSDivergence,JSDivergence@5,0.8019
+CPFair,5,GenreCoverage,GenreCoverage@5,0.8947
+CPFair,5,SystemUtility,SystemUtility@5,0.1019
+CPFair,10,Precision,Precision@10,0.14
+CPFair,10,Recall,Recall@10,0.1058
+CPFair,10,NDCG,NDCG@10,0.158
+CPFair,10,MAP,MAP@10,0.0359
+CPFair,10,F1,F1@10,0.1205
+CPFair,10,Diversity,Diversity@10,0.9318
+CPFair,10,ILD,ILD@10,0.8119
+CPFair,10,GenreEntropy,GenreEntropy@10,0.9204
+CPFair,10,Explainability,Explainability@10,0.3676
+CPFair,10,Novelty,Novelty@10,0.1667
+CPFair,10,Fairness,Fairness@10,0.9667
+CPFair,10,Serendipity,Serendipity@10,0.0202
+CPFair,10,SerendipityUngated,SerendipityUngated@10,0.0983
+CPFair,10,ProducerHDBFairness,ProducerHDBFairness@10,0.5917
+CPFair,10,DOPM,DOPM@10,2.623
+CPFair,10,ProviderReach,ProviderReach@10,0.1284
+CPFair,10,CatalogCoverage,CatalogCoverage@10,0.1284
+CPFair,10,LongTailCoverage,LongTailCoverage@10,0.1225
+CPFair,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+CPFair,10,ProviderGini,ProviderGini@10,0.9141
+CPFair,10,ProviderExposureError,ProviderExposureError@10,0.001036
+CPFair,10,ExposureGini,ExposureGini@10,0.9141
+CPFair,10,JSDivergence,JSDivergence@10,0.7268
+CPFair,10,GenreCoverage,GenreCoverage@10,0.8947
+CPFair,10,SystemUtility,SystemUtility@10,0.143
+CPFair,15,Precision,Precision@15,0.13
+CPFair,15,Recall,Recall@15,0.1477
+CPFair,15,NDCG,NDCG@15,0.1635
+CPFair,15,MAP,MAP@15,0.0453
+CPFair,15,F1,F1@15,0.1383
+CPFair,15,Diversity,Diversity@15,0.931
+CPFair,15,ILD,ILD@15,0.8066
+CPFair,15,GenreEntropy,GenreEntropy@15,0.9005
+CPFair,15,Explainability,Explainability@15,0.3719
+CPFair,15,Novelty,Novelty@15,0.174
+CPFair,15,Fairness,Fairness@15,0.971
+CPFair,15,Serendipity,Serendipity@15,0.0287
+CPFair,15,SerendipityUngated,SerendipityUngated@15,0.1024
+CPFair,15,ProducerHDBFairness,ProducerHDBFairness@15,0.5712
+CPFair,15,DOPM,DOPM@15,2.5833
+CPFair,15,ProviderReach,ProviderReach@15,0.1641
+CPFair,15,CatalogCoverage,CatalogCoverage@15,0.1641
+CPFair,15,LongTailCoverage,LongTailCoverage@15,0.1333
+CPFair,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+CPFair,15,ProviderGini,ProviderGini@15,0.8942
+CPFair,15,ProviderExposureError,ProviderExposureError@15,0.000994
+CPFair,15,ExposureGini,ExposureGini@15,0.8942
+CPFair,15,JSDivergence,JSDivergence@15,0.6796
+CPFair,15,GenreCoverage,GenreCoverage@15,0.9474
+CPFair,15,SystemUtility,SystemUtility@15,0.1694
+CPFair,20,Precision,Precision@20,0.115
+CPFair,20,Recall,Recall@20,0.1752
+CPFair,20,NDCG,NDCG@20,0.1652
+CPFair,20,MAP,MAP@20,0.0496
+CPFair,20,F1,F1@20,0.1389
+CPFair,20,Diversity,Diversity@20,0.9294
+CPFair,20,ILD,ILD@20,0.8082
+CPFair,20,GenreEntropy,GenreEntropy@20,0.8903
+CPFair,20,Explainability,Explainability@20,0.3744
+CPFair,20,Novelty,Novelty@20,0.1828
+CPFair,20,Fairness,Fairness@20,0.9723
+CPFair,20,Serendipity,Serendipity@20,0.0336
+CPFair,20,SerendipityUngated,SerendipityUngated@20,0.1071
+CPFair,20,ProducerHDBFairness,ProducerHDBFairness@20,0.5643
+CPFair,20,DOPM,DOPM@20,2.5801
+CPFair,20,ProviderReach,ProviderReach@20,0.1956
+CPFair,20,CatalogCoverage,CatalogCoverage@20,0.1956
+CPFair,20,LongTailCoverage,LongTailCoverage@20,0.1613
+CPFair,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+CPFair,20,ProviderGini,ProviderGini@20,0.8755
+CPFair,20,ProviderExposureError,ProviderExposureError@20,0.000956
+CPFair,20,ExposureGini,ExposureGini@20,0.8755
+CPFair,20,JSDivergence,JSDivergence@20,0.6413
+CPFair,20,GenreCoverage,GenreCoverage@20,0.9474
+CPFair,20,SystemUtility,SystemUtility@20,0.1845
+CPFair,25,Precision,Precision@25,0.106
+CPFair,25,Recall,Recall@25,0.1888
+CPFair,25,NDCG,NDCG@25,0.1658
+CPFair,25,MAP,MAP@25,0.0533
+CPFair,25,F1,F1@25,0.1358
+CPFair,25,Diversity,Diversity@25,0.9302
+CPFair,25,ILD,ILD@25,0.8158
+CPFair,25,GenreEntropy,GenreEntropy@25,0.8907
+CPFair,25,Explainability,Explainability@25,0.3751
+CPFair,25,Novelty,Novelty@25,0.1895
+CPFair,25,Fairness,Fairness@25,0.9741
+CPFair,25,Serendipity,Serendipity@25,0.0404
+CPFair,25,SerendipityUngated,SerendipityUngated@25,0.1109
+CPFair,25,ProducerHDBFairness,ProducerHDBFairness@25,0.5516
+CPFair,25,DOPM,DOPM@25,2.5955
+CPFair,25,ProviderReach,ProviderReach@25,0.2206
+CPFair,25,CatalogCoverage,CatalogCoverage@25,0.2206
+CPFair,25,LongTailCoverage,LongTailCoverage@25,0.192
+CPFair,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+CPFair,25,ProviderGini,ProviderGini@25,0.8626
+CPFair,25,ProviderExposureError,ProviderExposureError@25,0.000927
+CPFair,25,ExposureGini,ExposureGini@25,0.8626
+CPFair,25,JSDivergence,JSDivergence@25,0.6146
+CPFair,25,GenreCoverage,GenreCoverage@25,0.9474
+CPFair,25,SystemUtility,SystemUtility@25,0.1914
+CPFair,30,Precision,Precision@30,0.1033
+CPFair,30,Recall,Recall@30,0.2171
+CPFair,30,NDCG,NDCG@30,0.1728
+CPFair,30,MAP,MAP@30,0.0584
+CPFair,30,F1,F1@30,0.14
+CPFair,30,Diversity,Diversity@30,0.9284
+CPFair,30,ILD,ILD@30,0.8134
+CPFair,30,GenreEntropy,GenreEntropy@30,0.8834
+CPFair,30,Explainability,Explainability@30,0.3802
+CPFair,30,Novelty,Novelty@30,0.2053
+CPFair,30,Fairness,Fairness@30,0.9747
+CPFair,30,Serendipity,Serendipity@30,0.0502
+CPFair,30,SerendipityUngated,SerendipityUngated@30,0.1192
+CPFair,30,ProducerHDBFairness,ProducerHDBFairness@30,0.5423
+CPFair,30,DOPM,DOPM@30,2.5873
+CPFair,30,ProviderReach,ProviderReach@30,0.2622
+CPFair,30,CatalogCoverage,CatalogCoverage@30,0.2622
+CPFair,30,LongTailCoverage,LongTailCoverage@30,0.2617
+CPFair,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+CPFair,30,ProviderGini,ProviderGini@30,0.8408
+CPFair,30,ProviderExposureError,ProviderExposureError@30,0.000877
+CPFair,30,ExposureGini,ExposureGini@30,0.8408
+CPFair,30,JSDivergence,JSDivergence@30,0.5731
+CPFair,30,GenreCoverage,GenreCoverage@30,0.9474
+CPFair,30,SystemUtility,SystemUtility@30,0.2076
+FairRec,5,Precision,Precision@5,0.155
+FairRec,5,Recall,Recall@5,0.0691
+FairRec,5,NDCG,NDCG@5,0.2039
+FairRec,5,MAP,MAP@5,0.0549
+FairRec,5,F1,F1@5,0.0956
+FairRec,5,Diversity,Diversity@5,0.8931
+FairRec,5,ILD,ILD@5,0.7886
+FairRec,5,GenreEntropy,GenreEntropy@5,0.9336
+FairRec,5,Explainability,Explainability@5,0.4034
+FairRec,5,Novelty,Novelty@5,0.2437
+FairRec,5,Fairness,Fairness@5,0.9546
+FairRec,5,Serendipity,Serendipity@5,0.014
+FairRec,5,SerendipityUngated,SerendipityUngated@5,0.1396
+FairRec,5,ProducerHDBFairness,ProducerHDBFairness@5,0.6405
+FairRec,5,DOPM,DOPM@5,2.6521
+FairRec,5,ProviderReach,ProviderReach@5,0.0969
+FairRec,5,CatalogCoverage,CatalogCoverage@5,0.0969
+FairRec,5,LongTailCoverage,LongTailCoverage@5,0.345
+FairRec,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+FairRec,5,ProviderGini,ProviderGini@5,0.9176
+FairRec,5,ProviderExposureError,ProviderExposureError@5,0.001074
+FairRec,5,ExposureGini,ExposureGini@5,0.9176
+FairRec,5,JSDivergence,JSDivergence@5,0.767
+FairRec,5,GenreCoverage,GenreCoverage@5,0.9474
+FairRec,5,SystemUtility,SystemUtility@5,0.1269
+FairRec,10,Precision,Precision@10,0.0825
+FairRec,10,Recall,Recall@10,0.0719
+FairRec,10,NDCG,NDCG@10,0.1539
+FairRec,10,MAP,MAP@10,0.0555
+FairRec,10,F1,F1@10,0.0769
+FairRec,10,Diversity,Diversity@10,0.8986
+FairRec,10,ILD,ILD@10,0.797
+FairRec,10,GenreEntropy,GenreEntropy@10,0.9088
+FairRec,10,Explainability,Explainability@10,0.4039
+FairRec,10,Novelty,Novelty@10,0.3585
+FairRec,10,Fairness,Fairness@10,0.9634
+FairRec,10,Serendipity,Serendipity@10,0.0157
+FairRec,10,SerendipityUngated,SerendipityUngated@10,0.2105
+FairRec,10,ProducerHDBFairness,ProducerHDBFairness@10,0.5834
+FairRec,10,DOPM,DOPM@10,2.6019
+FairRec,10,ProviderReach,ProviderReach@10,0.1944
+FairRec,10,CatalogCoverage,CatalogCoverage@10,0.1944
+FairRec,10,LongTailCoverage,LongTailCoverage@10,0.6525
+FairRec,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+FairRec,10,ProviderGini,ProviderGini@10,0.8347
+FairRec,10,ProviderExposureError,ProviderExposureError@10,0.000958
+FairRec,10,ExposureGini,ExposureGini@10,0.8347
+FairRec,10,JSDivergence,JSDivergence@10,0.6237
+FairRec,10,GenreCoverage,GenreCoverage@10,0.9474
+FairRec,10,SystemUtility,SystemUtility@10,0.1493
+FairRec,15,Precision,Precision@15,0.055
+FairRec,15,Recall,Recall@15,0.0719
+FairRec,15,NDCG,NDCG@15,0.1348
+FairRec,15,MAP,MAP@15,0.0555
+FairRec,15,F1,F1@15,0.0623
+FairRec,15,Diversity,Diversity@15,0.9165
+FairRec,15,ILD,ILD@15,0.8064
+FairRec,15,GenreEntropy,GenreEntropy@15,0.8878
+FairRec,15,Explainability,Explainability@15,0.3934
+FairRec,15,Novelty,Novelty@15,0.5008
+FairRec,15,Fairness,Fairness@15,0.969
+FairRec,15,Serendipity,Serendipity@15,0.0157
+FairRec,15,SerendipityUngated,SerendipityUngated@15,0.2913
+FairRec,15,ProducerHDBFairness,ProducerHDBFairness@15,0.5047
+FairRec,15,DOPM,DOPM@15,2.6039
+FairRec,15,ProviderReach,ProviderReach@15,0.2717
+FairRec,15,CatalogCoverage,CatalogCoverage@15,0.2717
+FairRec,15,LongTailCoverage,LongTailCoverage@15,0.7683
+FairRec,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+FairRec,15,ProviderGini,ProviderGini@15,0.7802
+FairRec,15,ProviderExposureError,ProviderExposureError@15,0.000866
+FairRec,15,ExposureGini,ExposureGini@15,0.7802
+FairRec,15,JSDivergence,JSDivergence@15,0.5365
+FairRec,15,GenreCoverage,GenreCoverage@15,1.0
+FairRec,15,SystemUtility,SystemUtility@15,0.1387
+FairRec,20,Precision,Precision@20,0.09
+FairRec,20,Recall,Recall@20,0.1509
+FairRec,20,NDCG,NDCG@20,0.1711
+FairRec,20,MAP,MAP@20,0.0662
+FairRec,20,F1,F1@20,0.1127
+FairRec,20,Diversity,Diversity@20,0.9334
+FairRec,20,ILD,ILD@20,0.8078
+FairRec,20,GenreEntropy,GenreEntropy@20,0.8766
+FairRec,20,Explainability,Explainability@20,0.3856
+FairRec,20,Novelty,Novelty@20,0.408
+FairRec,20,Fairness,Fairness@20,0.9712
+FairRec,20,Serendipity,Serendipity@20,0.0258
+FairRec,20,SerendipityUngated,SerendipityUngated@20,0.236
+FairRec,20,ProducerHDBFairness,ProducerHDBFairness@20,0.4097
+FairRec,20,DOPM,DOPM@20,2.5954
+FairRec,20,ProviderReach,ProviderReach@20,0.3151
+FairRec,20,CatalogCoverage,CatalogCoverage@20,0.3151
+FairRec,20,LongTailCoverage,LongTailCoverage@20,0.5813
+FairRec,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+FairRec,20,ProviderGini,ProviderGini@20,0.7669
+FairRec,20,ProviderExposureError,ProviderExposureError@20,0.000814
+FairRec,20,ExposureGini,ExposureGini@20,0.7669
+FairRec,20,JSDivergence,JSDivergence@20,0.4999
+FairRec,20,GenreCoverage,GenreCoverage@20,1.0
+FairRec,20,SystemUtility,SystemUtility@20,0.2114
+FairRec,25,Precision,Precision@25,0.104
+FairRec,25,Recall,Recall@25,0.2513
+FairRec,25,NDCG,NDCG@25,0.2039
+FairRec,25,MAP,MAP@25,0.0766
+FairRec,25,F1,F1@25,0.1471
+FairRec,25,Diversity,Diversity@25,0.9394
+FairRec,25,ILD,ILD@25,0.8076
+FairRec,25,GenreEntropy,GenreEntropy@25,0.8721
+FairRec,25,Explainability,Explainability@25,0.3807
+FairRec,25,Novelty,Novelty@25,0.3562
+FairRec,25,Fairness,Fairness@25,0.9729
+FairRec,25,Serendipity,Serendipity@25,0.0364
+FairRec,25,SerendipityUngated,SerendipityUngated@25,0.2058
+FairRec,25,ProducerHDBFairness,ProducerHDBFairness@25,0.3579
+FairRec,25,DOPM,DOPM@25,2.5917
+FairRec,25,ProviderReach,ProviderReach@25,0.3383
+FairRec,25,CatalogCoverage,CatalogCoverage@25,0.3383
+FairRec,25,LongTailCoverage,LongTailCoverage@25,0.477
+FairRec,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+FairRec,25,ProviderGini,ProviderGini@25,0.7726
+FairRec,25,ProviderExposureError,ProviderExposureError@25,0.000787
+FairRec,25,ExposureGini,ExposureGini@25,0.7726
+FairRec,25,JSDivergence,JSDivergence@25,0.4889
+FairRec,25,GenreCoverage,GenreCoverage@25,1.0
+FairRec,25,SystemUtility,SystemUtility@25,0.2454
+FairRec,30,Precision,Precision@30,0.105
+FairRec,30,Recall,Recall@30,0.2804
+FairRec,30,NDCG,NDCG@30,0.2137
+FairRec,30,MAP,MAP@30,0.0817
+FairRec,30,F1,F1@30,0.1528
+FairRec,30,Diversity,Diversity@30,0.942
+FairRec,30,ILD,ILD@30,0.8113
+FairRec,30,GenreEntropy,GenreEntropy@30,0.8719
+FairRec,30,Explainability,Explainability@30,0.3778
+FairRec,30,Novelty,Novelty@30,0.3237
+FairRec,30,Fairness,Fairness@30,0.975
+FairRec,30,Serendipity,Serendipity@30,0.0432
+FairRec,30,SerendipityUngated,SerendipityUngated@30,0.1873
+FairRec,30,ProducerHDBFairness,ProducerHDBFairness@30,0.326
+FairRec,30,DOPM,DOPM@30,2.597
+FairRec,30,ProviderReach,ProviderReach@30,0.3662
+FairRec,30,CatalogCoverage,CatalogCoverage@30,0.3662
+FairRec,30,LongTailCoverage,LongTailCoverage@30,0.4125
+FairRec,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+FairRec,30,ProviderGini,ProviderGini@30,0.7701
+FairRec,30,ProviderExposureError,ProviderExposureError@30,0.000754
+FairRec,30,ExposureGini,ExposureGini@30,0.7701
+FairRec,30,JSDivergence,JSDivergence@30,0.4733
+FairRec,30,GenreCoverage,GenreCoverage@30,1.0
+FairRec,30,SystemUtility,SystemUtility@30,0.2517
+FairRec+,5,Precision,Precision@5,0.14
+FairRec+,5,Recall,Recall@5,0.0473
+FairRec+,5,NDCG,NDCG@5,0.1844
+FairRec+,5,MAP,MAP@5,0.0411
+FairRec+,5,F1,F1@5,0.0707
+FairRec+,5,Diversity,Diversity@5,0.9077
+FairRec+,5,ILD,ILD@5,0.8003
+FairRec+,5,GenreEntropy,GenreEntropy@5,0.9383
+FairRec+,5,Explainability,Explainability@5,0.4117
+FairRec+,5,Novelty,Novelty@5,0.2642
+FairRec+,5,Fairness,Fairness@5,0.9585
+FairRec+,5,Serendipity,Serendipity@5,0.0125
+FairRec+,5,SerendipityUngated,SerendipityUngated@5,0.15
+FairRec+,5,ProducerHDBFairness,ProducerHDBFairness@5,0.6642
+FairRec+,5,DOPM,DOPM@5,2.6193
+FairRec+,5,ProviderReach,ProviderReach@5,0.0975
+FairRec+,5,CatalogCoverage,CatalogCoverage@5,0.0975
+FairRec+,5,LongTailCoverage,LongTailCoverage@5,0.42
+FairRec+,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+FairRec+,5,ProviderGini,ProviderGini@5,0.9168
+FairRec+,5,ProviderExposureError,ProviderExposureError@5,0.001073
+FairRec+,5,ExposureGini,ExposureGini@5,0.9168
+FairRec+,5,JSDivergence,JSDivergence@5,0.7659
+FairRec+,5,GenreCoverage,GenreCoverage@5,0.9474
+FairRec+,5,SystemUtility,SystemUtility@5,0.1103
+FairRec+,10,Precision,Precision@10,0.0775
+FairRec+,10,Recall,Recall@10,0.0512
+FairRec+,10,NDCG,NDCG@10,0.1372
+FairRec+,10,MAP,MAP@10,0.0421
+FairRec+,10,F1,F1@10,0.0616
+FairRec+,10,Diversity,Diversity@10,0.9003
+FairRec+,10,ILD,ILD@10,0.7935
+FairRec+,10,GenreEntropy,GenreEntropy@10,0.9081
+FairRec+,10,Explainability,Explainability@10,0.4068
+FairRec+,10,Novelty,Novelty@10,0.3797
+FairRec+,10,Fairness,Fairness@10,0.9636
+FairRec+,10,Serendipity,Serendipity@10,0.0158
+FairRec+,10,SerendipityUngated,SerendipityUngated@10,0.2234
+FairRec+,10,ProducerHDBFairness,ProducerHDBFairness@10,0.5916
+FairRec+,10,DOPM,DOPM@10,2.576
+FairRec+,10,ProviderReach,ProviderReach@10,0.201
+FairRec+,10,CatalogCoverage,CatalogCoverage@10,0.201
+FairRec+,10,LongTailCoverage,LongTailCoverage@10,0.7
+FairRec+,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+FairRec+,10,ProviderGini,ProviderGini@10,0.8253
+FairRec+,10,ProviderExposureError,ProviderExposureError@10,0.00095
+FairRec+,10,ExposureGini,ExposureGini@10,0.8253
+FairRec+,10,JSDivergence,JSDivergence@10,0.6144
+FairRec+,10,GenreCoverage,GenreCoverage@10,0.9474
+FairRec+,10,SystemUtility,SystemUtility@10,0.1305
+FairRec+,15,Precision,Precision@15,0.06
+FairRec+,15,Recall,Recall@15,0.0641
+FairRec+,15,NDCG,NDCG@15,0.1247
+FairRec+,15,MAP,MAP@15,0.0434
+FairRec+,15,F1,F1@15,0.062
+FairRec+,15,Diversity,Diversity@15,0.9201
+FairRec+,15,ILD,ILD@15,0.7982
+FairRec+,15,GenreEntropy,GenreEntropy@15,0.8846
+FairRec+,15,Explainability,Explainability@15,0.4003
+FairRec+,15,Novelty,Novelty@15,0.4803
+FairRec+,15,Fairness,Fairness@15,0.9679
+FairRec+,15,Serendipity,Serendipity@15,0.0168
+FairRec+,15,SerendipityUngated,SerendipityUngated@15,0.2845
+FairRec+,15,ProducerHDBFairness,ProducerHDBFairness@15,0.5016
+FairRec+,15,DOPM,DOPM@15,2.5221
+FairRec+,15,ProviderReach,ProviderReach@15,0.2937
+FairRec+,15,CatalogCoverage,CatalogCoverage@15,0.2937
+FairRec+,15,LongTailCoverage,LongTailCoverage@15,0.7467
+FairRec+,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+FairRec+,15,ProviderGini,ProviderGini@15,0.7498
+FairRec+,15,ProviderExposureError,ProviderExposureError@15,0.00084
+FairRec+,15,ExposureGini,ExposureGini@15,0.7498
+FairRec+,15,JSDivergence,JSDivergence@15,0.5094
+FairRec+,15,GenreCoverage,GenreCoverage@15,0.9474
+FairRec+,15,SystemUtility,SystemUtility@15,0.1418
+FairRec+,20,Precision,Precision@20,0.0938
+FairRec+,20,Recall,Recall@20,0.1494
+FairRec+,20,NDCG,NDCG@20,0.1616
+FairRec+,20,MAP,MAP@20,0.0542
+FairRec+,20,F1,F1@20,0.1152
+FairRec+,20,Diversity,Diversity@20,0.9346
+FairRec+,20,ILD,ILD@20,0.8012
+FairRec+,20,GenreEntropy,GenreEntropy@20,0.8727
+FairRec+,20,Explainability,Explainability@20,0.3902
+FairRec+,20,Novelty,Novelty@20,0.3945
+FairRec+,20,Fairness,Fairness@20,0.9702
+FairRec+,20,Serendipity,Serendipity@20,0.0275
+FairRec+,20,SerendipityUngated,SerendipityUngated@20,0.2336
+FairRec+,20,ProducerHDBFairness,ProducerHDBFairness@20,0.4121
+FairRec+,20,DOPM,DOPM@20,2.5366
+FairRec+,20,ProviderReach,ProviderReach@20,0.3389
+FairRec+,20,CatalogCoverage,CatalogCoverage@20,0.3389
+FairRec+,20,LongTailCoverage,LongTailCoverage@20,0.5663
+FairRec+,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+FairRec+,20,ProviderGini,ProviderGini@20,0.7409
+FairRec+,20,ProviderExposureError,ProviderExposureError@20,0.000786
+FairRec+,20,ExposureGini,ExposureGini@20,0.7409
+FairRec+,20,JSDivergence,JSDivergence@20,0.475
+FairRec+,20,GenreCoverage,GenreCoverage@20,0.9474
+FairRec+,20,SystemUtility,SystemUtility@20,0.2211
+FairRec+,25,Precision,Precision@25,0.106
+FairRec+,25,Recall,Recall@25,0.2365
+FairRec+,25,NDCG,NDCG@25,0.1903
+FairRec+,25,MAP,MAP@25,0.0642
+FairRec+,25,F1,F1@25,0.1464
+FairRec+,25,Diversity,Diversity@25,0.9397
+FairRec+,25,ILD,ILD@25,0.8034
+FairRec+,25,GenreEntropy,GenreEntropy@25,0.8739
+FairRec+,25,Explainability,Explainability@25,0.3835
+FairRec+,25,Novelty,Novelty@25,0.3453
+FairRec+,25,Fairness,Fairness@25,0.9719
+FairRec+,25,Serendipity,Serendipity@25,0.0376
+FairRec+,25,SerendipityUngated,SerendipityUngated@25,0.2044
+FairRec+,25,ProducerHDBFairness,ProducerHDBFairness@25,0.361
+FairRec+,25,DOPM,DOPM@25,2.5472
+FairRec+,25,ProviderReach,ProviderReach@25,0.3621
+FairRec+,25,CatalogCoverage,CatalogCoverage@25,0.3621
+FairRec+,25,LongTailCoverage,LongTailCoverage@25,0.466
+FairRec+,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+FairRec+,25,ProviderGini,ProviderGini@25,0.7516
+FairRec+,25,ProviderExposureError,ProviderExposureError@25,0.000759
+FairRec+,25,ExposureGini,ExposureGini@25,0.7516
+FairRec+,25,JSDivergence,JSDivergence@25,0.4666
+FairRec+,25,GenreCoverage,GenreCoverage@25,0.9474
+FairRec+,25,SystemUtility,SystemUtility@25,0.2524
+FairRec+,30,Precision,Precision@30,0.1075
+FairRec+,30,Recall,Recall@30,0.2714
+FairRec+,30,NDCG,NDCG@30,0.2018
+FairRec+,30,MAP,MAP@30,0.0703
+FairRec+,30,F1,F1@30,0.154
+FairRec+,30,Diversity,Diversity@30,0.9423
+FairRec+,30,ILD,ILD@30,0.8084
+FairRec+,30,GenreEntropy,GenreEntropy@30,0.8714
+FairRec+,30,Explainability,Explainability@30,0.3806
+FairRec+,30,Novelty,Novelty@30,0.315
+FairRec+,30,Fairness,Fairness@30,0.9744
+FairRec+,30,Serendipity,Serendipity@30,0.0449
+FairRec+,30,SerendipityUngated,SerendipityUngated@30,0.1866
+FairRec+,30,ProducerHDBFairness,ProducerHDBFairness@30,0.3296
+FairRec+,30,DOPM,DOPM@30,2.5558
+FairRec+,30,ProviderReach,ProviderReach@30,0.3882
+FairRec+,30,CatalogCoverage,CatalogCoverage@30,0.3882
+FairRec+,30,LongTailCoverage,LongTailCoverage@30,0.4042
+FairRec+,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+FairRec+,30,ProviderGini,ProviderGini@30,0.7534
+FairRec+,30,ProviderExposureError,ProviderExposureError@30,0.000727
+FairRec+,30,ExposureGini,ExposureGini@30,0.7534
+FairRec+,30,JSDivergence,JSDivergence@30,0.4548
+FairRec+,30,GenreCoverage,GenreCoverage@30,0.9474
+FairRec+,30,SystemUtility,SystemUtility@30,0.2592
+FairSort,5,Precision,Precision@5,0.15
+FairSort,5,Recall,Recall@5,0.0504
+FairSort,5,NDCG,NDCG@5,0.1407
+FairSort,5,MAP,MAP@5,0.0296
+FairSort,5,F1,F1@5,0.0754
+FairSort,5,Diversity,Diversity@5,0.891
+FairSort,5,ILD,ILD@5,0.7604
+FairSort,5,GenreEntropy,GenreEntropy@5,0.9236
+FairSort,5,Explainability,Explainability@5,0.3757
+FairSort,5,Novelty,Novelty@5,0.1744
+FairSort,5,Fairness,Fairness@5,0.9513
+FairSort,5,Serendipity,Serendipity@5,0.0106
+FairSort,5,SerendipityUngated,SerendipityUngated@5,0.1011
+FairSort,5,ProducerHDBFairness,ProducerHDBFairness@5,0.6621
+FairSort,5,DOPM,DOPM@5,2.6805
+FairSort,5,ProviderReach,ProviderReach@5,0.0559
+FairSort,5,CatalogCoverage,CatalogCoverage@5,0.0559
+FairSort,5,LongTailCoverage,LongTailCoverage@5,0.13
+FairSort,5,MeanProviderExposure,MeanProviderExposure@5,0.000595
+FairSort,5,ProviderGini,ProviderGini@5,0.9652
+FairSort,5,ProviderExposureError,ProviderExposureError@5,0.001123
+FairSort,5,ExposureGini,ExposureGini@5,0.9652
+FairSort,5,JSDivergence,JSDivergence@5,0.8513
+FairSort,5,GenreCoverage,GenreCoverage@5,0.8947
+FairSort,5,SystemUtility,SystemUtility@5,0.0697
+FairSort,10,Precision,Precision@10,0.1375
+FairSort,10,Recall,Recall@10,0.1036
+FairSort,10,NDCG,NDCG@10,0.1521
+FairSort,10,MAP,MAP@10,0.0418
+FairSort,10,F1,F1@10,0.1182
+FairSort,10,Diversity,Diversity@10,0.9145
+FairSort,10,ILD,ILD@10,0.7777
+FairSort,10,GenreEntropy,GenreEntropy@10,0.8982
+FairSort,10,Explainability,Explainability@10,0.3718
+FairSort,10,Novelty,Novelty@10,0.1799
+FairSort,10,Fairness,Fairness@10,0.9625
+FairSort,10,Serendipity,Serendipity@10,0.0214
+FairSort,10,SerendipityUngated,SerendipityUngated@10,0.1062
+FairSort,10,ProducerHDBFairness,ProducerHDBFairness@10,0.6167
+FairSort,10,DOPM,DOPM@10,2.6124
+FairSort,10,ProviderReach,ProviderReach@10,0.0927
+FairSort,10,CatalogCoverage,CatalogCoverage@10,0.0927
+FairSort,10,LongTailCoverage,LongTailCoverage@10,0.1025
+FairSort,10,MeanProviderExposure,MeanProviderExposure@10,0.000595
+FairSort,10,ProviderGini,ProviderGini@10,0.9436
+FairSort,10,ProviderExposureError,ProviderExposureError@10,0.001079
+FairSort,10,ExposureGini,ExposureGini@10,0.9436
+FairSort,10,JSDivergence,JSDivergence@10,0.7866
+FairSort,10,GenreCoverage,GenreCoverage@10,0.8947
+FairSort,10,SystemUtility,SystemUtility@10,0.1101
+FairSort,15,Precision,Precision@15,0.1267
+FairSort,15,Recall,Recall@15,0.1618
+FairSort,15,NDCG,NDCG@15,0.1636
+FairSort,15,MAP,MAP@15,0.0508
+FairSort,15,F1,F1@15,0.1421
+FairSort,15,Diversity,Diversity@15,0.9191
+FairSort,15,ILD,ILD@15,0.7808
+FairSort,15,GenreEntropy,GenreEntropy@15,0.8725
+FairSort,15,Explainability,Explainability@15,0.3763
+FairSort,15,Novelty,Novelty@15,0.187
+FairSort,15,Fairness,Fairness@15,0.9668
+FairSort,15,Serendipity,Serendipity@15,0.0302
+FairSort,15,SerendipityUngated,SerendipityUngated@15,0.1101
+FairSort,15,ProducerHDBFairness,ProducerHDBFairness@15,0.5966
+FairSort,15,DOPM,DOPM@15,2.5578
+FairSort,15,ProviderReach,ProviderReach@15,0.1231
+FairSort,15,CatalogCoverage,CatalogCoverage@15,0.1231
+FairSort,15,LongTailCoverage,LongTailCoverage@15,0.1233
+FairSort,15,MeanProviderExposure,MeanProviderExposure@15,0.000595
+FairSort,15,ProviderGini,ProviderGini@15,0.9269
+FairSort,15,ProviderExposureError,ProviderExposureError@15,0.001043
+FairSort,15,ExposureGini,ExposureGini@15,0.9269
+FairSort,15,JSDivergence,JSDivergence@15,0.7417
+FairSort,15,GenreCoverage,GenreCoverage@15,0.9474
+FairSort,15,SystemUtility,SystemUtility@15,0.1379
+FairSort,20,Precision,Precision@20,0.125
+FairSort,20,Recall,Recall@20,0.2114
+FairSort,20,NDCG,NDCG@20,0.1789
+FairSort,20,MAP,MAP@20,0.0594
+FairSort,20,F1,F1@20,0.1571
+FairSort,20,Diversity,Diversity@20,0.9244
+FairSort,20,ILD,ILD@20,0.7885
+FairSort,20,GenreEntropy,GenreEntropy@20,0.8593
+FairSort,20,Explainability,Explainability@20,0.3767
+FairSort,20,Novelty,Novelty@20,0.1923
+FairSort,20,Fairness,Fairness@20,0.9701
+FairSort,20,Serendipity,Serendipity@20,0.0402
+FairSort,20,SerendipityUngated,SerendipityUngated@20,0.1133
+FairSort,20,ProducerHDBFairness,ProducerHDBFairness@20,0.5679
+FairSort,20,DOPM,DOPM@20,2.5728
+FairSort,20,ProviderReach,ProviderReach@20,0.1468
+FairSort,20,CatalogCoverage,CatalogCoverage@20,0.1468
+FairSort,20,LongTailCoverage,LongTailCoverage@20,0.1425
+FairSort,20,MeanProviderExposure,MeanProviderExposure@20,0.000595
+FairSort,20,ProviderGini,ProviderGini@20,0.9148
+FairSort,20,ProviderExposureError,ProviderExposureError@20,0.001014
+FairSort,20,ExposureGini,ExposureGini@20,0.9148
+FairSort,20,JSDivergence,JSDivergence@20,0.7108
+FairSort,20,GenreCoverage,GenreCoverage@20,0.9474
+FairSort,20,SystemUtility,SystemUtility@20,0.1568
+FairSort,25,Precision,Precision@25,0.124
+FairSort,25,Recall,Recall@25,0.2503
+FairSort,25,NDCG,NDCG@25,0.1921
+FairSort,25,MAP,MAP@25,0.0664
+FairSort,25,F1,F1@25,0.1658
+FairSort,25,Diversity,Diversity@25,0.9274
+FairSort,25,ILD,ILD@25,0.7971
+FairSort,25,GenreEntropy,GenreEntropy@25,0.8525
+FairSort,25,Explainability,Explainability@25,0.3756
+FairSort,25,Novelty,Novelty@25,0.1981
+FairSort,25,Fairness,Fairness@25,0.9739
+FairSort,25,Serendipity,Serendipity@25,0.0513
+FairSort,25,SerendipityUngated,SerendipityUngated@25,0.1174
+FairSort,25,ProducerHDBFairness,ProducerHDBFairness@25,0.5496
+FairSort,25,DOPM,DOPM@25,2.5703
+FairSort,25,ProviderReach,ProviderReach@25,0.176
+FairSort,25,CatalogCoverage,CatalogCoverage@25,0.176
+FairSort,25,LongTailCoverage,LongTailCoverage@25,0.168
+FairSort,25,MeanProviderExposure,MeanProviderExposure@25,0.000595
+FairSort,25,ProviderGini,ProviderGini@25,0.899
+FairSort,25,ProviderExposureError,ProviderExposureError@25,0.00098
+FairSort,25,ExposureGini,ExposureGini@25,0.899
+FairSort,25,JSDivergence,JSDivergence@25,0.6751
+FairSort,25,GenreCoverage,GenreCoverage@25,0.9474
+FairSort,25,SystemUtility,SystemUtility@25,0.1769
+FairSort,30,Precision,Precision@30,0.1175
+FairSort,30,Recall,Recall@30,0.2707
+FairSort,30,NDCG,NDCG@30,0.1972
+FairSort,30,MAP,MAP@30,0.0709
+FairSort,30,F1,F1@30,0.1639
+FairSort,30,Diversity,Diversity@30,0.9304
+FairSort,30,ILD,ILD@30,0.8018
+FairSort,30,GenreEntropy,GenreEntropy@30,0.8551
+FairSort,30,Explainability,Explainability@30,0.3761
+FairSort,30,Novelty,Novelty@30,0.2027
+FairSort,30,Fairness,Fairness@30,0.9764
+FairSort,30,Serendipity,Serendipity@30,0.0602
+FairSort,30,SerendipityUngated,SerendipityUngated@30,0.12
+FairSort,30,ProducerHDBFairness,ProducerHDBFairness@30,0.5361
+FairSort,30,DOPM,DOPM@30,2.5675
+FairSort,30,ProviderReach,ProviderReach@30,0.2045
+FairSort,30,CatalogCoverage,CatalogCoverage@30,0.2045
+FairSort,30,LongTailCoverage,LongTailCoverage@30,0.185
+FairSort,30,MeanProviderExposure,MeanProviderExposure@30,0.000595
+FairSort,30,ProviderGini,ProviderGini@30,0.8851
+FairSort,30,ProviderExposureError,ProviderExposureError@30,0.000946
+FairSort,30,ExposureGini,ExposureGini@30,0.8851
+FairSort,30,JSDivergence,JSDivergence@30,0.644
+FairSort,30,GenreCoverage,GenreCoverage@30,0.9474
+FairSort,30,SystemUtility,SystemUtility@30,0.1895
