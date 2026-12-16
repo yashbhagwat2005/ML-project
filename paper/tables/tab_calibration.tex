@@ -1,0 +1,10 @@
+\begin{tabular}{lccp{7.2cm}}
+\toprule
+Parameter & Default & Calibrated & Estimated from \\
+\midrule
+Score boost $\delta$ & 0.099 & 0.018 & 95th percentile over eligible providers of the mean over-prediction $\hat{s} - r$ \\
+Quality drop $q$ & 0.126 & 0.114 & True-quality gap of the 10\% of videos with the highest short-play share \\
+Catch rate $a$ & 0.800 & 0.654 & Behavioural-signal detector, provider AUC 0.80 \\
+False-flag rate $f$ & 0.100 & 0.196 & Operating point: largest $a - f$ with $f \leq 0.2$ \\
+\bottomrule
+\end{tabular}

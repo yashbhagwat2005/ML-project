@@ -1,0 +1,16 @@
+\begin{tabular}{lcccccc}
+\toprule
+Method & AUC$_{\text{TU}}\uparrow$ & Late NDCG$\uparrow$ & Round-0 NDCG$\uparrow$ & $x(T)\uparrow$ & $\bar x\uparrow$ & Decep.\ gap$\downarrow$ \\
+\midrule
+SA-NSGA-II (ours) & \textbf{0.791} {\scriptsize$\pm$0.030} & \textbf{0.779} {\scriptsize$\pm$0.073} & 0.815 {\scriptsize$\pm$0.021} & 0.357 {\scriptsize$\pm$0.127} & 0.384 {\scriptsize$\pm$0.064} & \textbf{0.145} {\scriptsize$\pm$0.014} \\
+SA-NSGA-II (4th obj.) & 0.730 {\scriptsize$\pm$0.012} & 0.723 {\scriptsize$\pm$0.019} & 0.795 {\scriptsize$\pm$0.020} & 0.017 {\scriptsize$\pm$0.015} & 0.156 {\scriptsize$\pm$0.034} & 0.191 {\scriptsize$\pm$0.012} \\
+NSGA-II + fixed penalty & 0.779 {\scriptsize$\pm$0.003} & 0.778 {\scriptsize$\pm$0.009} & \textbf{0.815} {\scriptsize$\pm$0.021} & \textbf{0.448} {\scriptsize$\pm$0.211} & \textbf{0.438} {\scriptsize$\pm$0.092} & 0.158 {\scriptsize$\pm$0.005} \\
+NSGA-II & 0.745 {\scriptsize$\pm$0.004} & 0.743 {\scriptsize$\pm$0.006} & 0.792 {\scriptsize$\pm$0.018} & 0.030 {\scriptsize$\pm$0.024} & 0.154 {\scriptsize$\pm$0.034} & 0.189 {\scriptsize$\pm$0.006} \\
+NSGA-III & 0.750 {\scriptsize$\pm$0.005} & 0.744 {\scriptsize$\pm$0.009} & 0.794 {\scriptsize$\pm$0.018} & 0.029 {\scriptsize$\pm$0.027} & 0.160 {\scriptsize$\pm$0.032} & 0.186 {\scriptsize$\pm$0.004} \\
+MOEA/D & 0.760 {\scriptsize$\pm$0.005} & 0.758 {\scriptsize$\pm$0.009} & 0.794 {\scriptsize$\pm$0.020} & 0.021 {\scriptsize$\pm$0.027} & 0.165 {\scriptsize$\pm$0.049} & 0.178 {\scriptsize$\pm$0.006} \\
+Weighted sum & 0.768 {\scriptsize$\pm$0.023} & 0.771 {\scriptsize$\pm$0.030} & 0.806 {\scriptsize$\pm$0.027} & 0.292 {\scriptsize$\pm$0.229} & 0.363 {\scriptsize$\pm$0.150} & 0.163 {\scriptsize$\pm$0.021} \\
+Relevance only & 0.738 {\scriptsize$\pm$0.014} & 0.729 {\scriptsize$\pm$0.014} & 0.768 {\scriptsize$\pm$0.018} & 0.006 {\scriptsize$\pm$0.014} & 0.104 {\scriptsize$\pm$0.017} & 0.228 {\scriptsize$\pm$0.014} \\
+\midrule
+Oracle & 1.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} & 0.999 {\scriptsize$\pm$0.004} & 0.876 {\scriptsize$\pm$0.018} & -0.389 {\scriptsize$\pm$0.008} \\
+\bottomrule
+\end{tabular}
