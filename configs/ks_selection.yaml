@@ -1,0 +1,35 @@
+# Kalai–Smorodinsky selection over a saved OMNI-BAR Pareto front.
+# Used by:  python -m ks_selection --config configs/ks_selection.yaml
+#
+# Each objective is one negotiating party. `key` is the field name in
+# results/<dataset>/predictions/omnibar_pareto_fronts.json. `direction` is the
+# objective's NATURAL direction and is never inferred: use "min" for anything
+# where lower is better (e.g. a Gini coefficient). `worst_acceptable` is an
+# optional hard limit on the RAW value (>= for max, <= for min); null = unset.
+objectives:
+  - name: accuracy
+    key: dopm            # DOPM relevance score
+    stakeholder: consumer
+    direction: max
+    worst_acceptable: null
+  - name: fairness
+    key: fairness        # CAPE exposure equity (higher = fairer)
+    stakeholder: system
+    direction: max
+    worst_acceptable: null
+  - name: novelty
+    key: serendipity     # mean serendipity of the list
+    stakeholder: producer
+    direction: max
+    worst_acceptable: null
+
+top_k: 5
+robust_percentiles: [5, 95]    # robust nadir / ideal
+dedup_tol: 1.0e-6              # near-duplicate tolerance, fraction of each range
+narrow_range_rel_tol: 1.0e-3   # warn if (ideal - nadir) / scale is below this
+constant_range_abs_tol: 1.0e-12
+tie_decimals: 12
+balanced_spread: 0.10          # spread <= this is described as "balanced"
+hv_ref_offset: 0.1             # HV reference = nadir - 0.1 in normalised units
+min_front_size: 3
+iia_probe: true                # run the Nash-vs-KS IIA demonstration

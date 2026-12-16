@@ -1,0 +1,13 @@
+Metric,Selector,OMNI-BAR (existing),Variant,Difference,Change %,Lower is better,Variant better
+Precision@10,OMNI-BAR (KS),0.094,0.108,0.014,14.89,False,True
+Recall@10,OMNI-BAR (KS),0.0636,0.078,0.0144,22.64,False,True
+F1@10,OMNI-BAR (KS),0.0758,0.0906,0.0148,19.53,False,True
+MAP@10,OMNI-BAR (KS),0.0237,0.0306,0.0069,29.11,False,True
+NDCG@10,OMNI-BAR (KS),0.1089,0.1265,0.0176,16.16,False,True
+Novelty@10,OMNI-BAR (KS),0.2071,0.1919,-0.0152,-7.34,False,False
+Serendipity@10,OMNI-BAR (KS),0.015,0.0173,0.0023,15.33,False,True
+SerendipityUngated@10,OMNI-BAR (KS),0.1238,0.1139,-0.0099,-8.0,False,False
+GenreEntropy@10,OMNI-BAR (KS),0.9275,0.9264,-0.0011,-0.12,False,False
+ILD@10,OMNI-BAR (KS),0.8372,0.8312,-0.006,-0.72,False,False
+Diversity@10,OMNI-BAR (KS),0.9137,0.9149,0.0012,0.13,False,True
+Explainability@10,OMNI-BAR (KS),0.3754,0.3749,-0.0005,-0.13,False,False

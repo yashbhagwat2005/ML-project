@@ -1,0 +1,21 @@
+fronts: 100 total, 100 selected, 0 too small, 0 infeasible
+
+strict vs robust KS disagree on 22/100 fronts: ['28', '38', '42', '44', '51', '52', '55', '58', '59', '60', '67', '72', '73', '74', '77', '81', '82', '83', '88', '94'] ...
+
+Per-method, averaged over fronts (normalised values use each front's strict nadir/ideal):
+method                       =KS strict  mean min_n  mean spread  median KS rank  mean accuracy  mean fairness  mean novelty
+---------------------------  ----------  ----------  -----------  --------------  -------------  -------------  ------------
+Existing (closest to ideal)         34%       0.510        0.294               3         1.8864         0.6314        0.2825
+Knee point                          10%       0.404        0.438              11         1.8667         0.6500        0.2792
+Max HV contribution                  9%       0.377        0.530              11         1.8232         0.6387        0.2850
+Nash bargaining                     21%       0.488        0.357               5         1.8691         0.6355        0.2845
+Equal-weight sum                     5%       0.361        0.579              14         1.7764         0.6651        0.2899
+KS (strict)                        100%       0.554        0.147               1         1.9138         0.6150        0.2767
+KS (robust)                         78%       0.549        0.158               1         1.9155         0.6135        0.2770
+
+Nash vs KS - IIA probe (remove the unchosen solution that defines one party's
+ideal, keep the nadir fixed, re-select):
+  KS changed its pick in 23/292 trials (21/100 fronts); Nash changed in 0/292.
+  Nash and KS pick the same solution on 21/100 fronts.
+
+warnings: STRICT_ROBUST_DISAGREE x22

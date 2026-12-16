@@ -192,18 +192,57 @@ class RecommendationListProblem(Problem):
         # Pymoo minimizes all objectives
         out["F"] = np.column_stack([f1, f2, f3])
 
+def _ks_pick(pareto_metrics, pareto_solutions, candidate_pool, ks_config, fallback_list):
+    """Kalai-Smorodinsky pick from the SAME front the existing heuristic chose from.
+
+    Purely a second reading of the finished front: the search, the objectives and
+    the existing heuristic's choice are untouched. Falls back to the existing
+    heuristic's list when KS cannot select (front too small, or the configured
+    hard minimums leave nothing), and says so in the returned info.
+    """
+    from ks_selection import InfeasibleFrontError, select_from_records
+
+    info = {"list": fallback_list, "fallback": None, "strict_robust_agree": None, "position": None}
+    try:
+        result = select_from_records(pareto_metrics, ks_config)
+    except InfeasibleFrontError:
+        info["fallback"] = "infeasible"
+        return info
+    if result.status != "ok":
+        info["fallback"] = result.status
+        return info
+    pos = int(result.selected["strict"]["position"])
+    info.update({
+        "list": [candidate_pool[idx] for idx in pareto_solutions[pos].astype(int)],
+        "position": pos,
+        "strict_robust_agree": bool(result.strict_robust_agree),
+    })
+    return info
+
+
 def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommender,
                            serendipity_model, fairness_model, user_history,
                            initial_population_variants,
-                           N=10, pop_size=50, n_generations=500):
+                           N=10, pop_size=50, n_generations=500, ks_config=None):
     """
     Runs NSGA-II multi-objective optimization to find the Pareto optimal 
     recommendation lists for a single user.
+
+    ks_config : optional ks_selection.SelectionConfig. When given, a THIRD value is
+        returned: a dict whose "list" is the Kalai-Smorodinsky pick from the same
+        Pareto front (see _ks_pick). The first two return values are identical
+        either way, so the existing heuristic's output is unaffected.
     """
+    def _out(best, metrics, ks_info=None):
+        if ks_config is None:
+            return best, metrics
+        return best, metrics, ks_info or {"list": best, "fallback": "no_front",
+                                          "strict_robust_agree": None, "position": None}
+
     pool_size = len(candidate_pool)
     if pool_size < N:
         # If pool size is too small, optimization is trivial: return the whole pool
-        return candidate_pool, None
+        return _out(candidate_pool, None)
         
     problem = RecommendationListProblem(
         user_idx=user_idx,
@@ -267,7 +306,7 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
     
     if pareto_solutions is None or len(pareto_solutions) == 0:
         # Fallback to the first P0 variant
-        return initial_population_variants[0], None
+        return _out(initial_population_variants[0], None)
         
     # To choose a single "best balanced" solution from the Pareto frontier,
     # we compute the compromise solution using a simple multi-criteria decision making heuristic:
@@ -320,6 +359,11 @@ def run_nsga2_optimization(user_idx, candidate_pool, ncf_scores, dopm_recommende
             "serendipity": float(-f[1]),
             "fairness": float(-f[2]),
         })
-    return best_movie_list, pareto_metrics
+    ks_info = None
+    if ks_config is not None:
+        ks_info = _ks_pick(pareto_metrics, pareto_solutions, candidate_pool, ks_config,
+                           best_movie_list)
+        ks_info["existing_position"] = int(best_idx)
+    return _out(best_movie_list, pareto_metrics, ks_info)
 
 

@@ -1,0 +1,6 @@
+Metric,Selector,OMNI-BAR (existing),Variant,Difference,Change %,Lower is better,Variant better
+Fairness@10,OMNI-BAR (KS),0.9695,0.9672,-0.0023,-0.24,False,False
+ExposureGini@10,OMNI-BAR (KS),0.858,0.8734,0.0154,1.79,True,False
+JSDivergence@10,OMNI-BAR (KS),0.6375,0.657,0.0195,3.06,True,False
+GenreCoverage@10,OMNI-BAR (KS),0.9474,0.9474,0.0,0.0,False,False
+SystemUtility@10,OMNI-BAR (KS),0.1411,0.1502,0.0091,6.45,False,True

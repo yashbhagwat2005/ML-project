@@ -1,0 +1,6 @@
+,OMNI-BAR,Best baseline,Best model,OMNI-BAR improvement %,OMNI-BAR wins
+Fairness@10,0.9695,0.9645,Pure NCF,0.52,True
+ExposureGini@10,0.858,0.932,Pure NCF,7.94,True
+JSDivergence@10,0.6375,0.7561,Pure NCF,15.69,True
+GenreCoverage@10,0.9474,0.8947,Pure NCF,5.89,True
+SystemUtility@10,0.1411,0.1428,Pure NCF,-1.19,False

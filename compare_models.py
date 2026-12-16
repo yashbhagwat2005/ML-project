@@ -64,6 +64,14 @@ from evaluation import (
 
 CONFIG_DIR = os.path.join(BASE_DIR, "configs")
 
+#: The proposed model's row name, and the prefix shared by its selector variants
+#: (e.g. "OMNI-BAR (KS)": same Pareto fronts, Kalai-Smorodinsky selector).
+PROPOSED = "OMNI-BAR"
+
+
+def _is_proposed(name: str) -> bool:
+    return name == PROPOSED or name.startswith(PROPOSED + " (")
+
 
 # ---------------------------------------------------------------------------
 # Data loading
@@ -385,7 +393,8 @@ def _msrs_focus_summary(
     if "OMNI-BAR" not in table.index:
         return None
 
-    others = table.drop(index="OMNI-BAR")
+    # Baselines only: OMNI-BAR's own selector variants are not rivals here.
+    others = table.drop(index=[m for m in table.index if _is_proposed(m)])
     if others.empty:
         return None
 
@@ -425,6 +434,49 @@ def _msrs_focus_summary(
     return summary
 
 
+def _selector_comparison(
+    table: pd.DataFrame,
+    stakeholder: str,
+    dataset: str,
+    out_dir: str,
+) -> Optional[pd.DataFrame]:
+    """Head-to-head of OMNI-BAR's Pareto-front selectors for one stakeholder table.
+
+    Every variant row (e.g. "OMNI-BAR (KS)") is compared with "OMNI-BAR", the
+    existing closest-to-ideal heuristic. Both pick from the same NSGA-II fronts,
+    so any difference here is due to the selection rule alone.
+    """
+    variants = [m for m in table.index if _is_proposed(m) and m != PROPOSED]
+    if PROPOSED not in table.index or not variants:
+        return None
+
+    rows = []
+    for variant in variants:
+        for col in table.columns:
+            lower_better = col.split("@")[0] in LOWER_IS_BETTER
+            base_val = float(table.loc[PROPOSED, col])
+            var_val = float(table.loc[variant, col])
+            diff = var_val - base_val
+            change = diff / abs(base_val) * 100 if base_val != 0 else 0.0
+            rows.append({
+                "Metric": col,
+                "Selector": variant,
+                f"{PROPOSED} (existing)": round(base_val, 4),
+                "Variant": round(var_val, 4),
+                "Difference": round(diff, 4),
+                "Change %": round(change, 2),
+                "Lower is better": lower_better,
+                "Variant better": bool(diff < 0 if lower_better else diff > 0),
+            })
+
+    summary = pd.DataFrame(rows).set_index("Metric")
+    dataset_label = dataset.upper().replace("-", " ")
+    _print_table(summary, f"Pareto selector head-to-head — {stakeholder.capitalize()} "
+                          f"Stakeholder ({dataset_label})")
+    _save_table(summary, f"selector_comparison_{stakeholder}_{dataset}", out_dir=out_dir)
+    return summary
+
+
 def _build_tables(
     all_topn_results: Dict[str, Dict[int, Dict[str, float]]],
     dataset: str,
@@ -439,6 +491,8 @@ def _build_tables(
     order = [m for m in BASELINE_ORDER if m in all_topn_results]
     if "OMNI-BAR" in all_topn_results:
         order.append("OMNI-BAR")
+    # Selector variants of OMNI-BAR (same fronts, different selection rule).
+    order += sorted(m for m in all_topn_results if _is_proposed(m) and m != PROPOSED)
 
     dataset_label = dataset.upper().replace("-", " ")
 
@@ -459,6 +513,11 @@ def _build_tables(
     _msrs_focus_summary(consumer_tbl, "consumer", dataset, out_dir)
     _msrs_focus_summary(producer_tbl, "producer", dataset, out_dir)
     _msrs_focus_summary(system_tbl, "system", dataset, out_dir)
+
+    # Existing heuristic vs Kalai-Smorodinsky (and any other selector variant).
+    _selector_comparison(consumer_tbl, "consumer", dataset, out_dir)
+    _selector_comparison(producer_tbl, "producer", dataset, out_dir)
+    _selector_comparison(system_tbl, "system", dataset, out_dir)
 
     # ---- Accuracy / beyond-accuracy splits at @10 ----
     accuracy_tbl = _stakeholder_table(all_topn_results, order, CONSUMER_ACCURACY_METRICS)
@@ -512,6 +571,7 @@ def run_full_comparison(
     out_dir: str,
     omnibar_recs: Optional[Dict[int, List[int]]] = None,
     omnibar_predicted_ratings: Optional[Dict[int, Dict[int, float]]] = None,
+    extra_omnibar: Optional[Dict[str, Tuple[Dict[int, List[int]], Dict[int, Dict[int, float]]]]] = None,
     n_recommend: int = 30,
     seed: int = 42,
     make_figures: bool = True,
@@ -524,6 +584,10 @@ def run_full_comparison(
     (optionally) a pre-computed OMNI-BAR recommendation dict against ``ground_truth``,
     then writes tables, CSVs, raw pickles, significance tests, and figures into
     ``out_dir``.
+
+    ``extra_omnibar`` maps a variant name (e.g. "OMNI-BAR (KS)") to its
+    (recs, predicted_ratings): the same OMNI-BAR run with a different Pareto-front
+    selector. Each is evaluated as its own row and tested against OMNI-BAR.
 
     Returns all_topn_results.
     """
@@ -574,6 +638,16 @@ def run_full_comparison(
             omnibar_recs, predicted_ratings=omnibar_predicted_ratings)
         print(f"done  F1@10={all_topn_results['OMNI-BAR'][10].get('F1@10', 0):.4f}  "
               f"Fairness@10={all_topn_results['OMNI-BAR'][10].get('Fairness@10', 0):.4f}")
+
+    for variant, (v_recs, v_pred) in (extra_omnibar or {}).items():
+        if not v_recs:
+            continue
+        print(f"    -> {variant} ...", end=" ", flush=True)
+        all_topn_results[variant] = topn_eval.evaluate_all(v_recs, predicted_ratings=v_pred)
+        all_peruser_results[variant] = topn_eval.evaluate_per_user_all(
+            v_recs, predicted_ratings=v_pred)
+        print(f"done  F1@10={all_topn_results[variant][10].get('F1@10', 0):.4f}  "
+              f"Fairness@10={all_topn_results[variant][10].get('Fairness@10', 0):.4f}")
 
     # Tables + long-format CSV
     _build_tables(all_topn_results, dataset, out_dir)

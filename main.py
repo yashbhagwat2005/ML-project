@@ -88,6 +88,20 @@ OMNIBAR_GENERATIONS = int(_env("GENERATIONS", "200"))
 # per non-dominated solution) is retained for the Pareto plot.
 OMNIBAR_PARETO_SAMPLE = int(_env("PARETO_SAMPLE", "100"))
 
+# Kalai-Smorodinsky selection (ks_selection/). When on, each user's Pareto front is
+# ALSO read by the KS bargaining selector and its list is evaluated as a separate
+# model, "OMNI-BAR (KS)", next to "OMNI-BAR" (the existing closest-to-ideal
+# heuristic). Both come from the same NSGA-II run: only the selector differs.
+OMNIBAR_KS_SELECTION = _env("KS_SELECTION", "1") == "1"
+OMNIBAR_KS_CONFIG = _env("KS_CONFIG", os.path.join(BASE_DIR, "configs", "ks_selection.yaml"))
+# CAPE is stateful across users: the list committed for one user shifts the
+# fairness objective of every later user, so only ONE selector's pick can be
+# committed. "existing" (default) keeps the search identical to runs without KS;
+# "ks" lets the KS pick drive CAPE instead.
+OMNIBAR_CAPE_DRIVER = _env("CAPE_DRIVER", "existing") if OMNIBAR_KS_SELECTION else "existing"
+if OMNIBAR_CAPE_DRIVER not in ("existing", "ks"):
+    raise ValueError(f"OMNIBAR_CAPE_DRIVER must be 'existing' or 'ks', got {OMNIBAR_CAPE_DRIVER!r}")
+
 # CAPE fairness objective (fairness.py). Defaults from the CAPE report, S5.14.
 CAPE_BETA = float(os.environ.get("CAPE_BETA", "0.0"))      # 0 = equality, 1 = demand-proportional
 CAPE_GAMMA = float(os.environ.get("CAPE_GAMMA", "1.5"))    # relief decay past target
@@ -274,7 +288,9 @@ def ensure_recommendation_length(rec_list, fallback_pool, n=N_MAX_REC):
 def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model):
     """Run the PSNR-filtered OMNI-BAR NSGA-II pipeline for the evaluation users (idx-space).
 
-    Returns (omnibar_recs, pareto_fronts), where pareto_fronts holds the full set of
+    Returns (omnibar_recs, ks_recs, pareto_fronts, psnr_stats, ks_stats). omnibar_recs
+    are the existing heuristic's picks and ks_recs the Kalai-Smorodinsky picks from
+    the same fronts (empty when OMNIBAR_KS_SELECTION=0). pareto_fronts holds the full set of
     non-dominated (DOPM, Serendipity, CAPE) solutions found for a sample of users
     (OMNIBAR_PARETO_SAMPLE), used to draw the Pareto front (pareto3d.py).
 
@@ -311,6 +327,21 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
     omnibar_recs = {}
     pareto_fronts = {}
 
+    ks_config = None
+    if OMNIBAR_KS_SELECTION:
+        from ks_selection import SelectionConfig
+        ks_config = SelectionConfig.from_yaml(OMNIBAR_KS_CONFIG)
+        print(f"[OMNI-BAR/KS] KS selection on (config {OMNIBAR_KS_CONFIG}); "
+              f"CAPE driven by the '{OMNIBAR_CAPE_DRIVER}' selector")
+    ks_recs = {}
+    ks_stats = {
+        "cape_driver": OMNIBAR_CAPE_DRIVER,
+        "users_selected": 0,            # users whose front both selectors read
+        "same_as_existing": 0,          # KS picked the same solution as the heuristic
+        "strict_robust_disagree": 0,    # KS strict vs robust disagreed (untrustworthy front)
+        "fallback": {},                 # reason -> count; KS fell back to the heuristic's list
+    }
+
     # Diagnostics only — records how much work the PSNR sweet-spot filter is
     # actually doing. Purely observational: nothing here feeds back into the
     # pipeline. Written to results/<dataset>/psnr_filter_stats.json.
@@ -329,11 +360,15 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
 
         if len(candidate_pool) == 0:
             omnibar_recs[int(user_idx)] = []
+            if ks_config is not None:
+                ks_recs[int(user_idx)] = []
             continue
 
         rec_size = min(N_MAX_REC, len(candidate_pool))
         if len(candidate_pool) <= rec_size:
             omnibar_recs[int(user_idx)] = [int(item_idx) for item_idx in candidate_pool]
+            if ks_config is not None:
+                ks_recs[int(user_idx)] = list(omnibar_recs[int(user_idx)])
             continue
 
         movie_scores_dict = {
@@ -385,7 +420,7 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
         fairness_model.begin_user(int(user_idx), candidate_pool)
 
         np.random.seed(SEED + int(user_idx))
-        best_list, pareto_metrics = run_nsga2_optimization(
+        ga_out = run_nsga2_optimization(
             user_idx=int(user_idx),
             candidate_pool=candidate_pool,
             ncf_scores=R_hat[user_idx],
@@ -397,12 +432,29 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
             N=rec_size,
             pop_size=OMNIBAR_POP_SIZE,
             n_generations=OMNIBAR_GENERATIONS,
+            ks_config=ks_config,
         )
+        best_list, pareto_metrics = ga_out[0], ga_out[1]
         omnibar_recs[int(user_idx)] = ensure_recommendation_length(
             best_list, candidate_pool, N_MAX_REC,
         )
+        committed = omnibar_recs[int(user_idx)]
+        if ks_config is not None:
+            ks_info = ga_out[2]
+            ks_recs[int(user_idx)] = ensure_recommendation_length(
+                ks_info["list"], candidate_pool, N_MAX_REC,
+            )
+            if ks_info["fallback"]:
+                reason = ks_info["fallback"]
+                ks_stats["fallback"][reason] = ks_stats["fallback"].get(reason, 0) + 1
+            else:
+                ks_stats["users_selected"] += 1
+                ks_stats["same_as_existing"] += int(ks_info["position"] == ks_info["existing_position"])
+                ks_stats["strict_robust_disagree"] += int(not ks_info["strict_robust_agree"])
+            if OMNIBAR_CAPE_DRIVER == "ks":
+                committed = ks_recs[int(user_idx)]
         # CAPE Phase 4: commit this user's exposure and re-anneal rho.
-        fairness_model.commit(int(user_idx), omnibar_recs[int(user_idx)])
+        fairness_model.commit(int(user_idx), committed)
         if pareto_metrics and len(pareto_fronts) < OMNIBAR_PARETO_SAMPLE:
             pareto_fronts[int(user_idx)] = pareto_metrics
 
@@ -430,18 +482,57 @@ def run_msrs_pipeline(data, R_hat, eval_users, dopm_model, serendipity_model, fa
             print("[OMNI-BAR/PSNR] WARNING: every user fell back — the PSNR filter "
                   "contributed nothing to this run.")
 
-    return omnibar_recs, pareto_fronts, psnr_stats
+    if ks_config is not None:
+        n_sel = ks_stats["users_selected"]
+        print(f"[OMNI-BAR/KS] users selected by KS         : {n_sel}")
+        if n_sel:
+            print(f"[OMNI-BAR/KS] same pick as the heuristic   : {ks_stats['same_as_existing']} "
+                  f"({ks_stats['same_as_existing'] / n_sel:.1%})")
+            print(f"[OMNI-BAR/KS] strict/robust KS disagree    : {ks_stats['strict_robust_disagree']} "
+                  f"({ks_stats['strict_robust_disagree'] / n_sel:.1%})")
+        if ks_stats["fallback"]:
+            print(f"[OMNI-BAR/KS] fell back to heuristic's list: {ks_stats['fallback']}")
+
+    return omnibar_recs, ks_recs, pareto_fronts, psnr_stats, ks_stats
 
 
 def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model,
                     fairness_model, dataset):
-    """Load cached OMNI-BAR predictions (+ Pareto fronts) for a dataset, or run and cache them."""
+    """Load cached OMNI-BAR predictions (+ KS picks, Pareto fronts), or run and cache them.
+
+    Returns (omnibar_recs, ks_recs, pareto_fronts); ks_recs is {} when KS is off.
+    The cache is reused only if it was produced with the same CAPE driver and
+    (when KS is on) contains the KS picks; otherwise the pipeline is re-run.
+    """
     pred_path = os.path.join(predictions_dir(dataset), "omnibar_recommendations.json")
+    ks_path = os.path.join(predictions_dir(dataset), "omnibar_ks_recommendations.json")
+    meta_path = os.path.join(predictions_dir(dataset), "omnibar_selection_meta.json")
     pareto_path = os.path.join(predictions_dir(dataset), "omnibar_pareto_fronts.json")
-    if os.path.exists(pred_path):
+
+    cache_ok = os.path.exists(pred_path)
+    if cache_ok:
+        cached_meta = {"cape_driver": "existing"}   # caches from before KS existed
+        if os.path.exists(meta_path):
+            with open(meta_path, "r", encoding="utf-8") as f:
+                cached_meta = json.load(f)
+        if cached_meta.get("cape_driver") != OMNIBAR_CAPE_DRIVER:
+            print(f"\n[OMNI-BAR] Cached predictions were made with CAPE driver "
+                  f"'{cached_meta.get('cape_driver')}', this run wants '{OMNIBAR_CAPE_DRIVER}' "
+                  f"-> re-running OMNI-BAR")
+            cache_ok = False
+        elif OMNIBAR_KS_SELECTION and not os.path.exists(ks_path):
+            print(f"\n[OMNI-BAR] No cached KS picks at {ks_path} -> re-running OMNI-BAR "
+                  f"(the Pareto fronts are needed to select from)")
+            cache_ok = False
+
+    if cache_ok:
         print(f"\n[OMNI-BAR] Loading existing predictions from {pred_path}")
         with open(pred_path, "r", encoding="utf-8") as f:
             omnibar_recs = {int(k): v for k, v in json.load(f).items()}
+        ks_recs = {}
+        if OMNIBAR_KS_SELECTION:
+            with open(ks_path, "r", encoding="utf-8") as f:
+                ks_recs = {int(k): v for k, v in json.load(f).items()}
         pareto_fronts = {}
         if os.path.exists(pareto_path):
             with open(pareto_path, "r", encoding="utf-8") as f:
@@ -449,9 +540,9 @@ def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model,
         else:
             print(f"[OMNI-BAR] No cached Pareto fronts at {pareto_path} "
                   f"(re-run OMNI-BAR to backfill — Pareto plot will be skipped).")
-        return omnibar_recs, pareto_fronts
+        return omnibar_recs, ks_recs, pareto_fronts
 
-    omnibar_recs, pareto_fronts, psnr_stats = run_msrs_pipeline(
+    omnibar_recs, ks_recs, pareto_fronts, psnr_stats, ks_stats = run_msrs_pipeline(
         data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model,
     )
     stats_path = os.path.join(dataset_out_dir(dataset), "psnr_filter_stats.json")
@@ -459,10 +550,18 @@ def get_or_run_msrs(data, R_hat, eval_users, dopm_model, serendipity_model,
     print(f"[OMNI-BAR/PSNR] Saved filter diagnostics to {stats_path}")
     save_json(pred_path, omnibar_recs)
     print(f"[OMNI-BAR] Saved predictions to {pred_path}")
+    save_json(meta_path, {"cape_driver": OMNIBAR_CAPE_DRIVER,
+                          "ks_selection": OMNIBAR_KS_SELECTION})
+    if ks_recs:
+        save_json(ks_path, ks_recs)
+        print(f"[OMNI-BAR/KS] Saved KS picks to {ks_path}")
+        ks_stats_path = os.path.join(dataset_out_dir(dataset), "ks_selection_stats.json")
+        save_json(ks_stats_path, ks_stats)
+        print(f"[OMNI-BAR/KS] Saved selector diagnostics to {ks_stats_path}")
     if pareto_fronts:
         save_json(pareto_path, pareto_fronts)
         print(f"[OMNI-BAR] Saved Pareto fronts ({len(pareto_fronts)} users) to {pareto_path}")
-    return omnibar_recs, pareto_fronts
+    return omnibar_recs, ks_recs, pareto_fronts
 
 
 # ---------------------------------------------------------------------------
@@ -502,7 +601,7 @@ def run_dataset(dataset, linker):
 
     # 3. OMNI-BAR pipeline
     dopm_model, serendipity_model, fairness_model = initialize_shared_models(data, linker)
-    omnibar_recs_idx, pareto_fronts = get_or_run_msrs(
+    omnibar_recs_idx, ks_recs_idx, pareto_fronts = get_or_run_msrs(
         data, R_hat, eval_users, dopm_model, serendipity_model, fairness_model, dataset,
     )
 
@@ -517,20 +616,25 @@ def run_dataset(dataset, linker):
         print("  (no Pareto fronts captured — skipping 3D Pareto plot)")
 
     # 4. Convert OMNI-BAR recs idx-space -> id-space for unified evaluation
-    omnibar_recs_id = {
-        data.idx2user[int(u)]: [data.idx2item[int(i)] for i in recs]
-        for u, recs in omnibar_recs_idx.items()
-        if int(u) in data.idx2user
-    }
-    
-    omnibar_pred_r_id = {
-        data.idx2user[int(u)]: {
-            data.idx2item[int(i)]: float(R_hat[int(u), int(i)])
-            for i in recs
+    def to_id_space(recs_idx):
+        recs_id = {
+            data.idx2user[int(u)]: [data.idx2item[int(i)] for i in recs]
+            for u, recs in recs_idx.items()
+            if int(u) in data.idx2user
         }
-        for u, recs in omnibar_recs_idx.items()
-        if int(u) in data.idx2user
-    }
+        pred_r_id = {
+            data.idx2user[int(u)]: {
+                data.idx2item[int(i)]: float(R_hat[int(u), int(i)])
+                for i in recs
+            }
+            for u, recs in recs_idx.items()
+            if int(u) in data.idx2user
+        }
+        return recs_id, pred_r_id
+
+    omnibar_recs_id, omnibar_pred_r_id = to_id_space(omnibar_recs_idx)
+    # Same Pareto fronts, Kalai-Smorodinsky selector -> its own evaluated model.
+    extra_omnibar = {"OMNI-BAR (KS)": to_id_space(ks_recs_idx)} if ks_recs_idx else None
 
     # 5. Items metadata for the evaluator (id-space, pipe-separated genres)
     items_for_eval = data.items_df.reset_index()[["item_id", "genres"]]
@@ -555,6 +659,7 @@ def run_dataset(dataset, linker):
         out_dir=out_dir,
         omnibar_recs=omnibar_recs_id,
         omnibar_predicted_ratings=omnibar_pred_r_id,
+        extra_omnibar=extra_omnibar,
         n_recommend=N_MAX_REC,
         seed=SEED,
         base_scores=base_scores,

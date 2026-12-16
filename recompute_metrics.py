@@ -43,7 +43,7 @@ STEM_TO_MODEL = {
     "pure ncf": "Pure NCF", "bpr": "BPR", "neumf": "NeuMF",
     "lightgcn": "LightGCN", "lightgcl": "LightGCL",
     "fairrec": "FairRec", "fairrec+": "FairRec+", "cpfair": "CPFair",
-    "p-mmf": "P-MMF", "pmmf": "P-MMF", "fairsort": "FairSort", "omnibar": "OMNI-BAR", "msrs": "OMNI-BAR",   # legacy pre-rename files
+    "p-mmf": "P-MMF", "pmmf": "P-MMF", "fairsort": "FairSort", "omnibar": "OMNI-BAR", "omnibar_ks": "OMNI-BAR (KS)", "msrs": "OMNI-BAR",   # legacy pre-rename files
 }
 
 
@@ -59,7 +59,7 @@ def load_predictions(dataset, data):
             continue
         with open(path, "r", encoding="utf-8") as f:
             recs = {int(k): v for k, v in json.load(f).items()}
-        if stem in ("omnibar", "msrs"):
+        if stem in ("omnibar", "omnibar_ks", "msrs"):
             # OMNI-BAR writes idx-space; every baseline writes id-space.
             recs = {data.idx2user[u]: [data.idx2item[int(i)] for i in v]
                     for u, v in recs.items()}

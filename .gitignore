@@ -23,3 +23,31 @@ run_*.pid
 # reference but not worth carrying in the repo.
 results/ml-100k_*/
 results/ml-1m_*/
+
+# ---------------------------------------------------------------------------
+# Exception: the 40-user ml-100k KS run. BARGAIN-Rec (gametheory/run_bargain_ml100k.py)
+# reads its cached predictions and baseline tables, so it is tracked (6 MB).
+!results/ml-100k_ks50u/
+results/ml-100k_ks50u/run.log
+
+# Stability project (KuaiRec): logs, the invalid oracle runs, and the old explainer PDF
+results/kuairec/**/*.log
+results/kuairec/stability/runs_oracle_buggy/
+results/kuairec/stability/Stability_Aware_Recommendation_Explained.pdf
+
+# Paper: one-off assembly helpers, backups and the extracted Overleaf copy.
+# main.tex + figures/ + tables/ are the source; finalize.py rebuilds the zip.
+paper/assemble.py
+paper/body_final.tex
+paper/main_previous.tex
+paper/main_before_humanized.tex
+paper/stability_paper_overleaf/
+# LaTeX build products, if compiled locally
+*.aux
+*.bbl
+*.blg
+*.out
+*.synctex.gz
+paper/*.log
+paper/*.pdf
+results/kuairec/stability_pilot/

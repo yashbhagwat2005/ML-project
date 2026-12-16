@@ -1,0 +1,4 @@
+,Novelty@10,Serendipity@10,SerendipityUngated@10,GenreEntropy@10,ILD@10,CatalogCoverage@10,LongTailCoverage@10
+Pure NCF,0.14,0.0215,0.0849,0.9142,0.7791,0.1124,0.044
+OMNI-BAR,0.2071,0.015,0.1238,0.9275,0.8372,0.1885,0.202
+OMNI-BAR (KS),0.1919,0.0173,0.1139,0.9264,0.8312,0.1754,0.168

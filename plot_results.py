@@ -53,6 +53,7 @@ MODEL_COLORS = {
     "P-MMF":    "#984ea3",
     "FairSort": "#a65628",
     "OMNI-BAR":     "#e41a1c",   # the proposed model: bold red, as in the paper figures
+    "OMNI-BAR (KS)": "#111111",  # same fronts, Kalai-Smorodinsky selector
 }
 
 MODEL_MARKERS = {
@@ -67,6 +68,7 @@ MODEL_MARKERS = {
     "P-MMF":    "D",
     "FairSort": "v",
     "OMNI-BAR":     "*",
+    "OMNI-BAR (KS)": "p",
 }
 
 LINE_STYLES = {
@@ -81,14 +83,16 @@ LINE_STYLES = {
     "P-MMF":    "-",
     "FairSort": "-",
     "OMNI-BAR":     "-",
+    "OMNI-BAR (KS)": "-.",
 }
 
 MODEL_ORDER = ["Pure NCF", "BPR", "NeuMF", "LightGCN", "LightGCL",
-               "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "OMNI-BAR"]
+               "FairRec", "FairRec+", "CPFair", "P-MMF", "FairSort", "OMNI-BAR", "OMNI-BAR (KS)"]
 
 #: Legend text. Only OMNI-BAR differs from its dict key, which stays "OMNI-BAR"
 #: everywhere else so it keeps matching the tables and pickles.
-LEGEND_LABELS = {"OMNI-BAR": "OMNI-BAR (Proposed)"}
+LEGEND_LABELS = {"OMNI-BAR": "OMNI-BAR (Proposed)",
+                 "OMNI-BAR (KS)": "OMNI-BAR (KS selector)"}
 
 
 def _legend_label(name: str) -> str:
@@ -96,7 +100,7 @@ def _legend_label(name: str) -> str:
 
 
 def _style(name: str) -> dict:
-    proposed = name == "OMNI-BAR"
+    proposed = name.startswith("OMNI-BAR")
     return dict(
         color=MODEL_COLORS.get(name, "grey"),
         marker=MODEL_MARKERS.get(name, "o"),
@@ -418,16 +422,16 @@ def plot_metric_radar(
     fig, ax = plt.subplots(figsize=(8.5, 8.5), subplot_kw={"polar": True})
     for i, model in enumerate(present):
         vals = norm[i].tolist() + [norm[i][0]]
-        is_omnibar = model == "OMNI-BAR"
+        is_omnibar = model.startswith("OMNI-BAR")
         ax.plot(angles, vals, label=_legend_label(model),
                 color=MODEL_COLORS.get(model, "grey"),
-                linestyle="-" if is_omnibar else LINE_STYLES.get(model, "-"),
+                linestyle=LINE_STYLES.get(model, "-"),
                 linewidth=3.0 if is_omnibar else 1.4,
                 marker=MODEL_MARKERS.get(model, "o"),
                 markersize=8 if is_omnibar else 4,
                 zorder=5 if is_omnibar else 2)
         if is_omnibar:
-            ax.fill(angles, vals, color=MODEL_COLORS[model], alpha=0.12, zorder=1)
+            ax.fill(angles, vals, color=MODEL_COLORS.get(model, "grey"), alpha=0.12, zorder=1)
 
     ax.set_xticks(angles[:-1])
     ax.set_xticklabels(labels, fontsize=10)

@@ -1,0 +1,9 @@
+,OMNI-BAR,Best baseline,Best model,OMNI-BAR improvement %,OMNI-BAR wins
+DOPM@10,2.7122,2.5911,Pure NCF,4.67,True
+ProducerHDBFairness@10,0.6631,0.5785,Pure NCF,14.62,True
+ProviderReach@10,0.1885,0.1124,Pure NCF,67.7,True
+CatalogCoverage@10,0.1885,0.1124,Pure NCF,67.7,True
+LongTailCoverage@10,0.202,0.044,Pure NCF,359.09,True
+MeanProviderExposure@10,0.0006,0.0006,Pure NCF,0.0,True
+ProviderGini@10,0.858,0.932,Pure NCF,7.94,True
+ProviderExposureError@10,0.001,0.0011,Pure NCF,8.53,True

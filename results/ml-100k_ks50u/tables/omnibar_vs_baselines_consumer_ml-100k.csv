@@ -1,0 +1,13 @@
+,OMNI-BAR,Best baseline,Best model,OMNI-BAR improvement %,OMNI-BAR wins
+Precision@10,0.094,0.184,Pure NCF,-48.91,False
+Recall@10,0.0636,0.1966,Pure NCF,-67.65,False
+F1@10,0.0758,0.1901,Pure NCF,-60.13,False
+MAP@10,0.0237,0.0894,Pure NCF,-73.49,False
+NDCG@10,0.1089,0.2439,Pure NCF,-55.35,False
+Novelty@10,0.2071,0.14,Pure NCF,47.93,True
+Serendipity@10,0.015,0.0215,Pure NCF,-30.23,False
+SerendipityUngated@10,0.1238,0.0849,Pure NCF,45.82,True
+GenreEntropy@10,0.9275,0.9142,Pure NCF,1.45,True
+ILD@10,0.8372,0.7791,Pure NCF,7.46,True
+Diversity@10,0.9137,0.9183,Pure NCF,-0.5,False
+Explainability@10,0.3754,0.3577,Pure NCF,4.95,True

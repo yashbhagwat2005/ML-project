@@ -1,0 +1,4 @@
+,Fairness@10,ExposureGini@10,JSDivergence@10,GenreCoverage@10,SystemUtility@10
+Pure NCF,0.9645,0.932,0.7561,0.8947,0.1428
+OMNI-BAR,0.9695,0.858,0.6375,0.9474,0.1411
+OMNI-BAR (KS),0.9672,0.8734,0.657,0.9474,0.1502
