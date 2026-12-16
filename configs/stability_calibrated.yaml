@@ -1,0 +1,45 @@
+# Calibrated from KuaiRec by stability/calibrate.py (see results/kuairec/stability/calibration.json).
+# Only the population block differs from configs/stability.yaml.
+data:
+  root: data/kuairec/KuaiRec 2.0/data
+  list_length: 10
+  eligible_min_videos: 3
+  mf_dim: 64
+  mf_epochs: 10
+  mf_lr: 0.005
+  mf_batch: 65536
+  mf_reg: 1.0e-05
+  seed: 0
+population:
+  strategic_fraction: 0.3
+  boost_sd_multiple: 0.0892
+  quality_drop_sd_multiple: 0.4514
+  effort_cost: 0.2
+  value_per_exposure: 1.0
+  catch_rate: 0.6538
+  false_flag_rate: 0.1957
+  revision_rate: 0.2
+  selection_intensity: 5.0
+stability:
+  invasion_fraction: 0.05
+  safety_margin: 0.05
+  detector_draws: 3
+optimiser:
+  pop_size: 50
+  gen_round0: 50
+  gen_later: 10
+  optimisation_users: 300
+simulation:
+  rounds: 50
+  seeds: 10
+  workers: 8
+methods:
+- nsga2_plain
+- nsga2_stability
+- nsga2_stability_objective
+- nsga2_fixed_penalty
+- nsga3_plain
+- moead_plain
+- weighted_sum
+- relevance_only
+- oracle

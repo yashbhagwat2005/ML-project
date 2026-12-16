@@ -1,0 +1,49 @@
+{
+  "delta": 0.017727578058838844,
+  "delta_sd_multiple": 0.08917697964324939,
+  "q": 0.1137637197971344,
+  "q_sd_multiple": 0.45140990614973875,
+  "catch_rate_a": 0.6538461538461539,
+  "false_flag_rate_f": 0.1956521739130435,
+  "a_minus_f": 0.4581939799331104,
+  "default": {
+    "delta": 0.09939548373222351,
+    "q": 0.12600933015346527,
+    "a": 0.8,
+    "f": 0.1
+  },
+  "evidence": {
+    "sd_s_hat": 0.19879096746444702,
+    "sd_r": 0.25201866030693054,
+    "video_gap_percentiles_50_90_95_99": [
+      -0.0034301578998565674,
+      0.019109165668487565,
+      0.027514550089836106,
+      0.04339677810668941
+    ],
+    "eligible_provider_gap_percentiles_50_90_95": [
+      -0.0017198284467061361,
+      0.013980016112327576,
+      0.017727578058838844
+    ],
+    "clickbait_videos_true_quality": 0.3120342493057251,
+    "other_videos_true_quality": 0.4257979691028595,
+    "plan_recipe_delta": -0.009816697798669338,
+    "corr_with_gap": {
+      "short_share": -0.21832103861738006,
+      "reduce_rate": -0.08792282574907624,
+      "complete_rate": 0.20192991221435058,
+      "log_play": 0.18032042381450905,
+      "report_rate": -0.01106720001757472
+    },
+    "detector_video_auc": 0.6881861821741581,
+    "detector_provider_auc": 0.7951505016722408,
+    "detector_eligible_providers": 256,
+    "detector_positive_providers": 26,
+    "detector_operating_point_rule": "max a - f subject to f <= 0.2",
+    "detector_unconstrained_youden_point": {
+      "a": 0.9615384615384616,
+      "f": 0.4260869565217391
+    }
+  }
+}

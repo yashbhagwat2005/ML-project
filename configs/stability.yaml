@@ -1,0 +1,43 @@
+# Stability-aware multi-stakeholder recommendation (plan: "Stability-Aware Multi-Stakeholder
+# Recommendation"). Defaults from plan Section 7.5 and 8.1. Values marked (pilot) are starting
+# points to tune, not literature values.
+
+data:
+  root: "data/kuairec/KuaiRec 2.0/data"
+  list_length: 10            # K
+  eligible_min_videos: 3     # authors with >= 3 small-matrix videos can be strategic
+  mf_dim: 64
+  mf_epochs: 10
+  mf_lr: 0.005
+  mf_batch: 65536
+  mf_reg: 0.00001              # L2 on the batch's embedding rows
+  seed: 0
+
+population:
+  strategic_fraction: 0.3    # rho (plan: 0.1 - 0.5)
+  boost_sd_multiple: 0.5     # delta = boost_sd_multiple * sd(s_hat)  (plan: 0 - 1 x sd)
+  quality_drop_sd_multiple: 0.5   # q = quality_drop_sd_multiple * sd(r)
+  effort_cost: 0.2           # c, fraction of mean exposure (plan: 0.05 - 0.5)
+  value_per_exposure: 1.0    # v
+  catch_rate: 0.8            # a (plan: 0.5 - 1.0)
+  false_flag_rate: 0.1       # f (plan: 0 - 0.4)
+  revision_rate: 0.2         # eta (plan: 0.05 - 0.5)
+  selection_intensity: 5.0   # beta (plan: 1 - 20)
+
+stability:
+  invasion_fraction: 0.05    # epsilon
+  safety_margin: 0.05        # tau
+  detector_draws: 3          # R (plan: fixed 3)
+
+optimiser:
+  pop_size: 50
+  gen_round0: 50
+  gen_later: 10
+  optimisation_users: 300    # users used inside NSGA-II (metrics always use all users)
+
+simulation:
+  rounds: 50                 # T
+  seeds: 10
+  workers: 8
+
+methods: [nsga2_plain, nsga2_stability, nsga2_stability_objective, nsga2_fixed_penalty, nsga3_plain, moead_plain, weighted_sum, relevance_only, oracle]

@@ -1,0 +1,166 @@
+{
+  "calibrated": {
+    "tests": {
+      "sign_test_round0": {
+        "n": 400,
+        "agreement": 0.9425,
+        "predicted_stable": 261,
+        "predicted_stable_and_true": 239,
+        "predicted_unstable_and_true": 138,
+        "false_stable": 22,
+        "missed_stable": 1,
+        "precision_of_stable": 0.9157088122605364,
+        "balanced_accuracy": 0.9291666666666667
+      },
+      "direction_test_first10": {
+        "n": 400,
+        "agreement": 0.355,
+        "predicted_stable": 261,
+        "predicted_stable_and_true": 3,
+        "predicted_unstable_and_true": 139,
+        "false_stable": 258,
+        "missed_stable": 0,
+        "precision_of_stable": 0.011494252873563218,
+        "balanced_accuracy": 0.6750629722921915
+      },
+      "direction_test_first10_by_imitation_drift": {
+        "n": 450,
+        "agreement": 0.8977777777777778,
+        "predicted_stable": 55,
+        "predicted_stable_and_true": 9,
+        "predicted_unstable_and_true": 395,
+        "false_stable": 46,
+        "missed_stable": 0,
+        "precision_of_stable": 0.16363636363636364,
+        "balanced_accuracy": 0.9478458049886621
+      },
+      "outcome_test_final_by_imitation_drift": {
+        "n": 450,
+        "agreement": 0.9422222222222222,
+        "predicted_stable": 33,
+        "predicted_stable_and_true": 31,
+        "predicted_unstable_and_true": 393,
+        "false_stable": 2,
+        "missed_stable": 24,
+        "precision_of_stable": 0.9393939393939394,
+        "balanced_accuracy": 0.7792865362485615
+      },
+      "outcome_test_x30_above_half": {
+        "n": 400,
+        "agreement": 0.395,
+        "predicted_stable": 261,
+        "predicted_stable_and_true": 19,
+        "predicted_unstable_and_true": 139,
+        "false_stable": 242,
+        "missed_stable": 0,
+        "precision_of_stable": 0.07279693486590039,
+        "balanced_accuracy": 0.6824146981627297
+      },
+      "outcome_test_final_above_half": {
+        "n": 400,
+        "agreement": 0.4475,
+        "predicted_stable": 261,
+        "predicted_stable_and_true": 40,
+        "predicted_unstable_and_true": 139,
+        "false_stable": 221,
+        "missed_stable": 0,
+        "precision_of_stable": 0.1532567049808429,
+        "balanced_accuracy": 0.6930555555555555
+      }
+    },
+    "corr_predicted_vs_realised_margin": 0.9972381518355827,
+    "kappa_mean": 0.5711254881525981,
+    "kappa_range": [
+      -0.9063595928034642,
+      6.053136861233232
+    ],
+    "P_mean": 1.0,
+    "E0_mean": 1.5096539351652654,
+    "max_final_honest_share": 1.0,
+    "weak_detector_max_final_share": 0.6233766233766234,
+    "mean_final_share": 0.18227994227994226,
+    "zero_exposure_strategic_share_r0": 0.6825396825396826
+  },
+  "default": {
+    "tests": {
+      "sign_test_round0": {
+        "n": 450,
+        "agreement": 0.9977777777777778,
+        "predicted_stable": 19,
+        "predicted_stable_and_true": 19,
+        "predicted_unstable_and_true": 430,
+        "false_stable": 0,
+        "missed_stable": 1,
+        "precision_of_stable": 1.0,
+        "balanced_accuracy": 0.975
+      },
+      "direction_test_first10": {
+        "n": 450,
+        "agreement": 0.9533333333333334,
+        "predicted_stable": 19,
+        "predicted_stable_and_true": 1,
+        "predicted_unstable_and_true": 428,
+        "false_stable": 18,
+        "missed_stable": 3,
+        "precision_of_stable": 0.05263157894736842,
+        "balanced_accuracy": 0.6048206278026906
+      },
+      "direction_test_first10_by_imitation_drift": {
+        "n": 450,
+        "agreement": 0.9555555555555556,
+        "predicted_stable": 24,
+        "predicted_stable_and_true": 4,
+        "predicted_unstable_and_true": 426,
+        "false_stable": 20,
+        "missed_stable": 0,
+        "precision_of_stable": 0.16666666666666666,
+        "balanced_accuracy": 0.9775784753363228
+      },
+      "outcome_test_final_by_imitation_drift": {
+        "n": 450,
+        "agreement": 0.9622222222222222,
+        "predicted_stable": 12,
+        "predicted_stable_and_true": 12,
+        "predicted_unstable_and_true": 421,
+        "false_stable": 0,
+        "missed_stable": 17,
+        "precision_of_stable": 1.0,
+        "balanced_accuracy": 0.7068965517241379
+      },
+      "outcome_test_x30_above_half": {
+        "n": 450,
+        "agreement": 0.94,
+        "predicted_stable": 19,
+        "predicted_stable_and_true": 2,
+        "predicted_unstable_and_true": 421,
+        "false_stable": 17,
+        "missed_stable": 10,
+        "precision_of_stable": 0.10526315789473684,
+        "balanced_accuracy": 0.5639269406392694
+      },
+      "outcome_test_final_above_half": {
+        "n": 450,
+        "agreement": 0.92,
+        "predicted_stable": 19,
+        "predicted_stable_and_true": 6,
+        "predicted_unstable_and_true": 408,
+        "false_stable": 13,
+        "missed_stable": 23,
+        "precision_of_stable": 0.3157894736842105,
+        "balanced_accuracy": 0.5880088459333279
+      }
+    },
+    "corr_predicted_vs_realised_margin": 0.9978411382969954,
+    "kappa_mean": 23.670007665165606,
+    "kappa_range": [
+      2.447354963819968,
+      100.55181268860328
+    ],
+    "P_mean": 1.0,
+    "E0_mean": 0.9596182635921556,
+    "max_final_honest_share": 1.0,
+    "weak_detector_max_final_share": 0.0,
+    "mean_final_share": 0.09290043290043291,
+    "zero_exposure_strategic_share_r0": 0.5968253968253968
+  }
+}
