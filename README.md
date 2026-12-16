@@ -1,4 +1,36 @@
-# Multi-Stakeholder Recommendation System (OMNI-BAR)
+# Multi-Stakeholder Recommendation: OMNI-BAR, KS selection, BARGAIN-Rec and Stability-Aware Recommendation
+
+This is a college ML-lab research project on recommendation lists that balance users, item
+providers and the platform. It has four threads; each one builds on the previous.
+
+| Thread | What it is | Code | Results | Docs |
+|---|---|---|---|---|
+| **1. OMNI-BAR** | NSGA-II re-ranker over NCF candidates (DOPM, serendipity, CAPE fairness), with 5 fairness baselines (MovieLens-100K) | root `*.py`, `baselines/`, `evaluation/` | `results/ml-100k/` | this file, [`OMNIBAR_EXPLAINED.md`](OMNIBAR_EXPLAINED.md) |
+| **2. KS selector** | Kalai–Smorodinsky pick from each OMNI-BAR Pareto front | [`ks_selection/`](ks_selection/README.md) | `results/ml-100k_ks50u/`, `results/ml-100k/ks_selection/` | [`ks_selection/README.md`](ks_selection/README.md) |
+| **3. BARGAIN-Rec** | three players (DOPM, serendipity, accuracy) bargain over the list: Nash and KS solutions (MovieLens-100K, 40 users) | [`gametheory/`](gametheory/README.md) | `results/ml-100k/gametheory/` | [`gametheory/README.md`](gametheory/README.md) |
+| **4. Stability-aware recommendation** (the paper) | providers may cheat; NSGA-II constrained so honesty is an ESS (KuaiRec) | [`stability/`](stability/README.md) | `results/kuairec/stability/` | [`stability/README.md`](stability/README.md), [`paper/README.md`](paper/README.md) |
+
+**Start here:**
+- [`AGENTS.md`](AGENTS.md): full context for people and LLMs. It covers the layout, how to run
+  each thread, the rules that keep the numbers honest, and past bugs.
+- [`docs/RESULTS.md`](docs/RESULTS.md): every results folder and the headline numbers, read
+  from the files.
+- [`paper/`](paper/README.md): the LaTeX paper. `paper/stability_paper_overleaf.zip` can be
+  uploaded to Overleaf as-is.
+
+```bash
+pip install -r requirements.txt
+python -m pytest stability ks_selection gametheory -q     # 70 tests, no datasets needed
+```
+
+The datasets go in `data/`, which is not in git: run `python download_datasets.py` for
+MovieLens and IMDb. KuaiRec 2.0 has to be downloaded by hand; see `AGENTS.md` §4.
+
+The rest of this file documents **thread 1 (OMNI-BAR)**.
+
+---
+
+## OMNI-BAR: Multi-Stakeholder Recommendation System
 
 This repository implements and evaluates multi-objective recommendation list optimization using PyTorch (for Neural Collaborative Filtering) and `pymoo` (for evolutionary search with NSGA-II). The system balances **three** conflicting stakeholder objectives:
 1. **Personalized Genre Novelty (DOPM):** Balancing accuracy and diversity.
@@ -302,4 +334,9 @@ dopm.py, fairness.py, serendipity.py, genetic_algorithm.py,
 psnr_filter.py, weighted_roulette.py                       OMNI-BAR internals
 ncf_model.py, ncf_trainer.py, ncf_inference.py             NCF base model
 data_loader.py, dataset_linker.py                          data pipeline
+ks_selection/           thread 2: KS selection from Pareto fronts
+gametheory/             thread 3: BARGAIN-Rec
+stability/              thread 4: stability-aware recommendation (KuaiRec)
+paper/                  thread 4 paper (LaTeX, Overleaf zip, fact check)
+docs/RESULTS.md         results catalogue
 ```

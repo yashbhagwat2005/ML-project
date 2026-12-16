@@ -10,3 +10,5 @@ pymoo>=0.6                   # MSRS NSGA-II search
 cvxpy>=1.4       # P-MMF: dual projection QP in CPU_layer
 mip>=1.15        # CPFair: LP re-ranking (bundled free CBC solver)
 numba>=0.60      # LightGCN: SELFRec util/algorithm.find_k_largest
+pytest>=7.0      # test suites: stability/, gametheory/, ks_selection/
+pymupdf>=1.24    # optional: only stability/make_report.py (explanatory PDF)
