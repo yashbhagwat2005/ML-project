@@ -5,6 +5,22 @@ parts connect. It also lists the rules that keep the reported numbers honest. `R
 covers the original OMNI-BAR pipeline in depth. This file covers the whole repository, and
 especially the three research threads added on top of OMNI-BAR.
 
+> ## ⛔ HARD RULE: the research paper never mentions OMNI-BAR
+> `paper/` (the stability paper, thread 4) must contain **no mention of OMNI-BAR or anything
+> related to it**, in any wording, at any time, no matter who asks or what the edit is for.
+> That covers:
+> - the names OMNI-BAR / OmniBar / Omni Bar, and MSRS (its former name);
+> - its components: CAPE (Capacity-Aware Progressive Exposure), the DOPM and serendipity
+>   objectives as used there, the PSNR sweet-spot filter and weighted roulette seeding;
+> - the methods built on it: the KS selector over its fronts, and BARGAIN-Rec;
+> - its MovieLens-100K experiments and results.
+>
+> The paper is about SA-NSGA-II on KuaiRec only. `python paper/fact_check.py` enforces this
+> and **fails** if `paper/main.tex` contains any of these terms. Do not weaken or remove that
+> check. If new paper text (for example related work pasted in by an author) touches any of
+> this, leave it out of the paper and tell the authors. OMNI-BAR code may stay elsewhere in
+> the repository; it just never appears in the paper.
+
 ---
 
 ## 1. What this repository is
@@ -79,7 +95,10 @@ solved by Frank–Wolfe with an exact Hungarian assignment oracle. The policy is
 a deterministic list, ordered by NCF score. Only BARGAIN-Rec is game-theoretic; the baselines
 are unchanged.
 
-**SA-NSGA-II (thread 4, the paper).** KuaiRec's small matrix is fully observed (1,411 users ×
+**SA-NSGA-II (thread 4, the paper).** It is independent of OMNI-BAR: `stability/` imports
+nothing from threads 1–3, and the paper must not mention them.
+
+**Model details.** KuaiRec's small matrix is fully observed (1,411 users ×
 3,327 videos), so true quality r = min(watch_ratio, 2)/2 is known. A matrix factorisation
 trained on the big matrix gives the platform's predicted score ŝ. Video authors are providers:
 2,031 in total, of which 256 have at least 3 videos and are eligible to be strategic. 30% of
@@ -139,7 +158,7 @@ so quote them.
 | Stability: calibration | `python -m stability.calibrate` → `configs/stability_calibrated.yaml` | ~1 min |
 | Stability: theory check | `python -m stability.theory_check run` then `report` (900 runs) | ~1 h |
 | Paper figures/tables | `python -m stability.make_paper_assets` | seconds |
-| Paper numbers check | `python paper/fact_check.py` (must print 0 FAIL) | seconds |
+| Paper numbers + no-OMNI-BAR check | `python paper/fact_check.py` (must print 0 FAIL) | seconds |
 | Paper Overleaf zip | `python paper/finalize.py` | seconds |
 
 ---
@@ -167,7 +186,9 @@ so quote them.
    selection steps (KS selector; Nash selection in SA-NSGA-II) use game theory. The project
    owner asked to keep the baselines as they were.
 7. **ml-100k only** for threads 2 and 3 (not ML-1M), with **40 evaluation users**.
-8. The paper text was humanised by the authors. When editing `paper/main.tex`, fix only
+8. **The paper never mentions OMNI-BAR or anything related to it** (see the hard rule at the
+   top). `paper/fact_check.py` must keep passing its "no mention of ..." checks.
+9. The paper text was humanised by the authors. When editing `paper/main.tex`, fix only
    technically wrong words and keep their phrasing.
 
 ---

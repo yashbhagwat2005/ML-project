@@ -3,7 +3,8 @@
     python paper/fact_check.py        (run from the repository root)
 
 Each check recomputes a value from results/kuairec/stability/*.csv|json and confirms that the
-formatted value appears in main.tex next to the given anchor text. Prints one line per check and
+formatted value appears in main.tex next to the given anchor text. It also fails if main.tex
+mentions OMNI-BAR or any of its components (see FORBIDDEN). Prints one line per check and
 exits with status 1 if any check fails.
 """
 import json
@@ -18,6 +19,30 @@ RES = os.path.join("results", "kuairec", "stability")
 TEX = open(os.path.join("paper", "main.tex"), encoding="utf-8").read()
 TEXT = re.sub(r"\s+", " ", TEX)
 FAIL = []
+
+
+# The paper must never mention OMNI-BAR or anything that belongs to it (project rule, see
+# AGENTS.md section 6). Matched case-insensitively against the whole of main.tex.
+FORBIDDEN = [
+    (r"omni[\s_-]*bar", "OMNI-BAR"),
+    (r"\bmsrs\b", "MSRS (OMNI-BAR's former name)"),
+    (r"\bcape\b", "CAPE (OMNI-BAR's fairness objective)"),
+    (r"capacity[\s-]*aware progressive exposure", "CAPE (OMNI-BAR's fairness objective)"),
+    (r"\bdopm\b", "DOPM (OMNI-BAR objective)"),
+    (r"\bpsnr\b", "PSNR filter (OMNI-BAR operator)"),
+    (r"weighted roulette", "weighted roulette seeding (OMNI-BAR operator)"),
+    (r"bargain[\s-]*rec", "BARGAIN-Rec (built on OMNI-BAR)"),
+    (r"ks[\s-]*selector", "KS selector (selects from OMNI-BAR fronts)"),
+]
+
+
+def check_forbidden():
+    for pattern, label in FORBIDDEN:
+        hits = [i + 1 for i, line in enumerate(TEX.splitlines()) if re.search(pattern, line, re.I)]
+        ok = not hits
+        print(f"[{'ok' if ok else 'FAIL'}] no mention of {label}" + ("" if ok else f": lines {hits}"))
+        if not ok:
+            FAIL.append(f"forbidden: {label}")
 
 
 def check(name, value, text):
@@ -95,6 +120,8 @@ def main():
     assert cal_g[cal_g.a_minus_f == 0].x_final.max() <= 0.17
     zero = tc.groupby("setting").zero_exposure_strategic_share_r0.mean()
     check("zero-exposure share", zero.to_dict(), f"about {100 * zero.min():.0f}--{100 * zero.max():.0f}\\%")
+
+    check_forbidden()
 
     print(f"\n{len(FAIL)} failed" if FAIL else "\nall checks passed")
     sys.exit(1 if FAIL else 0)
