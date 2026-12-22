@@ -8,7 +8,6 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{xcolor}
-\usepackage{authblk}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{enumitem}
@@ -35,11 +34,15 @@
 \title{Stability-Aware Multi-Stakeholder Recommendation:\\
 Coupling Evolutionary Game Dynamics with NSGA-II}
 
-\author[1]{Yashwant Bhagwat}
-\author[1]{Thanay Bodda}
-\author[1]{Adwaitha Sivaraj}
-\author[1]{Mukesh Teja Reddipali}
-\affil[1]{\todo{Department, Institution, City, Country. Add e-mail addresses.}}
+\author{%
+\begin{tabular}{@{}c@{\hspace{4em}}c@{}}
+\textbf{Yashwant Bhagwat} & \textbf{Thanay Bodda}\\
+{\small\texttt{u24ai005@aid.svnit.ac.in}} & {\small\texttt{u24ai015@aid.svnit.ac.in}}\\[1.2ex]
+\textbf{Adwaitha Sivaraj} & \textbf{Mukhesh Teja Reddipalli}\\
+{\small\texttt{u24ai016@aid.svnit.ac.in}} & {\small\texttt{u24ai006@aid.svnit.ac.in}}\\[1.5ex]
+\end{tabular}\\
+{\normalsize\itshape Department of Artificial Intelligence}\\
+{\normalsize\itshape Sardar Vallabhbhai National Institute of Technology, Surat, India}}
 \date{}
 
 \begin{document}
@@ -232,10 +235,10 @@ PMOEA~\cite{cui2017pmoea} (+ exposure objective) & users (accuracy, diversity), 
 \midrule
 FairRec~\cite{patro2020fairrec} & users (envy-freeness), providers (minimum exposure) & no & no & none & allocation algorithm \\
 Nash welfare ranking~\cite{saito2022fair} & users (relevance), items (impact) & no & no & none & Nash social welfare optimisation \\
-Competing creators~\cite{benporat2018game,yao2023bad} & users, content creators & yes (equilibrium of rational creators) & no & Nash equilibrium (analysis) & none (analysis, no ranking algorithm) \\
-Creator incentives~\cite{hron2023modeling,jagadeesan2023supply} & \todo{check in paper} & yes (creators respond to the recommendation rule) & \todo{check in paper} & \todo{check in paper} & none (analysis) \\
-Reward schemes~\cite{yao2023rethinking} & \todo{check in paper} & yes (creators respond to rewards) & \todo{check in paper} & \todo{check in paper} & \todo{check in paper} \\
-Strategic classification~\cite{hardt2016strategic}, performative prediction~\cite{perdomo2020performative} & not recommendation & yes (a deployed model changes the data it is evaluated on) & \todo{check in paper} & \todo{check in paper} & \todo{check in paper} \\
+Competing creators~\cite{benporat2018game,yao2023bad} & users, content creators & yes (equilibrium of rational creators) & no & Nash equilibrium (analysis) & Shapley mediator~\cite{benporat2018game}; assumes relevance-driven top-$K$~\cite{yao2023bad} \\
+Creator incentives~\cite{hron2023modeling,jagadeesan2023supply} & content creators (exposure or profit); users as fixed demand & yes (creators respond to the recommendation rule) & no & Nash equilibrium (analysis) & none (analysis) \\
+Reward schemes~\cite{yao2023rethinking} & users, content creators & yes (creators respond to rewards) & no & pure Nash equilibrium (potential game) & coordinate-wise search over reward parameters \\
+Strategic classification~\cite{hardt2016strategic}, performative prediction~\cite{perdomo2020performative} & not recommendation & yes (a deployed model changes the data it is evaluated on) & no & Stackelberg equilibrium~\cite{hardt2016strategic}; performative stability~\cite{perdomo2020performative} & threshold selection~\cite{hardt2016strategic}; repeated retraining~\cite{perdomo2020performative} \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -666,8 +669,7 @@ computed and checked the numbers reported here against the result files. It also
 of the manuscript text: the structured abstract, the introduction, the related-work and research-gaps
 sections, the description of the multi-stakeholder comparison and of the second dataset, and the
 discussion. The wording of these passages was then edited with a writing-style skill (humanizer) run
-in Claude Code. \todo{authors: confirm that all of the text and all results were reviewed, edited and are
-approved by the authors, who take full responsibility for the paper; adjust this paragraph to what is true}
+in Claude Code. The authors reviewed, edited and approved all of the text and all results, and take full responsibility for the paper.
 
 \subsection{Data}
 
@@ -1684,9 +1686,9 @@ G.~K. Patro, L.~Porcaro, L.~Mitchell, Q.~Zhang, M.~Zehlike, and N.~Garg.
 (FAccT)}, 2022.
 
 \bibitem{yao2023rethinking}
-F.~Yao, C.~Li, K.~Sankararaman, et~al.
+F.~Yao, C.~Li, K.~A. Sankararaman, Y.~Liao, Y.~Zhu, Q.~Wang, H.~Wang, and H.~Xu.
 \newblock Rethinking incentives in recommender systems: Are monotone rewards always beneficial?
-\newblock arXiv:2306.07893, 2023.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 36, 2023.
 
 \bibitem{zitzler1999multiobjective}
 E.~Zitzler and L.~Thiele.
