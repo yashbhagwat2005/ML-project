@@ -21,17 +21,22 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from . import loop, sim
+from . import listmetrics, loop, sim
 from .experiment import OUT, load_prepared, significance, world_for_seed
 
-SATISFIED = 0.5      # r >= 0.5  <=>  watch_ratio >= 1: the video was watched in full
 LATE = 10            # "late phase" = the last 10 rounds
 
 
-def replay(path, cfg):
-    """Rebuild the lists of one finished run from its logged policies; return per-round metrics."""
+def replay(path, cfg, ndcg_tol=1e-6):
+    """Rebuild the lists of one finished run from its logged policies; return per-round metrics.
+
+    The honest share must match exactly. The true NDCG must match to `ndcg_tol`; with a looser
+    tolerance (a re-trained predictor is not bit-identical, so two near-tied videos of one provider
+    can swap) the per-round deviation is returned in the column `replay_ndcg_dev`."""
     log = pd.read_csv(path).sort_values("round").reset_index(drop=True)
     method, seed = log["method"].iloc[0], int(log["seed"].iloc[0])
+    if method in loop.RERANK:       # no policy to replay: the run stored its list metrics
+        return pd.read_csv(os.path.join(OUT, "runs_lists", f"{method}_seed{seed}.csv"))
     data = load_prepared()
     world = world_for_seed(data, cfg, seed)
     pop = cfg["population"]
@@ -45,49 +50,24 @@ def replay(path, cfg):
         boost = sim.boost_from(E_prev)
         boost_vec = boost if boost is not None else np.zeros(world.n_providers)
         w = np.array([rec.w1, rec.w2, rec.w3])
-        s_norm = sim.minmax_rows(sim.observed_scores(world, z))
+        s_norm = sim.minmax_rows(sim.observed_scores(world, z), world.cand)
         r_true = sim.true_quality(world, z)
-        rank_norm = sim.minmax_rows(r_true) if is_oracle else s_norm
+        rank_norm = sim.minmax_rows(r_true, world.cand) if is_oracle else s_norm
         lists = sim.top_k(sim.scores(world, w, rank_norm, boost_vec, flags), world.K)
         E = sim.exposure(world, lists)
         pi = sim.payoffs(world, E, z)
 
         honest_share = float(1 - z[world.strategic].mean())
         ndcg = sim.true_ndcg(world, lists, r_true)
-        if abs(honest_share - rec.honest_share) > 1e-9 or abs(ndcg - rec.true_ndcg) > 1e-6:
+        if abs(honest_share - rec.honest_share) > 1e-9 or abs(ndcg - rec.true_ndcg) > ndcg_tol:
             raise RuntimeError(f"replay mismatch: {method} seed {seed} round {t}: "
                                f"x {honest_share} vs {rec.honest_share}, ndcg {ndcg} vs {rec.true_ndcg}")
 
-        # --- list-level metrics -------------------------------------------------------------
-        owners = world.owner[lists]                                   # (m, K) provider of each slot
-        cheat_slot = (z[owners] == 1)                                 # slot filled by a cheater's item
-        gains = np.take_along_axis(r_true, lists, axis=1)
-        ideal = np.sort(np.partition(r_true, r_true.shape[1] - world.K, axis=1)[:, -world.K:], axis=1)[:, ::-1]
-        user_ndcg = (gains * theta).sum(1) / np.maximum((ideal * theta).sum(1), 1e-12)
-
-        honest = z == 0
-        cheat_s = world.strategic & (z == 1)
-        honest_s = world.strategic & honest
-        hf, hu = honest & (flags == 1), honest & (flags == 0)
-        rows.append({
-            "method": method, "seed": seed, "round": t,
-            # share of position-weighted exposure captured by cheating providers
-            "cheater_exposure_share": float((cheat_slot * theta).sum() / (theta.sum() * len(lists))),
-            # share of users with at least one cheater item in their top-K
-            "users_exposed_to_cheaters": float(cheat_slot.any(axis=1).mean()),
-            # mean true quality of recommended items, and share that were watched in full
-            "true_quality_at_k": float(gains.mean()),
-            "satisfied_rate_at_k": float((gains >= SATISFIED).mean()),
-            # user-side fairness: the worst-served 10% of users
-            "p10_user_true_ndcg": float(np.percentile(user_ndcg, 10)),
-            # mean normalised exposure of a cheating vs an honest strategic provider
-            "cheater_mean_exposure": float(E[cheat_s].mean()) if cheat_s.any() else np.nan,
-            "honest_strategic_mean_exposure": float(E[honest_s].mean()) if honest_s.any() else np.nan,
-            # collateral damage: exposure of wrongly flagged honest providers relative to
-            # unflagged honest providers (1 = no damage, 0 = wrongly flagged lose everything)
-            "false_flag_exposure_ratio": float(E[hf].mean() / E[hu].mean())
-            if hf.any() and hu.any() and E[hu].mean() > 0 else np.nan,
-        })
+        row = {"method": method, "seed": seed, "round": t,
+               **listmetrics.compute(world, lists, z, flags, r_true, E)}
+        if ndcg_tol > 1e-6:
+            row["replay_ndcg_dev"] = abs(ndcg - rec.true_ndcg)
+        rows.append(row)
         z = sim.imitation_update(world, z, pi, pop["revision_rate"], pop["selection_intensity"],
                                  np.random.default_rng([seed, 30, t]))
         E_prev = E
@@ -95,8 +75,8 @@ def replay(path, cfg):
 
 
 def _replay_job(args):
-    path, cfg = args
-    return replay(path, cfg)
+    path, cfg, *tol = args
+    return replay(path, cfg, *tol)
 
 
 def from_logs(logs):

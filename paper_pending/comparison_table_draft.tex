@@ -1,0 +1,29 @@
+% DRAFT (staged, not in main.tex). Comparison table for reviewer comment 5.
+% Rows for the methods that were RUN in this paper are filled from how they were run (rerankers.py,
+% loop.py). Rows for other literature are left as \todo: fill them only after reading the papers.
+% Uses booktabs and the \todo macro, both already in main.tex. Column widths were not checked: compile and adjust.
+\begin{table}[t]
+\centering
+\caption{Comparison of SA-NSGA-II with the methods compared in this paper. ``Strategic providers'' means
+that providers' reactions to the ranking are modelled. ``Detector'' means that a flag for suspected
+manipulation enters the ranking.}
+\label{tab:comparison}
+\small
+\begin{tabular}{p{3.2cm}p{3.0cm}ccp{2.6cm}p{2.6cm}}
+\toprule
+Method & Stakeholders in the objective & Strategic providers & Detector & Stability condition & Search \\
+\midrule
+SA-NSGA-II (ours) & users, providers, platform & yes (evolutionary game) & yes (penalty weight, constrained) & ESS margin as a constraint & NSGA-II, Nash selection \\
+NSGA-II, NSGA-III, MOEA/D & users, providers, platform & no & penalty weight, searched & none & MOEA over three ranking weights \\
+NSGA-II + fixed penalty & users, providers, platform & no & fixed maximum penalty & none & NSGA-II over two weights \\
+Weighted sum & users, providers, platform & no & penalty weight on a grid & none & grid search \\
+CPFair~\cite{naghiaei2022cpfair} & user groups, item groups & no & no & none & linear programme \\
+P-MMF~\cite{xu2023pmmf} & worst-off provider, user relevance & no & no & none & dual descent allocation \\
+PMOEA~\cite{cui2017pmoea} (+ exposure objective) & users (accuracy, diversity), providers (exposure equity, added by us) & no & no & none & evolutionary search over lists \\
+\midrule
+FairRec~\cite{patro2020fairrec} & \todo{fill after reading} & \todo{} & \todo{} & \todo{} & \todo{} \\
+Nash welfare ranking~\cite{saito2022fair} & \todo{fill after reading} & \todo{} & \todo{} & \todo{} & \todo{} \\
+Competing creators~\cite{benporat2018game,yao2023bad} & \todo{fill after reading} & \todo{} & \todo{} & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{table}

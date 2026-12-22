@@ -1,0 +1,76 @@
+# Second dataset: KuaiRand-Pure (candidate-slate setting; see stability/data_kuairand.py).
+# Everything below is the KuaiRec default (configs/stability.yaml) except the data section and the
+# re-ranker candidate-pool sizes, which cannot exceed a user's slate (min_slate = 30).
+#
+# Run with the dataset switch:
+#   $env:STABILITY_DATASET = "kuairand"
+#   python -m stability.experiment prepare --config configs/stability_kuairand.yaml
+
+data:
+  root: "data/kuairand/KuaiRand-Pure/data"
+  list_length: 10            # K
+  eligible_min_videos: 2     # KuaiRec uses 3; KuaiRand has few multi-video authors (131 with >= 3)
+  min_slate: 30              # users need at least this many randomly exposed videos
+  n_users: 2000              # random sample of those users (KuaiRec has 1,411)
+  mf_dim: 64                 # the predictor is the KuaiRec one, same settings, not tuned
+  mf_epochs: 10
+  mf_lr: 0.005
+  mf_batch: 65536
+  mf_reg: 0.00001
+  seed: 0
+
+population:
+  strategic_fraction: 0.3    # rho
+  boost_sd_multiple: 0.5     # delta = boost_sd_multiple * sd(s_hat)
+  quality_drop_sd_multiple: 0.5   # q = quality_drop_sd_multiple * sd(r)
+  effort_cost: 0.2           # c
+  value_per_exposure: 1.0    # v
+  catch_rate: 0.8            # a
+  false_flag_rate: 0.1       # f
+  revision_rate: 0.2         # eta
+  selection_intensity: 5.0   # beta
+
+stability:
+  invasion_fraction: 0.05    # epsilon
+  safety_margin: 0.05        # tau
+  detector_draws: 3          # R
+
+optimiser:
+  pop_size: 50
+  gen_round0: 50
+  gen_later: 10
+  optimisation_users: 300
+
+simulation:
+  rounds: 50
+  seeds: 10
+  workers: 8
+
+rerankers:
+  cpfair:
+    mode: CP
+    uepsilon: 0.000005
+    iepsilon: 0.0000005
+    topk: 30                 # = min_slate
+    short_head_frac: 0.2
+    active_user_frac: 0.05
+  cpfair_strong:
+    mode: CP
+    uepsilon: 0.5
+    iepsilon: 0.05
+    topk: 30
+    short_head_frac: 0.2
+    active_user_frac: 0.05
+  pmmf:
+    lambd: 0.1
+    eta: 0.001
+    alpha: 0.1
+    batch_size: 256
+  pmoea:
+    n_solutions: 50
+    n_parents: 5
+    p_mutation: 0.5
+    generations: 20
+    candidate_pool: 30       # = min_slate (KuaiRec: 50)
+
+methods: [nsga2_plain, nsga2_stability, nsga2_stability_objective, nsga2_fixed_penalty, nsga3_plain, moead_plain, weighted_sum, relevance_only, oracle, cpfair, cpfair_strong, pmmf, pmoea_ms]

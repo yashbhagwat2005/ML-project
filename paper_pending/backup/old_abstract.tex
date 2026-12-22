@@ -1,0 +1,25 @@
+\begin{abstract}
+Multi-objective evolutionary algorithms (MOEAs) such as NSGA-II are widely used to balance the
+interests of users, item providers and the platform in recommender systems, on the whole. Indeed,
+what's more, thus, they optimise a fixed snapshot of data. Real providers adapt to whatever the
+recommender rewards, like if manipulation such as clickbait earns more exposure than honest effort,
+manipulation spreads and the rolled out solution decays, in many respects. We model strategic
+providers as a population that chooses between an honest and a cheating strategy and imitates
+higher-earning peers, derive when honesty is an evolutionarily stable strategy (ESS), and propose
+stability-aware NSGA-II (SA-NSGA-II), which measures a stability margin for every candidate ranking
+policy and enforces it through the constrained domination, and give a closed-form minimum penalty
+for honesty to be stable and show that no penalty can compensate for an uninformative detector, to
+a significant degree. In a 50-round simulation on the fully observed KuaiRec dataset (1{,}411
+users, 3{,}327 videos, 2{,}031 providers; 10 seeds), standard NSGA-II, NSGA-III and MOEA/D let the
+honest share of strategic providers fall from 0.51 to 0.02--0.03, to a significant degree, but
+SA-NSGA-II is sustaining 0.36 and attains the highest long-run true NDCG@10 among all methods
+without access to true quality (0.791 against 0.745 for NSGA-II. Holm-corrected $p = 0.027$). It
+also is cutting the exposure captured by cheating providers from 23\% to 9\%. In fact, the gain
+over a simple baseline that always applies the maximum penalty to flagged providers isn't
+statistically significant on most metrics. And so, what's more, the method is about $5.6\times$
+slower than NSGA-II. We report these limits, and also calibrate the manipulation and detector
+parameters from KuaiRec's behavioural signals, which is showing that the default cheating boost was
+more than five times too strong, and we show that the closed form predicts the mean payoff gap
+almost exactly (correlation above 0.99) but not the direction of the population dynamics, which
+instead is following a pairwise imitation drift that we derive.
+\end{abstract}

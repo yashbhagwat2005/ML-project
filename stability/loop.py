@@ -9,7 +9,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from . import sim
+from . import listmetrics, rerankers, sim, side_info
 from .optim import RankingProblem, RoundContext, knee_select, nash_select, run_moo
 
 METHODS = {
@@ -26,7 +26,15 @@ METHODS = {
     "weighted_sum": ("grid", None, "both", None, "sum", False),
     "relevance_only": ("fixed", None, "both", None, "fixed", False),
     "oracle": ("nsga2", None, "both", None, "nash", True),
+    # Multi-stakeholder re-ranking baselines (stability/rerankers.py). They build the lists
+    # directly, so they have no policy w: the 5th field names the re-ranker.
+    "cpfair": ("rerank", None, "both", None, "cpfair", False),
+    "cpfair_strong": ("rerank", None, "both", None, "cpfair_strong", False),
+    "pmmf": ("rerank", None, "both", None, "pmmf", False),
+    "pmoea_ms": ("rerank", None, "both", None, "pmoea", False),
 }
+
+RERANK = {name for name, spec in METHODS.items() if spec[0] == "rerank"}
 
 W0 = np.array([1.0, 0.0, 0.0])   # relevance-only policy, also the bargaining disagreement point
 
@@ -40,6 +48,7 @@ def build_world(data, pop_cfg, K, rng):
     strategic[rng.choice(eligible, size=n_strat, replace=False)] = True
     return sim.World(
         s_hat=data.s_hat, r=data.r, owner=data.owner, n_providers=N, strategic=strategic, K=K,
+        cand=getattr(data, "cand", None),
         delta=pop_cfg["boost_sd_multiple"] * float(np.std(data.s_hat)),
         q=pop_cfg["quality_drop_sd_multiple"] * float(np.std(data.r)),
         effort_cost=pop_cfg["effort_cost"], value=pop_cfg["value_per_exposure"],
@@ -96,6 +105,9 @@ def run(method, seed, world, data_users, cfg):
     opt_users = np.sort(np.random.default_rng([seed, 2]).choice(
         data_users, size=min(cfg["optimiser"]["optimisation_users"], len(data_users)), replace=False))
 
+    is_rerank = method in RERANK
+    side = side_info.load(cfg) if is_rerank else None
+    list_rows = []
     logs, E_prev, warm_X = [], None, None
     for t in range(T):
         t0 = time.time()
@@ -104,17 +116,28 @@ def run(method, seed, world, data_users, cfg):
         boost = sim.boost_from(E_prev)
         boost_vec = boost if boost is not None else np.zeros(world.n_providers)
 
-        w, warm_X, info = _choose_policy(method, world, opt_users, z, flags, boost, cfg, seed, t, warm_X,
-                                         np.random.default_rng([seed, 20, t]))
+        s_norm = sim.minmax_rows(sim.observed_scores(world, z), world.cand)
+        if is_rerank:
+            # Re-rankers see the same normalised observed scores and build the lists themselves.
+            name = METHODS[method][4]
+            lists = rerankers.deploy(name, world, side, s_norm, cfg["rerankers"][name],
+                                     np.random.default_rng([seed, 50, t]))
+            w, info = np.full(3, np.nan), {"feasible": True, "front": 0}
+        else:
+            w, warm_X, info = _choose_policy(method, world, opt_users, z, flags, boost, cfg, seed, t,
+                                             warm_X, np.random.default_rng([seed, 20, t]))
+            # The oracle ranks on true quality; every other method ranks on observed scores.
+            rank_norm = (sim.minmax_rows(sim.true_quality(world, z), world.cand)
+                         if METHODS[method][5] else s_norm)
+            lists = sim.top_k(sim.scores(world, w, rank_norm, boost_vec, flags), world.K)
 
         # Deploy on all users, observe exposures and payoffs, measure true quality.
-        s_norm = sim.minmax_rows(sim.observed_scores(world, z))
-        # The oracle ranks on true quality; every other method ranks on observed scores.
-        rank_norm = sim.minmax_rows(sim.true_quality(world, z)) if METHODS[method][5] else s_norm
-        lists = sim.top_k(sim.scores(world, w, rank_norm, boost_vec, flags), world.K)
         E = sim.exposure(world, lists)
         pi = sim.payoffs(world, E, z)
         r_true = sim.true_quality(world, z)
+        if is_rerank:
+            list_rows.append({"method": method, "seed": seed, "round": t,
+                              **listmetrics.compute(world, lists, z, flags, r_true, E)})
         honest_share = float(1 - z[world.strategic].mean())
         logs.append({
             "method": method, "seed": seed, "round": t, "honest_share": honest_share,
@@ -129,4 +152,7 @@ def run(method, seed, world, data_users, cfg):
         z = sim.imitation_update(world, z, pi, pop_cfg["revision_rate"], pop_cfg["selection_intensity"],
                                  np.random.default_rng([seed, 30, t]))
         E_prev = E
-    return pd.DataFrame(logs)
+    df = pd.DataFrame(logs)
+    if is_rerank:   # re-rankers have no policy to replay, so their list metrics are kept here
+        df.attrs["listmetrics"] = pd.DataFrame(list_rows)
+    return df

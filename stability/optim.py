@@ -28,14 +28,15 @@ class RoundContext:
     def __init__(self, world, users, z, flags, boost, invasion_fraction, draws, rng, use_true=False):
         self.world, self.users, self.z, self.flags = world, users, z, flags
         self.boost = boost if boost is not None else np.zeros(world.n_providers)
+        cand = None if world.cand is None else world.cand[users]
         base = sim.true_quality(world, z, users) if use_true else sim.observed_scores(world, z, users)
-        self.s_norm = sim.minmax_rows(base)
+        self.s_norm = sim.minmax_rows(base, cand)
         # Invasion profile: all strategic honest except a random fraction epsilon that cheats.
         strategic = np.flatnonzero(world.strategic)
         n_inv = max(1, int(round(invasion_fraction * len(strategic))))
         self.z_inv = np.zeros_like(z)
         self.z_inv[rng.choice(strategic, size=n_inv, replace=False)] = 1.0
-        self.s_norm_inv = sim.minmax_rows(sim.observed_scores(world, self.z_inv, users))
+        self.s_norm_inv = sim.minmax_rows(sim.observed_scores(world, self.z_inv, users), cand)
         # Common detector draws for the margins (same draws for every candidate policy).
         self.flag_draws_now = [sim.draw_flags(world, z, rng) for _ in range(draws)]
         self.flag_draws_inv = [sim.draw_flags(world, self.z_inv, rng) for _ in range(draws)]

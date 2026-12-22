@@ -18,7 +18,7 @@ Folder: `results/kuairec/stability/`
 | Users | 1,411 (KuaiRec small matrix, fully observed) |
 | Videos | 3,327 |
 | Providers | 2,031, of which 256 are eligible (≥ 3 videos); 30% of eligible are strategic |
-| Run size | 10 seeds × 50 rounds × 9 methods |
+| Run size | 10 seeds × 50 rounds × 9 main methods (90 runs); 4 re-ranker methods were added later (40 runs, see the multi-stakeholder section) |
 | List length | K = 10 |
 | Parameters | `configs/stability.yaml` (the defaults) |
 
@@ -26,7 +26,8 @@ Folder: `results/kuairec/stability/`
 
 | File | What it is |
 |---|---|
-| `runs/<method>_seed<k>.csv` | one row per round: deployed w, honest share, true NDCG, Gini, coverage, margins, timing (90 runs) |
+| `runs/<method>_seed<k>.csv` | one row per round: deployed w, honest share, true NDCG, Gini, coverage, margins, timing (130 runs: 90 main + 40 re-ranker). Re-rankers have no policy w, so their list metrics are in `runs_lists/` |
+| *Which files cover which runs* | `all_rounds.csv`, `per_seed_summary.csv`, `summary_table.csv`, `significance.csv` and `extra_*.csv` cover **the 9 main methods only** (4,500 round rows). The paper's cited p-values come from them. Do **not** regenerate them from `runs/` as it is now: the re-rankers would join the Holm family. Use `ms_*.csv` for the re-rankers. |
 | `all_rounds.csv` | all runs concatenated |
 | `per_seed_summary.csv`, `summary_table.csv` | per-seed and per-method summaries (AUC of true NDCG, final honest share, ...) |
 | `significance.csv` | Wilcoxon signed-rank, SA-NSGA-II vs each method, paired by seed, Holm-corrected |
@@ -96,6 +97,69 @@ Notes:
 Conclusions:
 - The closed form (Prop. 2) predicts the payoff margin.
 - The imitation drift D (Prop. 4) predicts whether honesty actually spreads.
+
+### Multi-stakeholder re-rankers vs SA-NSGA-II (KuaiRec; reviewer comment 8)
+
+Written by `python -m stability.compare_ms` (new files only): `ms_per_seed.csv`, `ms_summary.csv`, `ms_significance.csv`,
+`ms_rounds.csv`, `ms_replay_check.json`. Methods: the three re-rankers of `stability/rerankers.py` (+ the CPFair × 10^5 variant),
+with SA-NSGA-II, NSGA-II and relevance-only as references. Means over 10 seeds, default parameters.
+
+| Method | AUC true NDCG | Final honest share | Cheater exposure share | Exposure entropy | Coverage | s / round |
+|---|---|---|---|---|---|---|
+| **SA-NSGA-II (ours)** | 0.791 | 0.357 | 8.7% | 0.542 | 0.223 | 174.5 |
+| NSGA-II plain | 0.745 | 0.030 | 23.1% | 0.578 | 0.257 | 31.2 |
+| Relevance only | 0.738 | 0.006 | 44.1% | 0.513 | 0.162 | 0.7 |
+| CPFair (official weights) | 0.738 | 0.006 | 44.1% | 0.513 | 0.162 | 1.5 |
+| CPFair (weights × 10^5) | 0.762 | 0.027 | 24.6% | 0.597 | 0.240 | 1.5 |
+| P-MMF | 0.473 | 0.101 | 10.0% | 0.961 | 1.000 | 2.2 |
+| PMOEA (+ exposure objective) | 0.723 | 0.008 | 36.4% | 0.600 | 0.284 | 33.7 |
+
+Reading: SA-NSGA-II is best on true utility, honest share and cheater exposure. P-MMF is far better on provider-side exposure
+(coverage, entropy) at a large cost to users and without restoring honesty. SA-NSGA-II spreads exposure less evenly than the
+methods designed to, and is the slowest. CPFair at its official weights is within 0.001 of relevance-only on every quality and
+exposure metric. The utility advantage over each baseline except P-MMF holds in 9 of 10 seeds, not 10 (Holm p up to 0.049).
+The baselines see no detector flags. The multi-stakeholder metrics (entropy, top-10% share, user-NDCG Gini, quality–exposure
+correlation) are defined in `stability/listmetrics.py`.
+
+Replay check (`ms_replay_check.json`): the new metrics for the 3 existing reference methods came from replaying their logged
+policies on a re-trained predictor: 1500 rounds, honest share exact, true NDCG within 7.3e-05
+(39 rounds above 1e-6).
+
+---
+
+## Thread 4, second dataset: KuaiRand-Pure (reviewer comment 11) — done (10 seeds)
+
+Folder: `results/kuairand/stability/` (cache `data/kuairand/prepared.npz`; select it with `STABILITY_DATASET=kuairand`).
+Config: `configs/stability_kuairand.yaml`. All 130 runs are done (13 methods × 10 seeds × 50 rounds). Summary, per-seed,
+significance and replay-check files: `all_methods_*` (`python -m stability.compare_all`). The replay matches the saved runs
+(honest share exact; no round differs in NDCG beyond 1e-6).
+
+| Setting | Value |
+|---|---|
+| Ground truth | only the videos each user was randomly exposed to (KuaiRand `log_random_4_22_to_5_08_pure.csv`); each user's candidate set is that slate |
+| Users | 2,000 (random sample of users with at least 30 slate videos) |
+| Videos | 7,490 |
+| Slate size | mean 85.3, minimum 30 |
+| Providers | 6,440; 832 eligible (at least 2 videos; KuaiRec uses 3); 250 strategic per seed |
+| Predictor | the KuaiRec matrix factorisation, same settings, not tuned, trained on the standard logs without any pair of the random log; corr(ŝ, true quality) on candidate pairs = 0.312 (KuaiRec 0.576) |
+| Parameters | the KuaiRec defaults; no calibration or theory check on this dataset |
+
+Files: `provider_stats.json`, `all_methods_*`, `runs/`, `runs_lists/`. The paper table is `paper/tables/tab_kr_main.tex`
+(from `python -m stability.stage_kuairand`); facts for the authors' note: `paper_pending/kuairand_note_facts.md`.
+
+Headline (final honest share / AUC of true NDCG, mean of 10 seeds, from `all_methods_summary.csv`): SA-NSGA-II 0.714 / 0.376;
+NSGA-II + fixed penalty 0.916 / 0.375 (higher honest share than SA-NSGA-II); NSGA-II 0.147 / 0.372; relevance-only and CPFair
+0.102 / 0.411; P-MMF 0.079 / 0.319; PMOEA 0.087 / 0.343. SA-NSGA-II takes 118 s/round (NSGA-II 17 s) and was feasible in 93.4% of rounds.
+
+---
+
+## Reproducibility check of SA-NSGA-II on KuaiRec (done)
+
+`results/kuairec/repro_check/`: seed 0 of `nsga2_stability` rerun in the current environment. Round 0 reproduces exactly, later
+rounds do not: final honest share 0.312 (rerun) vs 0.455 (saved); mean over the 50 rounds 0.327 vs 0.363; policy weights differ
+by up to 0.94 in some rounds. The final-share gap (0.143) is of the size of the seed-to-seed spread (sd of the final honest share over the 10 saved seeds
+0.127, median difference between two seeds 0.130), not clearly inside it; the mean-over-rounds gap (0.036) is smaller than that
+spread (sd 0.064). The 10-seed means are not in doubt, but single-seed numbers are not bit-reproducible. Cause not established.
 
 ---
 

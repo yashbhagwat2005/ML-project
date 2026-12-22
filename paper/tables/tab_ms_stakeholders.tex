@@ -1,0 +1,13 @@
+\begin{tabular}{lcccccc}
+\toprule
+Method & Exposure Gini$\downarrow$ & Coverage$\uparrow$ & Exposure entropy$\uparrow$ & Top-10\% share$\downarrow$ & User NDCG Gini$\downarrow$ & Quality--exposure corr.$\uparrow$ \\
+\midrule
+SA-NSGA-II (ours) & 0.969 & 0.223 & 0.542 & 0.969 & \textbf{0.104} & 0.239 \\
+NSGA-II & 0.955 & 0.257 & 0.578 & 0.942 & 0.115 & 0.210 \\
+Relevance only & 0.980 & 0.162 & 0.513 & 0.993 & 0.129 & 0.171 \\
+CPFair & 0.980 & 0.162 & 0.513 & 0.993 & 0.129 & 0.171 \\
+CPFair ($10^5\times$ weights) & 0.961 & 0.240 & 0.597 & 0.966 & 0.112 & \textbf{0.285} \\
+P-MMF & \textbf{0.310} & \textbf{1.000} & \textbf{0.961} & \textbf{0.321} & 0.212 & 0.083 \\
+PMOEA & 0.958 & 0.284 & 0.600 & 0.956 & 0.116 & 0.220 \\
+\bottomrule
+\end{tabular}

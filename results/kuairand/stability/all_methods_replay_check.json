@@ -1,0 +1,5 @@
+{
+  "runs": 130,
+  "replay_tolerance_ndcg": 1e-06,
+  "honest_share_exact": true
+}

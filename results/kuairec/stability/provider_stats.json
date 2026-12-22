@@ -1,0 +1,52 @@
+{
+  "n_users": 1411,
+  "n_videos": 3327,
+  "n_providers": 2031,
+  "n_eligible": 256,
+  "n_strategic_per_seed": 77,
+  "single_video_providers": 1508,
+  "videos_per_provider": {
+    "mean": 1.638109305760709,
+    "sd": 1.8320697950651912,
+    "median": 1.0,
+    "min": 1.0,
+    "max": 28.0
+  },
+  "videos_per_eligible_provider": {
+    "mean": 5.01953125,
+    "sd": 3.55805772582085,
+    "median": 4.0,
+    "min": 3.0,
+    "max": 28.0
+  },
+  "video_share_of_eligible": 0.38623384430417795,
+  "gini_videos_per_provider": 0.33370701230417554,
+  "quality_per_provider_all": {
+    "mean": 0.4035798211663995,
+    "sd": 0.16459189322246084,
+    "median": 0.4136986881494522,
+    "min": 0.016067104414105415,
+    "max": 0.9037311673164368
+  },
+  "quality_per_provider_eligible": {
+    "mean": 0.4256080706806831,
+    "sd": 0.10807703520533214,
+    "median": 0.43300562765863204,
+    "min": 0.07096764743328095,
+    "max": 0.6698702176411947
+  },
+  "short_play_share_all": {
+    "mean": 0.21782225996658044,
+    "sd": 0.08278211211068102,
+    "median": 0.19978482271405218,
+    "min": 0.0640201770728987,
+    "max": 0.808303920446045
+  },
+  "short_play_share_eligible": {
+    "mean": 0.20704057903749348,
+    "sd": 0.05502495404128468,
+    "median": 0.1938243695105959,
+    "min": 0.09782211568689864,
+    "max": 0.5193377192169787
+  }
+}

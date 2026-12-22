@@ -1,0 +1,18 @@
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{AUC$_{\text{TU}}$} & \multicolumn{2}{c}{$x(T)$} & \multicolumn{2}{c}{Cheater exp.\ share} & \multicolumn{2}{c}{P10 user NDCG} & \multicolumn{2}{c}{Late decep.\ gap} \\
+Baseline & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ \\
+\midrule
+SA-NSGA-II (4th obj.) & +0.007 & \textbf{0.023} & +0.528 & \textbf{0.023} & -0.040 & \textbf{0.023} & +0.006 & \textbf{0.023} & -0.006 & \textbf{0.023} \\
+NSGA-II + fixed penalty & +0.001 & 0.375 & -0.202 & \textbf{0.023} & +0.011 & \textbf{0.023} & +0.001 & 0.129 & +0.000 & 0.645 \\
+NSGA-II & +0.004 & \textbf{0.023} & +0.566 & \textbf{0.023} & -0.048 & \textbf{0.023} & +0.004 & \textbf{0.023} & -0.009 & \textbf{0.023} \\
+NSGA-III & +0.003 & \textbf{0.023} & +0.559 & \textbf{0.023} & -0.050 & \textbf{0.023} & +0.003 & \textbf{0.023} & -0.009 & \textbf{0.023} \\
+MOEA/D & -0.002 & 0.129 & +0.576 & \textbf{0.023} & -0.060 & \textbf{0.023} & +0.000 & 0.846 & -0.018 & \textbf{0.023} \\
+Weighted sum & +0.015 & \textbf{0.023} & +0.309 & \textbf{0.023} & -0.024 & \textbf{0.023} & +0.010 & \textbf{0.023} & +0.002 & 0.645 \\
+Relevance only & -0.035 & \textbf{0.023} & +0.612 & \textbf{0.023} & -0.091 & \textbf{0.023} & -0.027 & \textbf{0.023} & -0.021 & \textbf{0.023} \\
+CPFair & -0.035 & \textbf{0.023} & +0.612 & \textbf{0.023} & -0.091 & \textbf{0.023} & -0.027 & \textbf{0.023} & -0.021 & \textbf{0.023} \\
+CPFair ($10^5\times$ weights) & -0.020 & \textbf{0.023} & +0.622 & \textbf{0.023} & -0.095 & \textbf{0.023} & -0.015 & \textbf{0.023} & -0.017 & \textbf{0.023} \\
+P-MMF & +0.057 & \textbf{0.023} & +0.635 & \textbf{0.023} & -0.041 & \textbf{0.023} & +0.048 & \textbf{0.023} & +0.042 & \textbf{0.023} \\
+PMOEA & +0.033 & \textbf{0.023} & +0.627 & \textbf{0.023} & -0.080 & \textbf{0.023} & +0.023 & \textbf{0.023} & +0.042 & \textbf{0.023} \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,6 @@
+{
+  "replayed_rounds": 1500,
+  "max_ndcg_deviation": 7.325841337135763e-05,
+  "rounds_above_1e-6": 39,
+  "honest_share_exact": true
+}

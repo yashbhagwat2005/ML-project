@@ -1,0 +1,84 @@
+% RQ6 draft (staged, not yet in main.tex). Every number comes from results/kuairec/stability/ms_*.csv.
+\subsection{RQ6: How does SA-NSGA-II compare with multi-stakeholder re-rankers?}
+\label{sec:rq6}
+
+We compare SA-NSGA-II with CPFair, P-MMF and PMOEA, which take the interests of several stakeholders
+into account but don't model that providers can cheat (Section~\ref{sec:setup}). Plain NSGA-II
+and the relevance-only policy are the reference methods, and CPFair is also run with its fairness
+weights multiplied by $10^5$, because at its official weights it behaves like the relevance-only
+policy (Table~\ref{tab:ms_outcomes}). All methods use the default parameters, the same 10 seeds and the same
+strategic providers as RQ1--RQ4, and none of the re-rankers uses the detector. The Holm correction
+is over the six baselines of this table.
+
+\begin{table}[t]
+\centering
+\caption{User quality and provider honesty against multi-stakeholder re-rankers (mean $\pm$ sd over
+10 seeds). Best value in bold.}
+\label{tab:ms_outcomes}
+\small
+\input{tables/tab_ms_outcomes.tex}
+\end{table}
+
+\textbf{User quality and honesty.} SA-NSGA-II has the highest long-run true utility
+(AUC$_{\text{TU}}$ 0.791, against 0.762 for
+the best re-ranker) and the highest final honest share (0.357). The honest
+share is higher in all 10 seeds against every baseline (Holm $p \le 0.012$). The utility is
+higher in all 10 seeds against P-MMF and in 9 of 10 seeds against each of the other
+baselines (Holm $p \le 0.049$, Table~\ref{tab:ms_significance}). The re-rankers don't stop the collapse
+of honesty: the final honest share is 0.008 for PMOEA,
+0.027 for CPFair with strong weights and
+0.101 for P-MMF, and CPFair at its official weights gives the same
+0.006 as the relevance-only policy. SA-NSGA-II also gives the cheaters
+the smallest share of the exposure (0.087, against
+0.100 for P-MMF, the next smallest), and the highest P10 user NDCG
+(0.573).
+
+\textbf{P-MMF.} P-MMF is the best method for the provider side. It reaches full coverage
+(1.000), the highest exposure entropy (0.961)
+and the lowest share of exposure at the top 10\% of providers (0.321,
+against 0.969 for SA-NSGA-II). It pays for this on the user side: its
+AUC$_{\text{TU}}$ is 0.473, and the 10th percentile user NDCG is
+0.237, against 0.573. Even exposure doesn't make
+honesty pay either (final honest share 0.101), and its exposure is the
+least related to the quality of the providers (correlation 0.083, against
+0.239 for SA-NSGA-II).
+
+\textbf{CPFair and PMOEA.} With its official weights CPFair is the relevance-only policy in
+practice: in every seed it is within 0.001 of it on every quality and exposure metric of
+Table~\ref{tab:ms_outcomes} and Table~\ref{tab:ms_stakeholders} (only the run time differs). With
+weights $10^5$ times larger it spreads the exposure more (coverage 0.240
+against 0.162), which raises AUC$_{\text{TU}}$ to
+0.762 and lowers the cheater exposure share to
+0.246, and it has the highest correlation between a provider's
+exposure and its quality (0.285, against
+0.239 for SA-NSGA-II), but honesty still collapses. PMOEA behaves like plain
+NSGA-II with a slightly lower utility (0.723 against
+0.745).
+
+\begin{table}[t]
+\centering
+\caption{Provider-side and user-side fairness metrics (mean over 10 seeds). Best value in bold.}
+\label{tab:ms_stakeholders}
+\small
+\input{tables/tab_ms_stakeholders.tex}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{SA-NSGA-II against each baseline: mean difference $\Delta$ (SA-NSGA-II minus baseline) and
+Holm-corrected $p$ of a paired Wilcoxon test over 10 seeds.}
+\label{tab:ms_significance}
+\small
+\input{tables/tab_ms_significance.tex}
+\end{table}
+
+\textbf{Where SA-NSGA-II is behind.} SA-NSGA-II doesn't spread exposure as evenly as the methods
+that are designed to. Its exposure entropy (0.542) is lower than that of plain
+NSGA-II (0.578), PMOEA (0.600),
+CPFair with strong weights (0.597) and P-MMF, and the top 10\%
+of providers receive more of the exposure (0.969 against
+0.942 for NSGA-II). A possible reason, which we did not test, is
+that the stability constraint restricts the search to policies that make honesty pay. SA-NSGA-II is also the
+slowest method, with 174.5 seconds per round against 31.2 for NSGA-II,
+33.7 for PMOEA and under 3
+for CPFair and P-MMF.

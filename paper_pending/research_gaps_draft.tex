@@ -1,0 +1,36 @@
+% DRAFT (staged, not in main.tex). Research-gaps section for reviewer comment 6.
+% Place right after "Related Work". Every claim is tied to a result in this paper or to the paper's own
+% related-work text; only works already in the bibliography are cited. Authors: rewrite in your own words.
+\section{Research Gaps}
+\label{sec:gaps}
+
+Four gaps remain in the work reviewed in Section~\ref{sec:related}.
+
+\textbf{G1: Multi-stakeholder rankers take provider behaviour as given.} Fair and multi-stakeholder
+rankers choose lists so that exposure or quality is shared in a given way for a fixed set of
+items~\cite{patro2020fairrec,saito2022fair,naghiaei2022cpfair,xu2023pmmf}. They don't ask what happens
+when providers respond to the exposure they get. Section~\ref{sec:rq6} shows the consequence: with
+three published re-rankers, the honest share of strategic providers still falls to at most
+0.101 after 50 rounds.
+
+\textbf{G2: Evolutionary multi-objective search uses static snapshots.} MOEAs for recommendation trade
+accuracy off against diversity, novelty and fairness on fixed
+data~\cite{ribeiro2014multiobjective,zheng2022survey,cui2017pmoea}. In our dynamic simulation,
+NSGA-II, NSGA-III and MOEA/D let the honest share fall from 0.51 to between 0.021 and 0.030
+(Section~\ref{sec:results}).
+
+\textbf{G3: Game-theoretic work on strategic providers does not give a ranking algorithm with a
+stability condition.} Existing work studies equilibria, the welfare loss of top-$K$ recommendation and
+the content that creators produce~\cite{benporat2018game,yao2023bad,hron2023modeling,jagadeesan2023supply}.
+These analyses mostly assume rational agents. To our knowledge, none of them combines an imperfect
+detector, imitation dynamics and a multi-objective search over ranking policies.
+
+\textbf{G4: Evaluation on observed scores hides deception.} When manipulation inflates the observed
+scores, a metric computed on them rewards the manipulation. Measuring the damage needs ground truth
+about quality and a protocol in which providers adapt over rounds, which a fully observed dataset such
+as KuaiRec~\cite{gao2022kuairec} allows.
+
+Section~\ref{sec:method} addresses G1 and G3 with a ranking policy chosen under a stability constraint,
+and Section~\ref{sec:setup} addresses G2 and G4 with a dynamic protocol evaluated on true quality.
+% Numbers: 0.101 = largest final honest share among CPFair, P-MMF and PMOEA (ms_summary.csv);
+% 0.51 -> 0.021-0.030 = RQ1 (summary_table.csv). Both are checked by fact_check once applied.

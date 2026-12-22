@@ -31,8 +31,13 @@ NAME = {
     "relevance_only": "Relevance only",
     "nsga2_stability_objective": "SA-NSGA-II (4th obj.)",
     "oracle": "Oracle",
+    "cpfair": "CPFair",
+    "cpfair_strong": "CPFair ($10^5\\times$ weights)",
+    "pmmf": "P-MMF",
+    "pmoea_ms": "PMOEA",
 }
-ORDER = ["nsga2_stability", "nsga2_stability_objective", "nsga2_fixed_penalty", "nsga2_plain",
+MS_ORDER = ["nsga2_stability", "nsga2_plain", "relevance_only", "cpfair", "cpfair_strong", "pmmf", "pmoea_ms"]
+ORDER =["nsga2_stability", "nsga2_stability_objective", "nsga2_fixed_penalty", "nsga2_plain",
          "nsga3_plain", "moead_plain", "weighted_sum", "relevance_only", "oracle"]
 STYLE = {
     "nsga2_stability": dict(color="#c0392b", lw=2.6, ls="-"),
@@ -209,9 +214,9 @@ def table(per, columns, path, methods=ORDER):
         f.write("\n".join(lines) + "\n")
 
 
-def sig_table(sig, metrics, path):
+def sig_table(sig, metrics, path, base=None):
     """Rows: baselines; per metric: mean difference (ours - baseline) and Holm p."""
-    base = [m for m in ORDER if m not in (PROPOSED, "oracle")]
+    base = base or [m for m in ORDER if m not in (PROPOSED, "oracle")]
     lines = ["\\begin{tabular}{l" + "rr" * len(metrics) + "}", "\\toprule",
              " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{h}}}" for _, h in metrics) + " \\\\",
              "Baseline & " + " & ".join("$\\Delta$ & $p_{\\text{Holm}}$" for _ in metrics) + " \\\\", "\\midrule"]
@@ -332,8 +337,51 @@ def theory_assets():
     tab_calibration(cal, os.path.join(TAB, "tab_calibration.tex"))
 
 
+def provider_assets():
+    """Provider statistics table; needs the prepared KuaiRec cache (skipped if absent)."""
+    from . import provider_stats
+    if not os.path.exists(provider_stats.CACHE):
+        print("[assets] prepared.npz not found: skipping the provider statistics table")
+        return
+    d = np.load(provider_stats.CACHE, allow_pickle=True)
+    provider_stats.write_table(provider_stats.compute({k: d[k] for k in d.files}))
+
+
+def ms_assets():
+    """Tables of the comparison with the multi-stakeholder re-rankers (needs stability.compare_ms)."""
+    path = os.path.join(RES, "ms_per_seed.csv")
+    if not os.path.exists(path):
+        print("[assets] ms_per_seed.csv not found: skipping the multi-stakeholder tables")
+        return
+    per = pd.read_csv(path).drop(columns=["seed"])
+    sig = pd.read_csv(os.path.join(RES, "ms_significance.csv"))
+    table(per, [
+        ("auc_true_ndcg", "AUC$_{\\text{TU}}\\uparrow$", "max", 3, True),
+        ("final_honest_share", "$x(T)\\uparrow$", "max", 3, True),
+        ("cheater_exposure_share", "Cheater exp.\\ share$\\downarrow$", "min", 3, True),
+        ("p10_user_true_ndcg", "P10 user NDCG$\\uparrow$", "max", 3, True),
+        ("mean_seconds_per_round", "s/round", None, 1, False),
+    ], os.path.join(TAB, "tab_ms_outcomes.tex"), methods=MS_ORDER)
+    table(per, [
+        ("mean_gini", "Exposure Gini$\\downarrow$", "min", 3, False),
+        ("mean_coverage", "Coverage$\\uparrow$", "max", 3, False),
+        ("provider_exposure_entropy", "Exposure entropy$\\uparrow$", "max", 3, False),
+        ("top10pct_provider_share", "Top-10\\% share$\\downarrow$", "min", 3, False),
+        ("user_ndcg_gini", "User NDCG Gini$\\downarrow$", "min", 3, False),
+        ("quality_exposure_corr", "Quality--exposure corr.$\\uparrow$", "max", 3, False),
+    ], os.path.join(TAB, "tab_ms_stakeholders.tex"), methods=MS_ORDER)
+    sig_table(sig, [("auc_true_ndcg", "AUC$_{\\text{TU}}$"), ("final_honest_share", "$x(T)$"),
+                    ("cheater_exposure_share", "Cheater exp.\\ share"),
+                    ("provider_exposure_entropy", "Exposure entropy"),
+                    ("user_ndcg_gini", "User NDCG Gini")],
+              os.path.join(TAB, "tab_ms_significance.tex"),
+              base=[m for m in MS_ORDER if m != PROPOSED])
+
+
 def main():
     theory_assets()
+    provider_assets()
+    ms_assets()
     os.makedirs(FIG, exist_ok=True)
     os.makedirs(TAB, exist_ok=True)
     rounds = pd.read_csv(os.path.join(RES, "all_rounds.csv"))

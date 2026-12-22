@@ -40,4 +40,33 @@ simulation:
   seeds: 10
   workers: 8
 
-methods: [nsga2_plain, nsga2_stability, nsga2_stability_objective, nsga2_fixed_penalty, nsga3_plain, moead_plain, weighted_sum, relevance_only, oracle]
+# Multi-stakeholder re-ranking baselines (stability/rerankers.py). They see only the normalised
+# observed scores; none of them uses the detector or the stability condition.
+rerankers:
+  cpfair:                    # official defaults, except topk (candidate list length for the LP)
+    mode: CP                 # consumer + producer fairness
+    uepsilon: 0.000005
+    iepsilon: 0.0000005
+    topk: 30
+    short_head_frac: 0.2     # most popular 20% of videos
+    active_user_frac: 0.05   # most active 5% of users
+  cpfair_strong:             # sensitivity check: the fairness weights above times 100,000 (not tuned;
+    mode: CP                 # at the official weights CPFair returns the same lists as plain top-K)
+    uepsilon: 0.5
+    iepsilon: 0.05
+    topk: 30
+    short_head_frac: 0.2
+    active_user_frac: 0.05
+  pmmf:                      # official defaults of the authors' main script
+    lambd: 0.1
+    eta: 0.001
+    alpha: 0.1
+    batch_size: 256          # users per allocation batch (their --Time)
+  pmoea:                     # paper: NP 100, 500 generations, pool = all items; here population 50
+    n_solutions: 50          # as the NSGA-II methods
+    n_parents: 5
+    p_mutation: 0.5
+    generations: 20
+    candidate_pool: 50
+
+methods: [nsga2_plain, nsga2_stability, nsga2_stability_objective, nsga2_fixed_penalty, nsga3_plain, moead_plain, weighted_sum, relevance_only, oracle, cpfair, cpfair_strong, pmmf, pmoea_ms]

@@ -1,0 +1,13 @@
+Purpose: Recommender systems balance users, item providers and the platform. Multi-objective evolutionary algorithms (MOEAs) do so on a fixed data snapshot, but providers adapt: manipulation such as clickbait that out-earns honest effort spreads and degrades the deployed ranking. We aim to keep honesty stable under such policies.
+
+Design/methodology/approach: Strategic providers form a population that chooses between honesty and cheating and imitates better-paid peers. We derive when honesty is an evolutionarily stable strategy (ESS) and enforce it as a constraint in the non-dominated sorting genetic algorithm II (NSGA-II), giving stability-aware NSGA-II (SA-NSGA-II). A 50-round simulation on the fully observed KuaiRec dataset compares it with standard MOEAs, a fixed-penalty baseline and three published multi-stakeholder re-rankers on true-quality metrics.
+
+Findings: Standard MOEAs let the honest share of strategic providers collapse. SA-NSGA-II keeps a far larger honest share, the highest long-run true quality and the least cheater exposure among methods that cannot observe true quality. The re-rankers do not restore honesty; the one spreading exposure most evenly harms users.
+
+Originality: The paper couples evolutionary game dynamics with multi-objective search, so a policy is judged by whether honesty stays stable, and gives a closed-form minimum penalty for it.
+
+Research limitations: A fixed maximum-penalty baseline performs on par on most metrics, and SA-NSGA-II is about 5.6 times slower than NSGA-II. [SECOND-DATASET SENTENCE: add after the KuaiRand runs are analysed, at most 17 words, so that the whole abstract stays within 250.]
+
+Keywords: multi-stakeholder recommendation; evolutionary game theory; evolutionarily stable strategy; NSGA-II; strategic content providers; provider fairness.
+
+Article classification: Research paper.

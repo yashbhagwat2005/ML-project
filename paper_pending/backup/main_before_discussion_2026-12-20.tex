@@ -1,0 +1,1617 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{authblk}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Visible notes for the authors. Remove before submission.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\newcommand{\piH}{\bar{\Pi}_H}
+\newcommand{\piC}{\bar{\Pi}_C}
+\newcommand{\chat}{\hat{c}}
+\newcommand{\Mnow}{M_{\mathrm{now}}}
+\newcommand{\Minv}{M_{\mathrm{inv}}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\title{Stability-Aware Multi-Stakeholder Recommendation:\\
+Coupling Evolutionary Game Dynamics with NSGA-II}
+
+\author[1]{Yashwant Bhagwat}
+\author[1]{Thanay Bodda}
+\author[1]{Adwaitha Sivaraj}
+\author[1]{Mukesh Teja Reddipali}
+\affil[1]{\todo{Department, Institution, City, Country. Add e-mail addresses.}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\textbf{Purpose:} Recommender systems balance users, item providers and the platform. Multi-objective evolutionary algorithms (MOEAs) do so on a fixed data snapshot, but providers adapt: manipulation such as clickbait that out-earns honest effort spreads and degrades the deployed ranking. We aim to keep honesty stable under such policies.
+
+\textbf{Design/methodology/approach:} Strategic providers form a population that chooses between honesty and cheating and imitates better-paid peers. We derive when honesty is an evolutionarily stable strategy (ESS) and enforce it as a constraint in the non-dominated sorting genetic algorithm II (NSGA-II), giving stability-aware NSGA-II (SA-NSGA-II). A 50-round simulation on the fully observed KuaiRec dataset compares it with standard MOEAs, a fixed-penalty baseline and three published multi-stakeholder re-rankers on true-quality metrics.
+
+\textbf{Findings:} Standard MOEAs let the honest share of strategic providers collapse. SA-NSGA-II keeps a far larger honest share, the highest long-run true quality and the least cheater exposure among methods that cannot observe true quality. The re-rankers do not restore honesty; the one spreading exposure most evenly harms users.
+
+\textbf{Originality:} The paper couples evolutionary game dynamics with multi-objective search, so a policy is judged by whether honesty stays stable, and gives a closed-form minimum penalty for it.
+
+\textbf{Research limitations:} A fixed maximum-penalty baseline performs on par on most metrics, and SA-NSGA-II is about 5.6 times slower than NSGA-II.
+\end{abstract}
+
+\noindent\textbf{Keywords:} multi-stakeholder recommendation; evolutionary game theory;
+evolutionarily stable strategy; NSGA-II; strategic content providers; provider fairness.
+
+\noindent\textbf{Article classification:} Research paper.
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+A recommender system suggests items to a user, usually by predicting how relevant each item is to
+that user and ranking the items by that prediction. Matrix factorisation is the standard way to make
+such predictions~\cite{koren2009matrix}, and the quality of the resulting lists is commonly measured
+with the normalised discounted cumulative gain (NDCG)~\cite{jarvelin2002cumulated}. Optimising
+relevance alone, however, ignores that a recommender system serves several parties at once.
+
+Multi-stakeholder recommendation studies this setting~\cite{abdollahpouri2020multistakeholder,burke2017multisided}.
+Three stakeholders matter. Users want relevant lists, item providers (the people who produce the
+items, such as video authors) want exposure for their items, and the platform wants a healthy
+catalogue and sustained engagement. These goals conflict. Showing only the items with the highest
+predicted relevance gives the exposure to a few providers~\cite{singh2018fairness,mehrotra2018fair},
+while spreading the exposure more evenly costs the users some relevance~\cite{patro2020fairrec}. The platform's own measurements add a second conflict. It
+sees an \emph{observed score} for every item (for example the predicted relevance), while users
+experience the \emph{true quality} of the item, and the two can differ when an item is
+made to look better than it is.
+
+A multi-objective view is the natural way to handle such conflicts. Multi-objective recommender
+systems (MORS) optimise several objectives at once and return a set of non-dominated trade-offs, the
+Pareto front~\cite{ribeiro2014multiobjective,zheng2022survey}. Multi-objective evolutionary
+algorithms (MOEAs) are the usual tool, for example the non-dominated sorting genetic algorithm II
+(NSGA-II)~\cite{deb2002nsga2}, NSGA-III (the non-dominated sorting genetic algorithm
+III)~\cite{deb2014nsga3} and the multi-objective evolutionary algorithm based on decomposition
+(MOEA/D)~\cite{zhang2007moead}. Fairness-aware re-rankers such as consumer and producer fairness (CPFair)~\cite{naghiaei2022cpfair},
+provider max-min fairness (P-MMF)~\cite{xu2023pmmf} and the probabilistic multi-objective evolutionary
+algorithm (PMOEA)~\cite{cui2017pmoea} (Section~\ref{sec:related}) pursue the same goal for several
+stakeholders. All of these methods share an assumption: the data on which the
+objectives are computed doesn't react to the chosen policy.
+
+Providers, though, are strategic. They observe which items the recommender promotes and change their
+behaviour~\cite{benporat2018game,hron2023modeling,jagadeesan2023supply,yao2023bad}. Clickbait, fake
+engagement and keyword stuffing raise an item's predicted relevance while lowering the quality that
+users experience, and we call such behaviour \emph{cheating}. A policy that rewards cheating makes it
+spread, so a solution that looked Pareto-optimal on day one degrades over time. The setup is the one a
+teacher faces when grading essays by length: at first long essays happen to be good, then students
+notice and pad their essays, and the rule now rewards the wrong thing. Standard MOEAs can't see this
+problem, for a structural reason. Their objectives are computed on observed scores, which cheating
+inflates, so penalising a cheating provider removes items with high observed scores and lowers the
+observed utility. The high-utility end of the Pareto front is therefore populated by low-penalty
+policies, under which cheating pays.
+
+We call a ranking policy \emph{stability-aware} if, under it, honesty is an evolutionarily stable
+strategy (ESS)~\cite{maynardsmith1973logic}: a small group of cheaters earns less than the honest
+majority and disappears. To make this precise we treat the providers as a population in the sense of
+evolutionary game theory~\cite{maynardsmith1982evolution,hofbauer1998evolutionary}. Each strategic
+provider plays an honest or a cheating strategy and imitates peers who earn more, so the platform's
+policy sets the payoffs and the payoffs drive the population. This is a coupled evolutionary game:
+the optimiser chooses the policy, the policy changes the population, and the population changes what
+the next policy should be. The stability condition becomes a measurable margin, and we restrict
+NSGA-II to policies that satisfy it.
+
+The contributions of this paper are as follows.
+\begin{enumerate}[nosep]
+\item We formulate multi-stakeholder recommendation with strategic providers as an evolutionary game
+with an honest and a cheating strategy, an imperfect detector and imitation dynamics.
+\item We characterise the stability of the all-honest state, derive a closed-form minimum penalty for
+honesty to be an ESS, prove that honesty can't be stabilised when the detector is uninformative, and
+work out the exact expected drift of the imitation rule, which predicts the population dynamics where
+the closed form doesn't.
+\item We propose stability-aware NSGA-II (SA-NSGA-II). It estimates a current and an invasion margin
+for each candidate policy by counterfactual exposure computation, enforces them through constrained
+domination, and uses Nash bargaining to pick the deployed policy.
+\item We introduce a dynamic evaluation protocol on a fully observed dataset, in which providers
+adapt over rounds, with metrics computed on true quality, including cheater exposure and the tail
+quality of users, and we calibrate the cheating and detector parameters from KuaiRec's behavioural
+signals.
+\item We compare SA-NSGA-II with standard MOEAs, a fixed-penalty baseline and three published
+multi-stakeholder re-rankers (CPFair, P-MMF and PMOEA), and we repeat the comparison on a second
+dataset, KuaiRand-Pure, in which true quality is known only for randomly exposed videos.
+\end{enumerate}
+
+Standard MOEAs degrade as providers adapt: the honest share collapses to a few percent. SA-NSGA-II
+keeps a far larger honest share and the best long-run true quality among the methods that can't
+observe true quality. The three re-rankers don't restore honesty either. We also report three findings
+that qualify the contribution. First, a baseline that uses the same detector with a fixed maximum
+penalty performs statistically on par with SA-NSGA-II on most metrics. Second, under our default
+parameters the cheating boost is so strong that no policy fulfils the stability constraint in the first
+round. Third, the closed-form boundary is optimistic compared with the simulation. Calibrating the
+parameters from data and repeating the theory-versus-simulation experiment with more seeds and rounds
+explains this gap: the closed form describes the mean payoff gap correctly, but when exposure is highly
+skewed the imitation dynamics follow the pairwise drift of Proposition~\ref{prop:drift}.
+
+The rest of the paper is organised as follows. Section~\ref{sec:related} reviews related work and
+Section~\ref{sec:gaps} states the research gaps. Sections~\ref{sec:model}--\ref{sec:method} give the
+model, the game and its stability analysis, and the method. Section~\ref{sec:setup} describes the
+experiments, Section~\ref{sec:results} reports the results, and Section~\ref{sec:discussion}
+discusses limitations.
+
+% ---------------------------------------------------------------------------
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Multi-stakeholder and multi-objective recommendation.} Multi-stakeholder recommendation studies
+users, providers and the platform jointly~\cite{abdollahpouri2020multistakeholder,burke2017multisided}.
+Multi-objective recommender systems are surveyed by Zheng and Wang~\cite{zheng2022survey}, who focus on
+the optimisation techniques, and by Jannach and Abdollahpouri~\cite{jannach2023survey}, who organise the
+field by the type of objective, with multi-stakeholder objectives as one of five types. MOEAs have been
+used to trade accuracy off against diversity, novelty and
+fairness~\cite{ribeiro2014multiobjective,zheng2022survey}. To our knowledge they are applied to static
+snapshots. NSGA-II~\cite{deb2002nsga2} with constrained domination~\cite{deb2000efficient}, the
+reference-direction-based NSGA-III~\cite{deb2014nsga3} and the decomposition-based
+MOEA/D~\cite{zhang2007moead} are the standard algorithms.
+
+\textbf{Fairness for providers and users.} Provider-side fairness is often expressed through the
+exposure that items receive~\cite{singh2018fairness,mehrotra2018fair}. The surveys of Li et
+al.~\cite{li2023fairness} and of Ekstrand et al.~\cite{ekstrand2022fairness} organise the definitions
+and methods of fairness in recommendation and in information access. Patro et al.\ review the
+fair-ranking literature and point out that it often ignores strategic manipulation by
+providers~\cite{patro2022fair}. Nash social welfare has been used as a fair-ranking
+objective~\cite{saito2022fair}. FairRec guarantees a minimum exposure to providers while keeping users
+envy-free up to one item~\cite{patro2020fairrec}. CPFair (consumer and producer fairness) re-ranks the
+lists of a base recommender by solving one optimisation problem that balances the relevance of the lists
+against the quality received by groups of users and the exposure given to groups of
+items~\cite{naghiaei2022cpfair}. P-MMF (provider max-min fairness) allocates the list slots so that the
+provider with the least exposure is as well off as possible~\cite{xu2023pmmf}. PMOEA (probabilistic
+multi-objective evolutionary algorithm) evolves the lists of all users at once with an evolutionary
+algorithm that trades predicted accuracy against topic diversity~\cite{cui2017pmoea}. All of these
+methods take the behaviour of the providers as given.
+
+\textbf{Strategic content providers.} A growing literature models content providers as strategic agents
+who compete for exposure. Ben-Porat and Tennenholtz study equilibria among providers under a
+mediator~\cite{benporat2018game}, and Yao et al.\ bound the welfare loss of top-$K$ recommendation
+under competing creators~\cite{yao2023bad}. Yao et al.\ also show that monotone reward schemes can push
+creators towards homogeneous content~\cite{yao2023rethinking}. Hron et al.\ and Jagadeesan et al.\
+analyse how recommendation rules shape the content that is made~\cite{hron2023modeling,jagadeesan2023supply}.
+Strategic classification~\cite{hardt2016strategic} and performative
+prediction~\cite{perdomo2020performative} study the general case in which a deployed model changes the
+distribution it is evaluated on. These works are mostly equilibrium analyses with rational agents. We
+use evolutionary dynamics instead, and embed a stability condition in a multi-objective search.
+
+\textbf{Manipulation and detection.} Shilling and profile-injection attacks are a classic threat to
+recommender systems~\cite{lam2004shilling,mobasher2007toward}, and that line of work concentrates on
+detecting or resisting attacks. We take an imperfect detector as given and ask how the ranking policy
+should use it so that manipulation doesn't pay.
+
+\textbf{Evolutionary game theory.} The ESS concept is due to Maynard Smith and
+Price~\cite{maynardsmith1973logic}, and replicator dynamics were introduced by Taylor and
+Jonker~\cite{taylor1978evolutionary}. Pairwise imitation with the Fermi rule converges to the
+replicator equation in large populations~\cite{traulsen2005coevolutionary}.
+
+Table~\ref{tab:comparison} summarises how the methods compared in this paper, and three closely related
+lines of work, differ from SA-NSGA-II.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of SA-NSGA-II with the methods compared in this paper. ``Strategic providers'' means
+that providers' reactions to the ranking are modelled. ``Detector'' means that a flag for suspected
+manipulation enters the ranking.}
+\label{tab:comparison}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{3.2cm}p{3.0cm}ccp{2.6cm}p{2.6cm}}
+\toprule
+Method & Stakeholders in the objective & Strategic providers & Detector & Stability condition & Search \\
+\midrule
+SA-NSGA-II (ours) & users, providers, platform & yes (evolutionary game) & yes (penalty weight, constrained) & ESS margin as a constraint & NSGA-II, Nash selection \\
+NSGA-II, NSGA-III, MOEA/D & users, providers, platform & no & penalty weight, searched & none & MOEA over three ranking weights \\
+NSGA-II + fixed penalty & users, providers, platform & no & fixed maximum penalty & none & NSGA-II over two weights \\
+Weighted sum & users, providers, platform & no & penalty weight on a grid & none & grid search \\
+CPFair~\cite{naghiaei2022cpfair} & user groups, item groups & no & no & none & linear programme \\
+P-MMF~\cite{xu2023pmmf} & worst-off provider, user relevance & no & no & none & dual descent allocation \\
+PMOEA~\cite{cui2017pmoea} (+ exposure objective) & users (accuracy, diversity), providers (exposure equity, added by us) & no & no & none & evolutionary search over lists \\
+\midrule
+FairRec~\cite{patro2020fairrec} & users (envy-freeness), providers (minimum exposure) & no & no & none & allocation algorithm \\
+Nash welfare ranking~\cite{saito2022fair} & users (relevance), items (impact) & no & no & none & Nash social welfare optimisation \\
+Competing creators~\cite{benporat2018game,yao2023bad} & users, content creators & yes (equilibrium of rational creators) & no & Nash equilibrium (analysis) & none (analysis, no ranking algorithm) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Research Gaps}
+\label{sec:gaps}
+
+Four gaps remain in the work reviewed in Section~\ref{sec:related}.
+
+\textbf{G1: Multi-stakeholder rankers take provider behaviour as given.} Fair and multi-stakeholder
+rankers choose lists so that exposure or quality is shared in a given way for a fixed set of
+items~\cite{patro2020fairrec,saito2022fair,naghiaei2022cpfair,xu2023pmmf}. They don't ask what happens
+when providers respond to the exposure they get. Section~\ref{sec:rq6} shows the consequence: with
+three published re-rankers, the honest share of strategic providers still falls to at most
+0.101 after 50 rounds.
+
+\textbf{G2: Evolutionary multi-objective search uses static snapshots.} MOEAs for recommendation trade
+accuracy off against diversity, novelty and fairness on fixed
+data~\cite{ribeiro2014multiobjective,zheng2022survey,cui2017pmoea}. In our dynamic simulation,
+NSGA-II, NSGA-III and MOEA/D let the honest share fall from 0.51 to between 0.021 and 0.030
+(Section~\ref{sec:results}).
+
+\textbf{G3: Game-theoretic work on strategic providers does not give a ranking algorithm with a
+stability condition.} Existing work studies equilibria, the welfare loss of top-$K$ recommendation and
+the content that creators produce~\cite{benporat2018game,yao2023bad,hron2023modeling,jagadeesan2023supply}.
+These analyses mostly assume rational agents. To our knowledge, none of them combines an imperfect
+detector, imitation dynamics and a multi-objective search over ranking policies.
+
+\textbf{G4: Evaluation on observed scores hides deception.} When manipulation inflates the observed
+scores, a metric computed on them rewards the manipulation. Measuring the damage needs ground truth
+about quality and a protocol in which providers adapt over rounds, which a fully observed dataset such
+as KuaiRec~\cite{gao2022kuairec} allows.
+
+Section~\ref{sec:method} addresses G1 and G3 with a ranking policy chosen under a stability constraint,
+and Section~\ref{sec:setup} addresses G2 and G4 with a dynamic protocol evaluated on true quality.
+% Numbers: 0.101 = largest final honest share among CPFair, P-MMF and PMOEA (ms_summary.csv);
+
+% ---------------------------------------------------------------------------
+\section{System Model}
+\label{sec:model}
+
+Time proceeds in rounds $t = 0, 1, \dots, T-1$. Item $i$ is owned by provider $o(i)$. Let $U$ be the
+set of users ($m = |U|$), $I$ the set of items and $P$ the set of providers ($N = |P|$), on the
+whole.
+
+A subset $P_s$ of providers is generally strategic ($N_s = |P_s|$), and the others are, in
+practice, always honest. Each strategic provider $j$ plays a strategy in
+$\{H, C\}$ in every round, so let $z_j(t) = 1$ if $j$ cheats and $0$ otherwise.
+How about this likely, the state of the game is the honest share
+\begin{equation}
+x(t) = \frac{1}{N_s} \sum_{j \in P_s} \bigl(1 - z_j(t)\bigr),
+\end{equation}.
+
+Cheating is, by design, raising the predicted score and lowers the true quality of all items of the
+cheating provider, like
+\begin{equation}
+\tilde{s}_{ui}(t) = \hat{s}_{ui} + \delta\, z_{o(i)}(t),
+\qquad
+\tilde{r}_{ui}(t) = \operatorname{clip}\bigl(r_{ui} - q\, z_{o(i)}(t),\, 0,\, 1\bigr),
+\label{eq:scores}
+\end{equation}
+with boost $\delta > 0$ and quality drop $q > 0$. Every user--item pair has a
+true quality $r_{ui} \in [0,1]$, which the user experiences, and a predicted relevance
+$\hat{s}_{ui}$, which the platform's model is often producing.
+
+In each round every provider receives a flag $\varphi_j(t) \in \{0,1\}$ from an imperfect detector
+with catch rate $a$ and false-flag rate $f$, including $\Pr[\varphi_j = 1 \mid C] = a$ and
+$\Pr[\varphi_j = 1 \mid H] = f$, with $0 \le f < a \le 1$.
+
+A ranking policy is a weight vector $\mathbf{w} = (w_1, w_2, w_3) \in [0,1]^3$. It scores each pair
+as
+\begin{equation}
+\operatorname{score}_{ui}(\mathbf{w}, t) = w_1\, \operatorname{norm}_u\bigl(\tilde{s}_{ui}(t)\bigr)
+ + w_2\, b_{o(i)}(t) - w_3\, \varphi_{o(i)}(t),
+\label{eq:score}
+\end{equation}
+where $\operatorname{norm}_u$ is normally min--max normalisation over the items of user $u$,
+$b_j(t) = 1 - E_j(t-1)/\max_k E_k(t-1)$ is a fairness boost for providers with little exposure in
+the previous round ($b_j(0) = 0$). As, well, $w_3$ is the penalty on flagged
+providers. User $u$ receives the list $L_u(\mathbf{w}, t)$ of the $K$ highest-scoring items.
+
+With position weights $\theta_k = 1/\log_2(k+1)$, the exposure of provider $j$ is typically
+$e_j(\mathbf{w}, t) = \sum_{u \in U} \sum_{k=1}^{K} \theta_k\, \mathbf{1}\bigl[o(L_u[k]) = j\bigr]$.
+And its normalised form is currently $E_j = N e_j / \sum_{l \in P} e_l$, so that $E_j$ has mean 1
+over providers.
+
+% ---------------------------------------------------------------------------
+\section{The Evolutionary Game}
+\label{sec:game}
+
+Let $v$ be the value of one unit of exposure and $c$ the per-round cost of honest effort, to a
+significant degree. Honest providers pay $c$. Cheaters don't, but are flagged more often. The payoff
+of provider $j$ is usually $\Pi_j(t) = v\, E_j(t) - c\,\bigl(1 - z_j(t)\bigr)$, in real-world
+scenarios, and let $\piH(t)$ and $\piC(t)$ be the mean payoffs of honest and cheating strategic
+providers. The quantity that controls the dynamics is the payoff advantage of
+honesty, $\Delta(t) = \piH(t) - \piC(t)$.
+
+In the population view the honest share follows the replicator
+equation~\cite{taylor1978evolutionary}
+\begin{equation}
+\dot{x} = x\,(1-x)\,\Delta(x),
+\label{eq:replicator}
+\end{equation}. With a background fitness $B > 0$ that is keeping fitness positive
+perhaps, it becomes
+\begin{equation}
+x_{t+1} = \frac{x_t\,(\piH + B)}{x_t\,(\piH + B) + (1-x_t)\,(\piC + B)}
+\end{equation}
+in discrete rounds. Honesty grows when $\Delta > 0$ and shrinks
+when $\Delta < 0$.
+
+With real data every provider earns its own payoff, so the simulation is updating providers
+separately, and in each round a strategic provider $j$ revises its strategy with
+probability $\eta$, and plain and simple, for large populations and small
+payoff differences this process is approximated by the replicator
+equation~\cite{traulsen2005coevolutionary}, which links the investigation below to the simulation.
+Section~\ref{sec:drift} gives its exact drift when payoff differences aren't small, broadly
+speaking. And more, a reviser draws a strategic provider $k$ uniformly at random and adopts $k$'s
+strategy with the Fermi probability
+\begin{equation}
+\Pr[\,j \text{ adopts } \sigma_k\,] = \frac{1}{1 + \exp\bigl(-\beta\,(\Pi_k - \Pi_j)\bigr)},
+\label{eq:fermi}
+\end{equation}
+where $\beta$ is the selection intensity.
+
+For one, start from $x = 0.5$ with $c = 0.2$ and exposure $1.0$ for everyone, and
+without a penalty, honest providers earn $0.8$ and cheaters $1.0$, so
+$x_1 = 0.5 \cdot 0.8 / 0.9 = 0.444$. If flagged cheaters lose $0.3$
+of their exposure, they earn $0.7$ and $x_1 = 0.5 \cdot 0.8 / 0.75 = 0.533$. As,
+well, the only difference between the two cases is, in practice, whether the exposure a cheater
+loses exceeds the cost of honest effort (Figure~\ref{fig:theory}(a)).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_theory}
+\caption{(a) Discrete replicator dynamics with and without a penalty. (b) Minimum penalty $P^*$ of
+Proposition~\ref{prop:minpenalty} as a function of detector quality, for three values of the
+cheating gain $\kappa$. Above the dashed line no penalty stabilises honesty.}
+\label{fig:theory}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Stability Analysis}
+\label{sec:stability}
+
+\subsection{Equilibria}
+
+Write the replicator equation~\eqref{eq:replicator} as $\dot{x} = g(x)$ with
+$g(x) = x(1-x)\Delta(x)$. In turn, an equilibrium of a one-dimensional system is
+asymptotically stable when $g' < 0$ there, and as,
+$g'(x) = (1-2x)\Delta(x) + x(1-x)\Delta'(x)$ probably, we have $g'(1) = -\Delta(1)$ and
+$g'(0) = \Delta(0)$. The equilibria are, in effect, mainly $x = 0$, $x = 1$
+and any interior $x^*$ with $\Delta(x^*) = 0$.
+
+\begin{proposition}[Stability]
+\label{prop:stability}
+The all-honest state $x = 1$ is asymptotically stable if $\Delta(1) > 0$. An interior equilibrium $x^*$ is asymptotically stable if $\Delta'(x^*) < 0$,
+which is often why the all-cheat state $x = 0$ is asymptotically stable if $\Delta(0) < 0$, in many
+respects.
+\end{proposition}
+
+The condition $\Delta(1) > 0$ is stating that a rare cheater in an all-honest population earns less
+than the residents. This is the ESS condition of Maynard Smith and
+Price~\cite{maynardsmith1973logic}, so ``$x = 1$ is stable''. Both pure states are, in
+effect, stable, if both $\Delta(0) < 0$ and $\Delta(1) > 0$ hold. As,
+well, ``honesty is an ESS'' coincide here, and the outcome is mainly being decided by the initial
+condition.
+
+\subsection{A closed-form model}
+
+To get intuition we make four simplifying assumptions: (i) an unflagged honest provider receives
+exposure $E_0$; (ii) cheating multiplies unflagged exposure by $(1+\kappa)$, where $\kappa \ge 0$ is
+the gain from inflated scores; (iii) a flag is typically decreasing exposure by a fraction
+$P \in [0,1]$, the effective penalty caused by $w_3$; (iv) exposures don't rest on $x$. Then
+$\mathbb{E}[\Pi_H] = vE_0(1 - fP) - c$ and $\mathbb{E}[\Pi_C] = vE_0(1+\kappa)(1 - aP)$, in actual
+application. As, well, with the relative effort cost $\chat = c/(vE_0)$, the scaled margin is often
+\begin{equation}
+\frac{\Delta}{vE_0} = P\,\bigl[(1+\kappa)\,a - f\bigr] - \kappa - \chat ,
+\label{eq:margin}
+\end{equation}. For $\kappa = 0$ and $vE_0 = 1$ this reduces to $\Delta = (a-f)P - c$:
+detector quality times penalty must exceed the cost of honest effort.
+
+\begin{proposition}[Minimum penalty]
+\label{prop:minpenalty}
+Suppose $(1+\kappa)a > f$. Under assumptions (i)--(iv), honesty is an ESS if and only if
+$P > P^* = (\kappa + \chat)/\bigl((1+\kappa)\,a - f\bigr)$, and a feasible penalty exists
+($P^* < 1$) if and only if $a - f > \kappa\,(1-a) + \chat$.
+\end{proposition}
+\begin{proof}
+By the margin formula~\eqref{eq:margin}, $\Delta$ is, by design, linear and strictly increasing in
+$P$ when $(1+\kappa)a > f$. Setting $\Delta = 0$ is usually giving $P^*$. And so, the
+inequality $P^* < 1$ is $\kappa + \chat < (1+\kappa)a - f$, which is generally rearranging to
+$a - f > \kappa(1-a) + \chat$.
+\end{proof}
+
+The penalty must cover both the effort saved by cheating ($\chat$) and the extra exposure that
+cheating is buying ($\kappa$), and so, a better detector lowers the
+penalty that's needed (Figure~\ref{fig:theory}(b)).
+
+\begin{proposition}[Penalties can't replace detection]
+\label{prop:detector}
+If $a = f$, then $\Delta < 0$ for every $P \in [0,1]$, so honesty is never an ESS, broadly
+speaking.
+\end{proposition}
+\begin{proof}
+When you want to see this, substitute $a = f$ in the margin formula~\eqref{eq:margin}, which is
+normally giving $\Delta/(vE_0) = P\kappa a - \kappa - \chat = -\kappa\,(1 - aP) - \chat$. This is
+negative because $aP \le 1$ and $\chat > 0$.
+\end{proof}
+
+\subsection{Mean payoffs versus pairwise imitation}
+\label{sec:drift}
+
+Propositions~\ref{prop:stability}--\ref{prop:detector} describe the population
+through the mean payoffs $\piH$ and $\piC$, but the imitation rule~\eqref{eq:fermi}, though,
+compares two providers at a time. The following proposition gives its exact
+expected drift.
+
+\begin{proposition}[Imitation drift]
+\label{prop:drift}
+Let each strategic provider revise with probability $\eta$ and copy a uniformly drawn strategic
+provider according to the Fermi rule~\eqref{eq:fermi}, and ignore the chance that a provider draws
+itself. Then the expected change of the honest share in one round is
+\begin{equation}
+\mathbb{E}[x_{t+1} - x_t] = \eta\, x\,(1-x)\, D,
+\qquad
+D = \frac{1}{|H|\,|C|} \sum_{h \in H} \sum_{c \in C}
+\tanh\!\Bigl(\frac{\beta\,(\Pi_h - \Pi_c)}{2}\Bigr),
+\label{eq:drift}
+\end{equation}
+and $H$ and $C$ are the sets of honest and cheating strategic providers.
+\end{proposition}
+\begin{proof}
+Write $F(u) = 1/(1 + \exp(-\beta u))$. An honest provider revises with probability $\eta$, draws a
+cheater with probability $1 - x$, and switches with probability $F(\Pi_c - \Pi_h)$, so the expected
+number of honest-to-cheating switches is $\eta N_s\, x(1-x)$ times the mean of $F(\Pi_c - \Pi_h)$
+over honest--cheater pairs. Along the same lines the expected number of
+cheating-to-honest switches is $\eta N_s\, x(1-x)$ times the mean of $F(\Pi_h - \Pi_c)$.
+Subtracting, dividing by $N_s$ and employing $F(u) - F(-u) = \tanh(\beta u/2)$ gives the
+result~\eqref{eq:drift}.
+\end{proof}
+
+When $\beta\,\lvert \Pi_h - \Pi_c \rvert$ is small, $\tanh(\beta u/2) \approx \beta u/2$ and
+$D \approx (\beta/2)\,\Delta$, which recovers the replicator equation~\eqref{eq:replicator}, in many
+respects. When payoffs are strongly skewed, $D$ and $\Delta$ can have opposite signs. This is the
+situation in our recommender: in a typical round most strategic providers receive no exposure at
+all (about 60--68\% in round 0 of the experiment in Section~\ref{sec:heatmap}). Every pairing of a
+zero-exposure honest provider with a zero-exposure cheater gives $\Pi_h - \Pi_c = -c$ and pushes the
+population towards cheating. Meanwhile, a few highly exposed honest providers can still make the
+mean gap $\Delta$ positive. Propositions~\ref{prop:stability}--\ref{prop:detector} therefore are
+describing the mean payoff gap, while the sign of $D$ is deciding the direction in which the
+imitating population moves.
+
+The closed form is used for intuition and for the controlled theory-versus-simulation experiment
+(Section~\ref{sec:heatmap}), so the method itself doesn't count on assumptions (i)--(iv). It
+measures $\Delta$ numerically, and in the simulation exposure is zero-sum
+over $K$ slots per user, so $E_0$ and $\kappa$ depend on $x$ and on the policy, to a significant
+degree.
+
+% ---------------------------------------------------------------------------
+\section{Method: Stability-Aware NSGA-II}
+\label{sec:method}
+
+\subsection{Objectives}
+
+The platform can't observe true quality, so all objectives are employing observed scores. The
+second, the exposure Gini
+$F_2 = \sum_{j \in P}\sum_{l \in P}\lvert E_j - E_l\rvert / (2N^2\,\bar{E})$, is minimised, in
+actual application. The first objective, observed user utility $F_1$, is the mean over users of the
+position-weighted normalised observed score of the list,
+$\sum_{k=1}^{K}\theta_k\,\operatorname{norm}_u\bigl(\tilde{s}_{u,L_u[k]}\bigr) / \sum_{k=1}^{K}\theta_k$,
+and is maximised, and the third, provider coverage $F_3$, is the share of
+providers with $E_j > 0$, and is maximised. To be blunt, the standard
+problem solved by a plain MOEA is to minimise $(-F_1, F_2, -F_3)$ over $\mathbf{w} \in [0,1]^3$.
+
+\subsection{Stability margins}
+
+For a candidate policy $\mathbf{w}$ we compute exposures and payoffs, under two strategy profiles. The invasion margin $\Minv(\mathbf{w})$ is $\Delta$ when all strategic
+providers are honest except a random fraction $\varepsilon$ that cheats. This is the ESS test of
+Proposition~\ref{prop:stability}, evaluated on actual exposures. The
+current margin $\Mnow(\mathbf{w}, t)$ is $\Delta$, under the providers' actual strategies in round
+$t$. It's showing the direction in which the population will (to a meaningful extent) move, in
+actual application.
+
+Seeing as detector flags are random, each margin is averaged over $R$ detector draws, broadly
+speaking, and the same draws are used for all candidate policies in a round, to a
+significant degree. And so, the margin of a policy is
+$M(\mathbf{w}, t) = \min\bigl\{\Mnow(\mathbf{w}, t),\ \Minv(\mathbf{w})\bigr\}$, in actual
+application. Needing both means that the population moves towards the honesty now and
+remains there once it arrives. $\Mnow$ is undefined and $\Minv$ is used
+alone, if all strategic providers play the same strategy.
+
+\subsection{The stability-aware problem}
+
+In the principal method, Variant A, we minimise
+\begin{equation}
+\bigl(-F_1(\mathbf{w}),\ F_2(\mathbf{w}),\ -F_3(\mathbf{w})\bigr)
+\quad \text{over } \mathbf{w} \in [0,1]^3
+\quad \text{subject to} \quad g(\mathbf{w}, t) = \tau - M(\mathbf{w}, t) \le 0,
+\label{eq:problem}
+\end{equation}
+where $\tau \ge 0$ is a safety margin against estimation noise, and between
+two feasible solutions Pareto dominance applies. Between two infeasible
+solutions the one with the smaller violation wins. When no feasible
+solution exists, the least-violating one is currently rolled out. The
+constraint is normally handled by constrained domination~\cite{deb2000efficient}, which is normally
+needing no penalty weights, namely a feasible solution dominates an infeasible one, in many
+respects.
+
+In Variant B, $-M(\mathbf{w}, t)$ is added as a fourth objective instead of a constraint, in many
+respects. We report it as an ablation.
+
+\subsection{Selecting the deployed policy}
+
+NSGA-II returns a front $\mathcal{A}_t$, from which one policy must be rolled out. Nash-type
+objectives are established in fair ranking~\cite{saito2022fair}. This component isn't a
+contribution of the paper. We pick the Nash bargaining
+solution~\cite{nash1950bargaining} on the front, namely the policy $\mathbf{w}$ in $\mathcal{A}_t$
+with $u_s(\mathbf{w}) > d_s$ for every stakeholder that maximises
+$\sum_{s=1}^{3}\log\bigl(u_s(\mathbf{w}) - d_s\bigr)$. We fall
+back to the knee point, the policy with the smallest normalised distance to the ideal point, if no
+member of the front improves on $\mathbf{w}_0$ for every stakeholder. Define utilities $u_1 = F_1$, $u_2 = 1 - F_2$, $u_3 = F_3$ and the disagreement point
+$d_s = u_s(\mathbf{w}_0)$, where $\mathbf{w}_0 = (1,0,0)$ is the relevance-only policy, in many
+respects.
+
+\subsection{Encoding and evolutionary parameters}
+\label{sec:encoding}
+
+Providers enter the model as the evolving population of the game, not as individuals of the
+genetic algorithm. Their state is the strategy vector $\mathbf{z} \in \{0,1\}^{N}$ (1 = cheat), which
+changes only through the imitation rule. The individual of NSGA-II is the platform's ranking policy.
+A chromosome is the real-valued vector $\mathbf{w} = (w_1, w_2, w_3) \in [0,1]^3$ of the ranking
+weights, where $w_1$ weights the normalised observed score, $w_2$ the exposure boost and $w_3$ the
+detector penalty. The fixed-penalty baseline fixes $w_3 = 1$ and encodes only $(w_1, w_2)$. The
+chromosome has no provider genes, so its length doesn't grow with the number of providers. The
+providers' strategies $\mathbf{z}$ act as the environment that every chromosome is evaluated
+against: fitness is computed from the exposures and payoffs that $\mathbf{w}$ produces for the
+current $\mathbf{z}$ (Algorithm~\ref{alg:evaluate}).
+
+Table~\ref{tab:evo} lists the evolutionary parameters. NSGA-II is the pymoo implementation with
+its default real-coded operators: simulated binary crossover (SBX, probability 0.9, distribution index
+15), polynomial mutation (distribution index 20) and binary tournament selection with constrained
+domination. Duplicates are eliminated. The population is initialised uniformly at random in round
+0, and each later round is warm-started from the final population of the previous round.
+
+\begin{table}[t]
+\centering
+\caption{Evolutionary parameters. All optimisers share the population size and generation budget.}
+\label{tab:evo}
+\small
+\begin{tabular}{lp{9.5cm}}
+\toprule
+Parameter & Value \\
+\midrule
+Chromosome & $\mathbf{w} \in [0,1]^3$ (ranking weights) \\
+Population size & 50 \\
+Generations & 50 in round 0, 10 in later rounds \\
+Initialisation & uniform random (round 0); warm start from previous population \\
+Crossover / mutation (NSGA-II) & SBX ($p = 0.9$, $\eta_c = 15$) / polynomial ($\eta_m = 20$) \\
+Selection & binary tournament, constrained domination \\
+Objectives & $(-F_1, F_2, -F_3)$; Variant B adds $-M$ \\
+Constraint & $\tau - M(\mathbf{w}, t) \le 0$, $\tau = 0.05$ \\
+NSGA-III / MOEA/D & Das--Dennis directions, 8 partitions (45 directions); MOEA/D with 10 neighbours, mating probability 0.7 \\
+Users per evaluation & 300 sampled users \\
+Detector draws per margin & $R = 3$ \\
+Invasion fraction & $\varepsilon = 0.05$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Algorithm}
+
+One run proceeds as follows (Algorithm~\ref{alg:loop}). Strategies are initialised so that half of
+the strategic providers cheat, chosen at random, and then, in each round, the
+detector flags are drawn. Top-$K$ lists are built for all users,
+and exposures and payoffs are computed. The honest share and the evaluation
+metrics are logged using true quality. In turn, more accurately, the observed scores and
+true quality are computed. NSGA-II is run on the constrained problem, warm-started from the
+previous population, on a sample of users. As, well, strategies are
+updated with the imitation rule at revision rate $\eta$, and the policy is picked by Nash
+bargaining with the knee-point fallback. The plain NSGA-II baseline does the same loop without the
+constraint, so the stability margin is the only difference between the two.
+
+\begin{algorithm}[t]
+\caption{Stability-aware NSGA-II in the dynamic setting}
+\label{alg:loop}
+\begin{algorithmic}[1]
+\State Initialise strategies: half of the strategic providers cheat, chosen at random
+\For{$t = 0, \dots, T-1$}
+  \State Draw detector flags $\varphi(t)$; compute $\tilde{s}(t)$ and $\tilde{r}(t)$ by \eqref{eq:scores}
+  \State Run NSGA-II on \eqref{eq:problem}, warm-started from the previous population, on a sample of users
+  \State Select $\mathbf{w}_t$ from the front by Nash bargaining (knee-point fallback)
+  \State Build top-$K$ lists for all users; compute exposures $E_j$ and payoffs $\Pi_j$
+  \State Log $x(t)$ and the evaluation metrics, using true quality $\tilde{r}(t)$
+  \State Update strategies with the imitation rule \eqref{eq:fermi} at revision rate $\eta$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:evaluate} models the system goals and the stability analysis of a single
+candidate policy, which is the fitness function that NSGA-II calls. Algorithm~\ref{alg:select}
+turns the resulting front into one deployed policy.
+
+\begin{algorithm}[t]
+\caption{Fitness of a candidate policy: system goals and stability margins}
+\label{alg:evaluate}
+\begin{algorithmic}[1]
+\Require policy $\mathbf{w}$; strategies $\mathbf{z}$; this round's flags $\varphi(t)$; boost $b(t)$;
+  invasion fraction $\varepsilon$; number of draws $R$; safety margin $\tau$
+\State \textbf{System goals} (observed only)
+\State Rank the optimisation users with $\mathbf{w}$ under $\mathbf{z}$ and $\varphi(t)$; compute exposures $E_j$
+\State $F_1 \gets$ mean position-weighted normalised observed score; $F_2 \gets$ exposure Gini; $F_3 \gets$ provider coverage
+\State \textbf{Stability analysis}
+\State Build the invasion profile $\mathbf{z}^{\mathrm{inv}}$: all strategic providers honest except a random share $\varepsilon$ who cheat
+\For{$r = 1, \dots, R$}
+  \State Rank under $\mathbf{z}$ with flag draw $r$; compute payoffs $\Pi_j$ and $\Mnow^{(r)} = \piH - \piC$
+  \State Rank under $\mathbf{z}^{\mathrm{inv}}$ with flag draw $r$; compute $\Minv^{(r)} = \piH - \piC$
+\EndFor
+\State $\Mnow \gets$ mean of $\Mnow^{(r)}$ (undefined if all strategic providers play one strategy); $\Minv \gets$ mean of $\Minv^{(r)}$
+\State $M \gets \min\{\Mnow, \Minv\}$ ($\Minv$ alone if $\Mnow$ is undefined)
+\State \Return objectives $(-F_1, F_2, -F_3)$ and constraint value $g = \tau - M$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[t]
+\caption{Selecting the deployed policy from the front}
+\label{alg:select}
+\begin{algorithmic}[1]
+\Require front $\mathcal{A}_t$ with utilities $u = (F_1, 1 - F_2, F_3)$; relevance-only policy $\mathbf{w}_0 = (1,0,0)$
+\State $d \gets u(\mathbf{w}_0)$ \Comment{disagreement point}
+\State $\mathcal{A}^{+} \gets \{\mathbf{w} \in \mathcal{A}_t : u_s(\mathbf{w}) > d_s \text{ for all } s\}$
+\If{$\mathcal{A}^{+} \neq \emptyset$}
+  \State \Return $\arg\max_{\mathbf{w} \in \mathcal{A}^{+}} \sum_{s=1}^{3} \log\bigl(u_s(\mathbf{w}) - d_s\bigr)$ \Comment{Nash bargaining}
+\Else
+  \State Normalise each $u_s$ over $\mathcal{A}_t$ between its worst and best value
+  \State \Return the policy with the smallest distance to the ideal point \Comment{knee point}
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Each objective evaluation scores all user--item pairs of the optimisation sample and takes a
+top-$K$. The margins add $2R$ further exposure computations per candidate.
+
+% ---------------------------------------------------------------------------
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Data}
+
+KuaiRec~\cite{gao2022kuairec} is used. Its small matrix is including 1{,}411 users and 3{,}327
+videos and is 99.6\% observed, so the true quality of almost every recommendation is known, on the
+whole. Also evaluation doesn't suffer from missing-data bias. Recommendations
+are, of course, drawn only from small-matrix videos. The 256 authors with at least three
+videos are eligible to be strategic. True quality is
+$r_{ui} = \min(\text{watch\_ratio}, 2)/2 \in [0,1]$. Providers are the 2{,}031 authors of
+these videos. The few unobserved pairs are set to 0.
+
+Table~\ref{tab:provider_stats} describes the providers. Most authors have a single video in the small
+matrix (1{,}508 of 2{,}031, or 74\%), so only the 256 eligible ones can be strategic. They hold 39\%
+of the videos.
+
+\begin{table}[t]
+\centering
+\caption{Provider statistics of the KuaiRec small matrix. Eligible providers have at least three
+videos. True quality is the mean of $r_{ui}$ over users and over the provider's videos.}
+\label{tab:provider_stats}
+\small
+\input{tables/tab_provider_stats.tex}
+\end{table}
+
+Predicted relevance $\hat{s}$ comes from a matrix factorisation model~\cite{koren2009matrix} with
+user and item biases, 64 factors and a sigmoid output, trained on the separate big matrix
+(7{,}176 users, 10{,}728 videos, 12.5M interactions) with squared loss on the same target, using
+Adam~\cite{kingma2015adam} for 10 epochs. On the small matrix its
+correlation with true quality is mainly 0.58, and ranking by $\hat{s}$ alone gives a true normalised discounted cumulative gain at 10 (NDCG@10)
+of 0.84 when nobody cheats.
+
+\subsection{Protocol and parameters}
+
+In each seed a random fraction $\rho = 0.3$ of the eligible authors (77 providers) is strategic, and on top of that, half of them are starting as cheaters, to a significant
+degree. Each method is run for $T = 50$ rounds on 10 seeds. To be blunt, these defaults are
+starting points and aren't calibrated from data. Section~\ref{sec:calibration} estimates them from
+KuaiRec, and the primary comparison below employs the defaults. The cheating boost
+and quality drop are set relative to the spread of the scores,
+$\delta = 0.5\,\mathrm{sd}(\hat{s}) = 0.099$ and $q = 0.5\,\mathrm{sd}(r) = 0.126$, in actual
+application. Within a seed all methods are sharing the strategic set, the initial
+strategies, the detector's random numbers and the random numbers of the imitation rule, so that
+differences are due to the ranking policy.
+
+The remaining default parameters are typically as follows. As, well, the selection intensity is
+mainly $\beta = 5$. As, well, the exposure value is currently $v = 1$. The invasion
+fraction is $\varepsilon = 0.05$, the safety margin is $\tau = 0.05$, and the revision rate is
+generally $\eta = 0.2$. The detector has catch rate $a = 0.8$ and false-flag rate
+$f = 0.1$, and the effort cost is generally $c = 0.2$. And so,
+what's more, $R = 3$ detector draws are used per margin. And so, the list length is $K = 10$, and
+the optimiser is usually using a population of 50, with 50 generations in round 0 and 10 in later
+rounds, and 300 users are sampled for optimisation.
+
+\subsection{Calibrating the manipulation parameters}
+\label{sec:calibration}
+
+KuaiRec has no labels for manipulating providers, so we tie each parameter to a measurable proxy
+(Table~\ref{tab:calibration}). We first tried the recipe of our
+original plan, which is comparing the score gap $\hat{s} - r$ of clickbait-like videos with that of
+the other videos. On KuaiRec it gives a negative boost ($-0.010$): videos
+with a high share of short plays are, if anything, slightly under-predicted, and the share of short
+plays correlates $-0.22$ with the over-prediction gap. The predicted-relevance model is typically
+trained on the watch ratio, which short plays already lower, so it isn't fooled by this signal.
+Report counts are, more accurately, basically zero for every video and aren't employed.
+
+We therefore set $\delta$ to the largest systematic over-prediction the model actually makes -- the
+95th percentile, over the 256 eligible providers, of the provider's mean $\hat{s} - r$, which is
+$\delta = 0.018$. The quality drop $q = 0.114$ is the difference in mean
+true quality between the 10\% of videos with the highest short-play share (0.312) and the other
+videos (0.426). For the detector, a logistic regression on four per-video signals
+(short-play share, ``reduce similar'' rate, completion rate and log play count) predicts which
+providers are among the 10\% most over-predicted (26 of the 256 eligible providers). Video scores
+are averaged per provider, and out-of-fold predictions from 5-fold cross-validation reach an area under the receiver operating characteristic curve (AUC) of
+0.80 at the provider level. We take the operating point with the largest $a - f$ among those with
+$f \le 0.2$, which gives $a = 0.654$ and $f = 0.196$. Without that cap the best point flags 43\% of
+honest providers, which isn't a credible rolled out detector, and these labels are proxies, so $a$
+and $f$ describe how well behavioural signals are spotting over-predicted providers, not detected
+cheaters.
+
+\begin{table}[t]
+\centering
+\caption{Default and calibrated parameters. The calibrated values are estimated from KuaiRec's
+per-video behavioural signals and the small matrix.}
+\label{tab:calibration}
+\small
+\begin{tabular}{lccp{7.2cm}}
+\toprule
+Parameter & Default & Calibrated & Estimated from \\
+\midrule
+Score boost $\delta$ & 0.099 & 0.018 & 95th percentile over eligible providers of the mean over-prediction $\hat{s} - r$ \\
+Quality drop $q$ & 0.126 & 0.114 & True-quality gap of the 10\% of videos with the highest short-play share \\
+Catch rate $a$ & 0.800 & 0.654 & Behavioural-signal detector, provider AUC 0.80 \\
+False-flag rate $f$ & 0.100 & 0.196 & Operating point: largest $a - f$ with $f \leq 0.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The calibrated boost is more than five times smaller than the default (0.018 against 0.099), and
+the detector is weaker ($a - f = 0.46$ against 0.70). The quality drop is
+close to the default. The primary comparison of Section~\ref{sec:results} (research questions RQ1--RQ4) was run with
+the default parameters. The calibrated parameters are employed in the theory-versus-simulation
+experiment of Section~\ref{sec:heatmap}.
+
+\subsection{Methods compared}
+
+All optimisers are run with pymoo~\cite{blank2020pymoo} and use the same objectives, budget, warm
+start and Nash selection unless stated otherwise. The weighted-sum
+baseline picks the policy on a $5^3$ grid that maximises the equal-weight sum of the min--max
+normalised objectives. NSGA-II with a fixed penalty is setting $w_3$ to 1 and
+searches only $(w_1, w_2)$, so it's employing the detector but no stability condition, broadly
+speaking. NSGA-III~\cite{deb2014nsga3} and MOEA/D~\cite{zhang2007moead} represent other MOEA
+families and use Das--Dennis reference directions~\cite{das1998normal} (45 directions), in actual
+application. SA-NSGA-II, our method, is NSGA-II with the margin constraint (Variant A). SA-NSGA-II
+with a fourth objective is Variant B. Plain NSGA-II runs the same loop without the constraint, on
+the whole. The relevance-only baseline is using $\mathbf{w}_0 = (1, 0, 0)$. More
+accurately, the oracle is NSGA-II that's observing and ranks on true quality $\tilde{r}$ instead of
+$\tilde{s}$. It's an upper bound that no platform can implement.
+
+We also compare with three multi-stakeholder re-rankers (Section~\ref{sec:rq6}). They build the list
+of every user directly instead of choosing a ranking policy, they see the same normalised observed
+scores as every other method, and none of them uses the detector or a stability condition.
+\emph{CPFair}~\cite{naghiaei2022cpfair} is the authors' released linear programme (consumer and
+producer fairness, with their default weights), over a candidate list of 30 videos per user. The
+user groups are the most active 5\% of users against the rest (by number of interactions in the
+big matrix), and the item groups are the 20\% of videos with the most plays against the rest.
+\emph{P-MMF}~\cite{xu2023pmmf} uses the authors' released allocation loop with their default
+settings. The providers are the video authors, and users arrive in a random order each round, in
+batches of 256. The authors' solver for the dual update is a quadratic programme with one
+constraint per provider, which is too slow for 2{,}031 providers and 1{,}411 users in every round,
+so we solve the same programme in closed form. We checked that this gives the optimal solution
+(the optimality conditions hold, and the solution is at least as feasible as the official solver's)
+and that the allocation loop returns the same lists as the official code.
+\emph{PMOEA}~\cite{cui2017pmoea} has no released code, so we use a reimplementation from the paper.
+A chromosome holds the lists of all users. Its objectives are the mean predicted score and the
+topic diversity of the lists (the video categories are the topics), and we add the provider
+exposure equity, $1$ minus the exposure Gini, which makes it multi-stakeholder. We use a population
+of 50 and 20 generations per round with a candidate pool of 50 videos per user (the paper uses
+100, 500 and all items), and deploy the knee point of the final population. The settings of all
+three are in \texttt{configs/stability.yaml}.
+
+CPFair is run twice: with its official fairness weights ($5\times10^{-6}$ for the user
+groups and $5\times10^{-7}$ for the item groups), and with both weights multiplied by
+$10^5$. The second run is a sensitivity check with a single multiplier that we did not tune. We added
+it because at the official weights CPFair behaves like the relevance-only policy (Section~\ref{sec:rq6}).
+
+\subsection{Evaluation metrics}
+\label{sec:metrics}
+
+And then, all quality metrics are, of course, computed on true quality $\tilde{r}$. In turn, okay
+so, only observed scores are normally seen by the optimisers.
+
+For user quality we use true NDCG@$K$~\cite{jarvelin2002cumulated}, the mean over users of
+$\bigl(\sum_{k=1}^{K}\tilde{r}_{u,L_u[k]}\,\theta_k\bigr)/\mathrm{IDCG}_u$, with $\mathrm{IDCG}_u$
+taken from the $K$ best true items of user $u$. Long-run true utility, $\mathrm{AUC}_{\mathrm{TU}}$ (the area under the true-utility curve),
+is the mean of true NDCG@$K$ over all rounds. We also report late NDCG, the
+mean over the last 10 rounds. Round-0 NDCG. And retention, which is typically late NDCG divided by
+round-0 NDCG. Satisfied@$K$ is the share of recommended items
+with $\tilde{r} \ge 0.5$, meaning the video was watched in full. Quality@$K$ is the mean true quality of recommended items. P10 user NDCG is the 10th
+percentile of per-user true NDCG, which measures how the worst-served users fare, to a significant
+degree.
+
+For the provider ecosystem we track the honest share $x(t)$, reporting its final value $x(T)$ and
+its mean over rounds. The threshold 0.5 is uninformative here,
+because every run is starting at $x(0) \approx 0.51$. And so, the collapse rate is
+the fraction of seeds in which $x(t)$ falls below 0.25. The exposure
+ratio $\bar{E}_C/\bar{E}_H$ is the mean exposure of a cheating strategic provider relative to an
+honest one. Values above 1 mean that cheating still buys exposure. The
+cheater exposure share is the fraction of position-weighted exposure given to items of currently
+cheating providers, and users exposed is the share of users with at least one such
+item in their list. The false-flag ratio is the mean exposure of wrongly flagged honest
+providers divided by that of unflagged honest providers, where 1 means no collateral damage and 0
+means wrongly flagged providers lose all exposure. We also report the exposure Gini
+and coverage, which are the objectives $F_2$ and $F_3$ averaged over rounds, and
+$\Pr[\Delta > 0]$, the fraction of rounds in which the realised payoff advantage of honesty is
+generally positive under the rolled out policy.
+
+For the platform the deception gap is reported, which is observed utility $F_1$ minus true NDCG and
+measures how far the platform's own view exaggerates quality. And so, more
+accurately, we also report the hypervolume~\cite{zitzler1999multiobjective} of the round-0 front
+with reference point $(F_1, F_2, F_3) = (0, 1, 0)$, and wall-clock seconds per round, in many
+respects.
+
+For the comparison with the multi-stakeholder re-rankers we add four metrics. Provider exposure
+entropy is the entropy of the share of exposure each provider receives, divided by $\log N$, so
+that 1 means perfectly even exposure. The top-10\% share is the share of exposure that goes to the
+10\% most exposed providers. The user NDCG Gini measures inequality between users, the Gini of the
+per-user true NDCG. The quality--exposure correlation is the Pearson correlation between a
+provider's exposure and the mean true quality of its videos, which shows whether exposure follows
+merit.
+
+Mean $\pm$ standard deviation over 10 seeds is reported and compare SA-NSGA-II with each baseline
+by a Wilcoxon signed-rank test~\cite{wilcoxon1945individual} paired by seed, with Holm
+correction~\cite{holm1979simple}, across the baselines.
+
+The list-level metrics (cheater exposure share, users exposed, Quality@$K$, Satisfied@$K$, P10 user
+NDCG, exposure ratio and false-flag ratio) were computed after the runs by replaying each run's
+deployment step from its logged policies. The replay reproduced the
+logged honest share and true NDCG of every round of every run.
+
+The re-rankers were run on a predictor re-trained for this comparison, which may differ from the one
+behind the other runs at the level of rounding. To compute the new metrics for SA-NSGA-II, NSGA-II and the
+relevance-only policy, we replayed their logged policies on it. Over 1{,}500 replayed rounds the
+honest share was reproduced exactly, and the true NDCG differed from the logged value by at most
+$7.3\times10^{-5}$ (39 rounds differed by more than $10^{-6}$), because two
+near-tied videos of one provider can swap places.
+
+% ---------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{RQ1: Do standard MOEAs degrade when providers adapt?}
+
+Standard MOEAs do degrade when providers adapt. Under NSGA-II, NSGA-III and MOEA/D the honest share
+falls from 0.51 to between 0.021 and 0.030 after 50 rounds (Figure~\ref{fig:dynamics},
+Table~\ref{tab:main}). As, well, it falls below 0.25 in all 10
+seeds (Table~\ref{tab:providers}). The relevance-only policy collapses fastest (0.006). These
+methods roll out almost no penalty (mean $w_3 \le 0.02$). And the realised payoff
+advantage of honesty is positive in under 5\% of rounds, and cheating providers,
+who are normally at most 77 of the 2{,}031 providers, capture 22--23\% of all exposure under the
+three MOEAs and 44\% under the relevance-only (Table~\ref{tab:lists}), and
+under the three MOEAs a cheating provider receives on average 5.4 to 7.4 times the exposure of an
+honest strategic provider.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_dynamics}
+\caption{(a) Honest share of strategic providers and (b) true NDCG@10 over 50 rounds on KuaiRec
+(mean over 10 seeds; shaded bands show $\pm 1$ standard deviation for three methods).}
+\label{fig:dynamics}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{User quality and provider honesty (mean $\pm$ sd over 10 seeds). Best non-oracle value
+in bold. AUC$_{\text{TU}}$: mean true NDCG@10 over rounds; $x(T)$: final honest share; $\bar{x}$:
+mean honest share; deception gap: observed utility minus true NDCG.}
+\label{tab:main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Method & AUC$_{\text{TU}}\uparrow$ & Late NDCG$\uparrow$ & Round-0 NDCG$\uparrow$ & $x(T)\uparrow$ & $\bar x\uparrow$ & Decep.\ gap$\downarrow$ \\
+\midrule
+SA-NSGA-II (ours) & \textbf{0.791} {\scriptsize$\pm$0.030} & \textbf{0.779} {\scriptsize$\pm$0.073} & 0.815 {\scriptsize$\pm$0.021} & 0.357 {\scriptsize$\pm$0.127} & 0.384 {\scriptsize$\pm$0.064} & \textbf{0.145} {\scriptsize$\pm$0.014} \\
+SA-NSGA-II (4th obj.) & 0.730 {\scriptsize$\pm$0.012} & 0.723 {\scriptsize$\pm$0.019} & 0.795 {\scriptsize$\pm$0.020} & 0.017 {\scriptsize$\pm$0.015} & 0.156 {\scriptsize$\pm$0.034} & 0.191 {\scriptsize$\pm$0.012} \\
+NSGA-II + fixed penalty & 0.779 {\scriptsize$\pm$0.003} & 0.778 {\scriptsize$\pm$0.009} & \textbf{0.815} {\scriptsize$\pm$0.021} & \textbf{0.448} {\scriptsize$\pm$0.211} & \textbf{0.438} {\scriptsize$\pm$0.092} & 0.158 {\scriptsize$\pm$0.005} \\
+NSGA-II & 0.745 {\scriptsize$\pm$0.004} & 0.743 {\scriptsize$\pm$0.006} & 0.792 {\scriptsize$\pm$0.018} & 0.030 {\scriptsize$\pm$0.024} & 0.154 {\scriptsize$\pm$0.034} & 0.189 {\scriptsize$\pm$0.006} \\
+NSGA-III & 0.750 {\scriptsize$\pm$0.005} & 0.744 {\scriptsize$\pm$0.009} & 0.794 {\scriptsize$\pm$0.018} & 0.029 {\scriptsize$\pm$0.027} & 0.160 {\scriptsize$\pm$0.032} & 0.186 {\scriptsize$\pm$0.004} \\
+MOEA/D & 0.760 {\scriptsize$\pm$0.005} & 0.758 {\scriptsize$\pm$0.009} & 0.794 {\scriptsize$\pm$0.020} & 0.021 {\scriptsize$\pm$0.027} & 0.165 {\scriptsize$\pm$0.049} & 0.178 {\scriptsize$\pm$0.006} \\
+Weighted sum & 0.768 {\scriptsize$\pm$0.023} & 0.771 {\scriptsize$\pm$0.030} & 0.806 {\scriptsize$\pm$0.027} & 0.292 {\scriptsize$\pm$0.229} & 0.363 {\scriptsize$\pm$0.150} & 0.163 {\scriptsize$\pm$0.021} \\
+Relevance only & 0.738 {\scriptsize$\pm$0.014} & 0.729 {\scriptsize$\pm$0.014} & 0.768 {\scriptsize$\pm$0.018} & 0.006 {\scriptsize$\pm$0.014} & 0.104 {\scriptsize$\pm$0.017} & 0.228 {\scriptsize$\pm$0.014} \\
+\midrule
+Oracle & 1.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} & 0.999 {\scriptsize$\pm$0.004} & 0.876 {\scriptsize$\pm$0.018} & $-$0.389 {\scriptsize$\pm$0.008} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{RQ2: Does the stability constraint help against standard MOEAs?}
+
+The stability constraint is, in practice, helping against the standard MOEAs. SA-NSGA-II is mainly
+keeping a final honest share of $0.357 \pm 0.127$, which is significantly higher than that of
+NSGA-II, NSGA-III, MOEA/D and relevance-only (Holm-corrected $p = 0.016$ each.
+Table~\ref{tab:sig}). Its long-run true utility,
+$\mathrm{AUC}_{\mathrm{TU}} = 0.791$, is the highest among non-oracle methods and significantly
+above NSGA-II (0.745), NSGA-III (0.750) and relevance-only (0.738), each with $p = 0.027$, broadly
+speaking. The differences to MOEA/D (0.760) and the weighted sum (0.768) aren't
+significant ($p = 0.252$). Late-phase true NDCG isn't
+significantly different from any non-oracle baseline. As, well, SA-NSGA-II has a larger variance
+across the seeds than the other methods ($\pm 0.030$ on $\mathrm{AUC}_{\mathrm{TU}}$), to a
+significant degree.
+
+The list-level metrics show where the gain comes from (Table~\ref{tab:lists},
+Figure~\ref{fig:cheaters}). Cheating providers capture 8.7\% of exposure, under SA-NSGA-II against
+23.1\% under NSGA-II ($p = 0.016$). As, well, the share of users who
+are seeing at least one item from a cheating provider falls from 78.7\% to 40.4\%, to a significant
+degree. The worst-served users benefit, namely the 10th percentile of per-user true NDCG rises from
+0.524 to 0.573 ($p = 0.020$). The platform is also deceived less, such as the late-phase deception
+gap is significantly smaller than, under every baseline ($p \le 0.027$). Against NSGA-II most of
+this reduction comes from higher true quality (late true NDCG 0.779 against 0.743, with observed
+utility 0.920 against 0.933).
+
+\begin{table}[t]
+\centering
+\caption{List-level metrics computed on true quality (mean $\pm$ sd over 10 seeds). Cheater
+exposure share and users exposed: lower is better. Retention: late NDCG divided by round-0 NDCG.}
+\label{tab:lists}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Method & Cheater exp.\ share$\downarrow$ & Users exposed$\downarrow$ & Satisfied@10$\uparrow$ & Quality@10$\uparrow$ & P10 user NDCG$\uparrow$ & Retention$\uparrow$ \\
+\midrule
+SA-NSGA-II (ours) & \textbf{0.087} {\scriptsize$\pm$0.018} & \textbf{0.404} {\scriptsize$\pm$0.054} & \textbf{0.830} {\scriptsize$\pm$0.034} & \textbf{0.790} {\scriptsize$\pm$0.030} & \textbf{0.573} {\scriptsize$\pm$0.019} & 0.957 {\scriptsize$\pm$0.096} \\
+SA-NSGA-II (4th obj.) & 0.210 {\scriptsize$\pm$0.031} & 0.737 {\scriptsize$\pm$0.059} & 0.788 {\scriptsize$\pm$0.015} & 0.730 {\scriptsize$\pm$0.015} & 0.517 {\scriptsize$\pm$0.007} & 0.910 {\scriptsize$\pm$0.042} \\
+NSGA-II + fixed penalty & 0.096 {\scriptsize$\pm$0.024} & 0.442 {\scriptsize$\pm$0.075} & 0.824 {\scriptsize$\pm$0.003} & 0.774 {\scriptsize$\pm$0.003} & 0.563 {\scriptsize$\pm$0.003} & 0.956 {\scriptsize$\pm$0.030} \\
+NSGA-II & 0.231 {\scriptsize$\pm$0.029} & 0.787 {\scriptsize$\pm$0.045} & 0.798 {\scriptsize$\pm$0.002} & 0.744 {\scriptsize$\pm$0.003} & 0.524 {\scriptsize$\pm$0.005} & 0.939 {\scriptsize$\pm$0.022} \\
+NSGA-III & 0.224 {\scriptsize$\pm$0.028} & 0.771 {\scriptsize$\pm$0.050} & 0.801 {\scriptsize$\pm$0.004} & 0.748 {\scriptsize$\pm$0.004} & 0.527 {\scriptsize$\pm$0.005} & 0.937 {\scriptsize$\pm$0.021} \\
+MOEA/D & 0.223 {\scriptsize$\pm$0.032} & 0.786 {\scriptsize$\pm$0.064} & 0.806 {\scriptsize$\pm$0.004} & 0.757 {\scriptsize$\pm$0.005} & 0.534 {\scriptsize$\pm$0.006} & 0.955 {\scriptsize$\pm$0.028} \\
+Weighted sum & 0.136 {\scriptsize$\pm$0.042} & 0.520 {\scriptsize$\pm$0.083} & 0.814 {\scriptsize$\pm$0.015} & 0.763 {\scriptsize$\pm$0.020} & 0.554 {\scriptsize$\pm$0.020} & \textbf{0.958} {\scriptsize$\pm$0.052} \\
+Relevance only & 0.441 {\scriptsize$\pm$0.060} & 0.890 {\scriptsize$\pm$0.045} & 0.791 {\scriptsize$\pm$0.013} & 0.748 {\scriptsize$\pm$0.014} & 0.499 {\scriptsize$\pm$0.015} & 0.950 {\scriptsize$\pm$0.016} \\
+\midrule
+Oracle & 0.000 {\scriptsize$\pm$0.000} & 0.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} & 1.000 {\scriptsize$\pm$0.000} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_cheaters}
+\caption{(a) Share of exposure captured by cheating providers, (b) share of recommended items
+watched in full, and (c) deception gap, over rounds (oracle omitted).}
+\label{fig:cheaters}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Provider-side and policy diagnostics. $\bar{E}_C/\bar{E}_H$: exposure of a cheating
+relative to an honest strategic provider; false-flag ratio: exposure of wrongly flagged honest
+providers relative to unflagged ones; collapse rate: fraction of seeds with $x(t) < 0.25$;
+$\Pr[\Delta>0]$: fraction of rounds with a positive realised margin; $\bar{w}_3$: mean deployed
+penalty weight.}
+\label{tab:providers}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Method & Gini$\downarrow$ & Coverage$\uparrow$ & $\bar E_C/\bar E_H\downarrow$ & False-flag ratio$\uparrow$ & Collapse rate$\downarrow$ & $\Pr[\Delta{>}0]\uparrow$ & $\bar w_3$ & s/round$\downarrow$ \\
+\midrule
+SA-NSGA-II (ours) & 0.969 {\scriptsize$\pm$0.005} & 0.223 {\scriptsize$\pm$0.006} & \textbf{1.79} {\scriptsize$\pm$0.78} & 0.000 & \textbf{0.4} & \textbf{0.336} & 0.580 & 174.5 \\
+SA-NSGA-II (4th obj.) & \textbf{0.948} {\scriptsize$\pm$0.003} & \textbf{0.260} {\scriptsize$\pm$0.005} & 3.66 {\scriptsize$\pm$1.73} & 0.386 & 1.0 & 0.100 & 0.013 & 171.7 \\
+NSGA-II + fixed penalty & 0.961 {\scriptsize$\pm$0.002} & 0.253 {\scriptsize$\pm$0.003} & 2.45 {\scriptsize$\pm$0.57} & 0.000 & 0.4 & 0.250 & 1.000 & 29.3 \\
+NSGA-II & 0.955 {\scriptsize$\pm$0.004} & 0.257 {\scriptsize$\pm$0.006} & 6.62 {\scriptsize$\pm$4.83} & 0.304 & 1.0 & 0.038 & 0.017 & 31.2 \\
+NSGA-III & 0.956 {\scriptsize$\pm$0.003} & 0.257 {\scriptsize$\pm$0.006} & 5.37 {\scriptsize$\pm$2.43} & 0.312 & 1.0 & 0.040 & 0.018 & 29.4 \\
+MOEA/D & 0.961 {\scriptsize$\pm$0.004} & 0.258 {\scriptsize$\pm$0.006} & 7.43 {\scriptsize$\pm$6.52} & 0.290 & 1.0 & 0.036 & 0.020 & 21.9 \\
+Weighted sum & 0.960 {\scriptsize$\pm$0.008} & 0.256 {\scriptsize$\pm$0.005} & 4.05 {\scriptsize$\pm$2.38} & 0.200 & 0.4 & 0.202 & 0.195 & 8.0 \\
+Relevance only & 0.980 {\scriptsize$\pm$0.002} & 0.162 {\scriptsize$\pm$0.012} & 20.12 {\scriptsize$\pm$22.70} & \textbf{1.029} & 1.0 & 0.008 & 0.000 & \textbf{0.7} \\
+\midrule
+Oracle & 0.744 {\scriptsize$\pm$0.008} & 0.757 {\scriptsize$\pm$0.017} & 0.00 {\scriptsize$\pm$0.00} & 0.502 & 0.0 & 0.696 & 0.011 & 10.4 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{SA-NSGA-II minus baseline (mean difference over 10 seeds) and Holm-corrected Wilcoxon
+signed-rank $p$-values. Values below 0.05 in bold. For cheater exposure share and deception gap
+a negative difference favours SA-NSGA-II.}
+\label{tab:sig}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{AUC$_{\text{TU}}$} & \multicolumn{2}{c}{$x(T)$} & \multicolumn{2}{c}{Cheater exp.\ share} & \multicolumn{2}{c}{P10 user NDCG} & \multicolumn{2}{c}{Late decep.\ gap} \\
+Baseline & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ & $\Delta$ & $p_{\text{Holm}}$ \\
+\midrule
+SA-NSGA-II (4th obj.) & +0.061 & \textbf{0.027} & +0.340 & \textbf{0.016} & $-$0.123 & \textbf{0.016} & +0.056 & \textbf{0.016} & $-$0.050 & \textbf{0.016} \\
+NSGA-II + fixed penalty & +0.012 & 0.252 & $-$0.091 & 0.168 & $-$0.009 & 0.375 & +0.010 & 0.129 & $-$0.019 & \textbf{0.016} \\
+NSGA-II & +0.046 & \textbf{0.027} & +0.327 & \textbf{0.016} & $-$0.144 & \textbf{0.016} & +0.049 & \textbf{0.020} & $-$0.049 & \textbf{0.016} \\
+NSGA-III & +0.042 & \textbf{0.027} & +0.329 & \textbf{0.016} & $-$0.137 & \textbf{0.016} & +0.046 & \textbf{0.020} & $-$0.049 & \textbf{0.016} \\
+MOEA/D & +0.031 & 0.252 & +0.336 & \textbf{0.016} & $-$0.136 & \textbf{0.016} & +0.039 & \textbf{0.020} & $-$0.037 & \textbf{0.016} \\
+Weighted sum & +0.023 & 0.252 & +0.065 & 0.375 & $-$0.049 & 0.098 & +0.019 & 0.129 & $-$0.021 & \textbf{0.027} \\
+Relevance only & +0.053 & \textbf{0.027} & +0.351 & \textbf{0.016} & $-$0.354 & \textbf{0.016} & +0.074 & \textbf{0.016} & $-$0.094 & \textbf{0.016} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{RQ3: Is the stability condition better than a fixed penalty?}
+
+The stability condition isn't demonstrably better than a fixed penalty, under the default
+parameters, and what's more, in 4 of 10 seeds, both methods collapse below
+$x = 0.25$. NSGA-II with the penalty weight fixed at $w_3 = 1$ is getting a final
+honest share of $0.448 \pm 0.211$ against $0.357 \pm 0.127$ for SA-NSGA-II, and an
+$\mathrm{AUC}_{\mathrm{TU}}$ of 0.779 against 0.791. Neither difference is
+significant ($p = 0.168$ and $p = 0.252$), nor are the differences in cheater exposure share (0.096
+against 0.087) and P10 user NDCG. The two methods overlap, within one standard deviation
+(Figure~\ref{fig:tradeoff}). The one metric on which SA-NSGA-II is significantly better
+than the fixed penalty is the late-phase deception gap ($p = 0.016$). There the
+difference comes from a lower observed utility (0.920 against 0.939) at the same true NDCG (0.779
+against 0.778): the platform's own estimate is less inflated, but users aren't better served.
+SA-NSGA-II is reaching these findings with a smaller average penalty weight (mean $w_3 = 0.58$) and
+gives a cheating provider 1.79 times the exposure of an honest one, against 2.45, under the fixed
+penalty. We didn't test this last difference for significance.
+
+The diagnostics are explaining why the constraint adds little here. In the remaining
+rounds the least-violating policy was rolled out, which is a high-penalty policy much like the
+fixed one. A feasible policy, one with $M \ge \tau$, existed in only 20\% of
+the rounds of SA-NSGA-II, and yet, still, the realised margin was positive
+in only 34\% of rounds (25\% for the fixed penalty). And cheaters still received
+more exposure than honest providers on average, under every non-oracle method.
+In this regime the detector and a strong penalty do most of the work. The
+principal empirical lesson is that penalising flagged providers is usually what separates the
+surviving ecosystems from the collapsing ones.
+
+A cost is had by penalty-based methods. Under both SA-NSGA-II and the fixed penalty the false-flag
+ratio is mainly 0, so honest providers who are wrongly flagged lose basically all exposure in that
+round. In addition, a somewhat higher exposure Gini (0.969 against 0.955)
+and a lower provider coverage (0.223 against 0.257) than NSGA-II (Table~\ref{tab:providers}), in
+real-world scenarios are also had by SA-NSGA-II.
+
+Variant B, which treats the margin as a fourth objective, performs like plain NSGA-II
+($x(T) = 0.017$). And so, the Nash selection employs only the three stakeholder utilities, so the
+margin has almost no impact on which policy is used. Enforcing stability
+as a constraint is therefore vital.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_tradeoff}
+\caption{Per-method means with $\pm 1$ standard deviation over seeds. (a) Final honest share
+against long-run true NDCG. (b) Cheater exposure share against the true NDCG of the worst-served
+10\% of users.}
+\label{fig:tradeoff}
+\end{figure}
+
+\subsection{RQ4: What does stability cost on day one?}
+
+Stability costs nothing on day one on true quality. In round 0 SA-NSGA-II has a true NDCG@10 of
+0.815, the same as the fixed-penalty baseline and above NSGA-II (0.792) and relevance-only (0.768). The comparison of fronts that we had planned couldn't be made, and that
+said, by comparison, NSGA-II returns 50 non-dominated policies with hypervolume
+$0.0024 \pm 0.0004$. In round 0 no policy fulfilled the stability
+constraint in any of the 10 seeds, so the constrained ``front'' is a single least-violating policy
+with hypervolume 0. The cost of the method is often computational, 174.5 seconds per
+round against 31.2 for NSGA-II, a factor of about 5.6, because the margins are mainly simulated for
+every candidate.
+
+\subsection{RQ5: Does the theory predict the simulation?}
+\label{sec:heatmap}
+
+To test the theory we switch the optimiser off and roll out the fixed penalty policy
+$\mathbf{w} = (1, 0, 1)$ for 100 rounds. Table~\ref{tab:theory} and
+Figure~\ref{fig:theorycheck} summarise the findings. We test three predictions, like the sign of
+the realised mean payoff gap $\Delta/(vE_0)$ in round 0, the direction of the honest share over the
+first 10 rounds, and whether the final honest share $x(100)$ exceeds 0.5. In each
+run $\kappa$, $P$ and $E_0$ are measured from the strategic providers' exposures in round 0 and
+inserted into the closed form~\eqref{eq:margin}. Detector quality $a - f$ takes the values
+$0, 0.1, \dots, 0.8$ and effort cost $c$ the values $0.05, 0.10, \dots, 0.50$ ($9 \times 10$
+cells), with 5 seeds per cell, under both the default parameters ($f = 0.1$) and the calibrated
+parameters of Section~\ref{sec:calibration} ($f = 0.196$), 900 runs in all. For the imitation
+drift~\eqref{eq:drift} we use its mean over the first 10 rounds for the direction and its round-0
+value for the outcome.
+
+\begin{table}[t]
+\centering
+\caption{How well the closed form~\eqref{eq:margin} and the imitation drift~\eqref{eq:drift}
+predict the simulation (900 runs, 100 rounds). Sign of $\Delta$: agreement with the sign of the
+realised mean payoff gap in round 0. Direction: whether the honest share rises over the first 10
+rounds. Outcome: whether $x(100) > 0.5$. Bal.\ acc.: balanced accuracy. Predicted stable: runs
+with a positive predictor. Under the calibrated parameters $\kappa$ is undefined in 50 runs, which
+are left out of the closed-form rows.}
+\label{tab:theory}
+\small
+\begin{tabular}{llccccc}
+\toprule
+Setting & Predictor & Sign of $\Delta$ & Direction & Outcome & Predicted & of which \\
+ & & (agreement) & (bal.\ acc.) & (bal.\ acc.) & stable & $x(100) > 0.5$ \\
+\midrule
+Default & Closed form & 0.998 & 0.605 & 0.588 & 19 & 6 \\
+ & Imitation drift & -- & 0.978 & 0.707 & 12 & 12 \\
+\midrule
+Calibrated & Closed form & 0.943 & 0.675 & 0.693 & 261 & 40 \\
+ & Imitation drift & -- & 0.948 & 0.779 & 33 & 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_theory_check}
+\caption{Theory against simulation, 5 seeds $\times$ 100 rounds per cell. (a, b) Mean final honest
+share per cell under the default and calibrated parameters, with the boundary $\Delta = 0$ of the
+closed form (black line). Under the default parameters the closed form predicts a negative mean
+margin in every cell, so no boundary is drawn. (c) Closed-form margin against the pairwise
+imitation drift in round 0, calibrated parameters; green runs end with an honest majority.}
+\label{fig:theorycheck}
+\end{figure}
+
+The mean payoff gap is described almost exactly by the closed form. Its predicted margin
+is agreeing in sign with the realised round-0 gap in 99.8\% of the default runs and 94\% of the
+calibrated runs. The correlation between predicted and realised margins
+is 0.998 and 0.997. It doesn't, though, predict the population dynamics.
+And so, under the calibrated parameters it predicts a positive margin in 261 runs, yet the honest
+share rose over the first 10 rounds in only 3 of them and ended above 0.5 in 40. In the 221
+calibrated runs where the closed form predicts $\Delta > 0$ but the imitation drift is negative, the
+honest share fell in 220. Under the default parameters this happened in all 14 such runs.
+
+These runs are, in effect, being explained by the imitation drift of Proposition~\ref{prop:drift}.
+Whenever its mean over the first 10 rounds was zero or negative, the honest share never rose (0 of
+395 calibrated runs and 0 of 426 default runs). When it was positive in round 0, the
+honest share ended above 0.5 in 31 of 33 calibrated runs and in all 12 default runs, in real-world
+scenarios. A positive drift isn't enough, though: the honest share rose over the first 10 rounds in
+only 9 of the 55 calibrated runs with a positive mean drift. The drift also misses runs that are
+reaching an honest majority although it's negative in round 0 (24 calibrated and 17 default runs),
+because $D$ changes as the population changes.
+
+Proposition~\ref{prop:detector} is confirmed: with $a = f$, no run ended with an honest share above
+0.17, under the calibrated parameters. And every default run ended at 0. The
+qualitative predictions also are holding, since the honest share increases with detector quality
+and lessens with effort cost.
+
+The regime is greatly changed by calibration. Under the default parameters the measured cheating
+gain is $\kappa \approx 23.7$ on average (median 14.4, range 2.4--100.6), so an unflagged cheater
+receives many times the exposure of an honest provider. Under the
+calibrated parameters $\kappa \approx 0.57$ on average (median $-0.14$): little extra exposure is
+bought by cheating, and its principal gain is the effort it saves. An honest majority
+still is needing a good detector and a low effort cost, namely $a - f \ge 0.4$ and $c \le 0.15$,
+under the calibrated parameters, and $a - f \ge 0.7$ and $c \le 0.15$ under the default ones. The
+mean final honest share rises from 0.093 to 0.182, the number of runs that are ending with an
+honest majority from 29 to 55 of 450, and the number of cells whose mean final share exceeds 0.5
+from 5 to 11 of 90. Of the 41 calibrated cells in which the closed form is predicting a positive
+mean margin, only 8 are reaching a mean final share above 0.5.
+
+\subsection{RQ6: How does SA-NSGA-II compare with multi-stakeholder re-rankers?}
+\label{sec:rq6}
+
+We compare SA-NSGA-II with CPFair, P-MMF and PMOEA, which take the interests of several stakeholders
+into account but don't model that providers can cheat (Section~\ref{sec:setup}). Plain NSGA-II
+and the relevance-only policy are the reference methods, and CPFair is also run with its fairness
+weights multiplied by $10^5$, because at its official weights it behaves like the relevance-only
+policy (Table~\ref{tab:ms_outcomes}). All methods use the default parameters, the same 10 seeds and the same
+strategic providers as RQ1--RQ4, and none of the re-rankers uses the detector. The Holm correction
+is over the six baselines of this table.
+
+\begin{table}[t]
+\centering
+\caption{User quality and provider honesty against multi-stakeholder re-rankers (mean $\pm$ sd over
+10 seeds). Best value in bold.}
+\label{tab:ms_outcomes}
+\small
+\resizebox{\textwidth}{!}{\input{tables/tab_ms_outcomes.tex}}
+\end{table}
+
+\textbf{User quality and honesty.} SA-NSGA-II has the highest long-run true utility
+(AUC$_{\text{TU}}$ 0.791, against 0.762 for
+the best re-ranker) and the highest final honest share (0.357). The honest
+share is higher in all 10 seeds against every baseline (Holm $p \le 0.012$). The utility is
+higher in all 10 seeds against P-MMF and in 9 of 10 seeds against each of the other
+baselines (Holm $p \le 0.049$, Table~\ref{tab:ms_significance}). The re-rankers don't stop the collapse
+of honesty: the final honest share is 0.008 for PMOEA,
+0.027 for CPFair with strong weights and
+0.101 for P-MMF, and CPFair at its official weights gives the same
+0.006 as the relevance-only policy. SA-NSGA-II also gives the cheaters
+the smallest share of the exposure (0.087, against
+0.100 for P-MMF, the next smallest), and the highest P10 user NDCG
+(0.573).
+
+\textbf{P-MMF.} P-MMF is the best method for the provider side. It reaches full coverage
+(1.000), the highest exposure entropy (0.961)
+and the lowest share of exposure at the top 10\% of providers (0.321,
+against 0.969 for SA-NSGA-II). It pays for this on the user side: its
+AUC$_{\text{TU}}$ is 0.473, and the 10th percentile user NDCG is
+0.237, against 0.573. Even exposure doesn't make
+honesty pay either (final honest share 0.101), and its exposure is the
+least related to the quality of the providers (correlation 0.083, against
+0.239 for SA-NSGA-II).
+
+\textbf{CPFair and PMOEA.} With its official weights CPFair is the relevance-only policy in
+practice: in every seed it is within 0.001 of it on every quality and exposure metric of
+Table~\ref{tab:ms_outcomes} and Table~\ref{tab:ms_stakeholders} (only the run time differs). With
+weights $10^5$ times larger it spreads the exposure more (coverage 0.240
+against 0.162), which raises AUC$_{\text{TU}}$ to
+0.762 and lowers the cheater exposure share to
+0.246, and it has the highest correlation between a provider's
+exposure and its quality (0.285, against
+0.239 for SA-NSGA-II), but honesty still collapses. PMOEA behaves like plain
+NSGA-II with a slightly lower utility (0.723 against
+0.745).
+
+\begin{table}[t]
+\centering
+\caption{Provider-side and user-side fairness metrics (mean over 10 seeds). Best value in bold.}
+\label{tab:ms_stakeholders}
+\small
+\resizebox{\textwidth}{!}{\input{tables/tab_ms_stakeholders.tex}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{SA-NSGA-II against each baseline: mean difference $\Delta$ (SA-NSGA-II minus baseline) and
+Holm-corrected $p$ of a paired Wilcoxon test over 10 seeds.}
+\label{tab:ms_significance}
+\small
+\resizebox{\textwidth}{!}{\input{tables/tab_ms_significance.tex}}
+\end{table}
+
+\textbf{Where SA-NSGA-II is behind.} SA-NSGA-II doesn't spread exposure as evenly as the methods
+that are designed to. Its exposure entropy (0.542) is lower than that of plain
+NSGA-II (0.578), PMOEA (0.600),
+CPFair with strong weights (0.597) and P-MMF, and the top 10\%
+of providers receive more of the exposure (0.969 against
+0.942 for NSGA-II). A possible reason, which we did not test, is
+that the stability constraint restricts the search to policies that make honesty pay. SA-NSGA-II is also the
+slowest method, with 174.5 seconds per round against 31.2 for NSGA-II,
+33.7 for PMOEA and under 3
+for CPFair and P-MMF.
+
+\subsection{Robustness on a second dataset}
+\label{sec:robust}
+
+\todo{authors: write the short robustness note here (facts: paper\_pending/kuairand\_note\_facts.md); Table~\ref{tab:kr_main} is the generated KuaiRand-Pure table}
+
+\begin{table}[t]
+\centering
+\caption{All 13 methods on KuaiRand-Pure (mean $\pm$ sd over 10 seeds). Best value in bold, oracle excluded.}
+\label{tab:kr_main}
+\small
+\resizebox{\textwidth}{!}{\input{tables/tab_kr_main.tex}}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+Two claims are being supported by the findings, and so, multi-objective recommenders that are
+ignoring provider adaptation degrade, including three MOEA families and a relevance ranker all are
+losing almost every honest strategic provider for starters up up. Using
+the detector inside the ranking policy prevents most of that loss. As, well, SA-NSGA-II does so
+while being significantly better than NSGA-II and NSGA-III on long-run true utility and better than
+all three MOEAs on cheater exposure and tail-user quality. These outcomes
+don't show that the stability condition is better than a fixed maximum penalty, in actual
+application.
+
+The constraint may matter more in other regimes, so with a high false-flag rate a fixed penalty is
+punishing many honest providers. In response, a fixed penalty is blind to
+its side effects. The stability margin measures both effects for each candidate
+policy, and SA-NSGA-II already uses a smaller average penalty than the fixed baseline for a
+comparable outcome. As, well, what's more, with a large cheating gain a
+fixed penalty may (in practice) be too weak. Whether a measurable merit is
+being created by this when $f$ is large, when $\delta$ is moderate. And yet, when a continuous
+penalty is available, is an open empirical question that the sensitivity analysis must answer.
+Proposition~\ref{prop:drift} points to a further reason why the constraint adds little: the margins
+$\Mnow$ and $\Minv$ of Section~\ref{sec:method} are mean payoff gaps, the quantity that RQ5 is
+showing to be a poor guide to imitation dynamics when exposure is skewed. Replacing them
+with the pairwise drift $D$ is a direct next step.
+
+The boost $\delta$ and quality drop $q$ of the principal comparison are default multiples of the
+score spread, not estimates. Calibrating them from KuaiRec
+(Section~\ref{sec:calibration}) indicates the default boost is more than five times too strong:
+under it the measured cheating gain is $\kappa \approx 23.7$, so a cheater's items are reaching
+almost every user's list, which is why no policy is feasible in round 0 and why every method is
+ending with a minority of honest providers. Under the calibrated
+parameters $\kappa$ falls to about 0.57 and honest majorities become reachable. The central
+comparison (RQ1--RQ4) hasn't yet been repeated with the calibrated parameters, so its results are
+describing a strong-manipulation regime. The calibration itself rests on proxies: the
+over-predicted providers that the detector is trained to find aren't corroborated cheaters.
+
+A few shortcomings are typically had by the model. Cheating is semi-synthetic. The detector is
+mainly external and fixed. Whereas, real detectors and manipulators co-evolve, and then, the
+closed-form results are assuming that exposure is independent of the population state, in many
+respects. Users aren't strategic. You've got two strategies and one type of provider, though real
+providers differ in size and skill. A single dataset is used. A dataset with real
+manipulation labels, such as the Yelp review-spam collections~\cite{rayana2015collective}, would
+strengthen the evaluation. A 300-user sample and a small generation budget per round
+are being used by the optimiser.
+
+The evaluation also is limited. As, well, several comparisons have uncorrected
+$p = 0.084$, and restricted power is given by ten seeds, like with 10 pairs the smallest attainable
+two-sided Wilcoxon $p$-value is about 0.002. The collapse round at
+threshold 0.5 put forward in our protocol is uninformative, because runs are starting at
+$x(0) \approx 0.51$. The rate of collapse below 0.25 is instead reported. The
+theory-versus-simulation experiment is employing five seeds per cell and 100 rounds, in actual
+application. It rolls out a single fixed policy, so it tests the theory and not the
+optimiser.
+
+Natural extensions are usually including loss-averse providers in the sense of prospect
+theory~\cite{tversky1992advances}, heterogeneous providers, strategic users, more than two
+strategies, and a learned detector that cheaters can dodge.
+
+The comparison with multi-stakeholder re-rankers (RQ6) has limits. None of the re-rankers uses the
+detector, because none of them was designed to, and a variant of each that penalises flagged providers
+would be a closer comparison, which we did not run. PMOEA is our reimplementation from the paper, with a
+smaller budget than the paper's, and the provider-exposure objective is our addition. The CPFair result
+with larger weights uses one multiplier that we did not tune, so it shows that the method can be moved,
+not its best setting. SA-NSGA-II spreads exposure less evenly than P-MMF, plain NSGA-II, PMOEA and
+CPFair with larger weights, and it is the slowest method.
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+The providers of a multi-stakeholder recommender were modelled as a population that's imitating
+successful strategies, we derived when honest behaviour is evolutionarily stable, and built that
+condition into NSGA-II as a constraint. On KuaiRec, standard
+multi-objective optimisers let cheating take over the provider population. In the
+meantime, the stability-aware optimiser preserved a greatly larger honest share, the best long-run
+true quality among non-oracle methods, and far less exposure for cheating providers, and statistically comparable findings were reached, under our default parameters
+by a fixed maximum penalty on flagged providers, at a fraction of the cost, to a significant
+degree. The propositions correctly predict that detection quality is vital, and the closed form
+summarizes the mean payoff gap almost exactly. The direction of the population dynamics, though, is
+following the pairwise imitation drift of Proposition~\ref{prop:drift}. Calibrating the
+manipulation parameters from KuaiRec showed the default cheating boost was more than five times too
+strong. Rerunning the principal comparison with the calibrated parameters, employing the pairwise
+drift as the stability margin, and mapping the regimes in which an adaptive stability condition is
+beating a fixed penalty are the next stages.
+
+% ---------------------------------------------------------------------------
+
+\begin{thebibliography}{99}
+
+\bibitem{abdollahpouri2020multistakeholder}
+H.~Abdollahpouri, G.~Adomavicius, R.~Burke, I.~Guy, D.~Jannach, T.~Kamishima, J.~Krasnodebski,
+and L.~Pizzato.
+\newblock Multistakeholder recommendation: Survey and research directions.
+\newblock \emph{User Modeling and User-Adapted Interaction}, 30(1):127--158, 2020.
+
+\bibitem{benporat2018game}
+O.~Ben-Porat and M.~Tennenholtz.
+\newblock A game-theoretic approach to recommendation systems with strategic content providers.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2018.
+
+\bibitem{blank2020pymoo}
+J.~Blank and K.~Deb.
+\newblock pymoo: Multi-objective optimization in {P}ython.
+\newblock \emph{IEEE Access}, 8:89497--89509, 2020.
+
+\bibitem{burke2017multisided}
+R.~Burke.
+\newblock Multisided fairness for recommendation.
+\newblock arXiv:1707.00093, 2017.
+
+\bibitem{cui2017pmoea}
+L.~Cui, P.~Ou, X.~Fu, Z.~Wen, and N.~Lu.
+\newblock A novel multi-objective evolutionary algorithm for recommendation systems.
+\newblock \emph{Journal of Parallel and Distributed Computing}, 103:53--63, 2017.
+
+\bibitem{das1998normal}
+I.~Das and J.~E. Dennis.
+\newblock Normal-boundary intersection: A new method for generating the {P}areto surface in
+nonlinear multicriteria optimization problems.
+\newblock \emph{SIAM Journal on Optimization}, 8(3):631--657, 1998.
+
+\bibitem{deb2000efficient}
+K.~Deb.
+\newblock An efficient constraint handling method for genetic algorithms.
+\newblock \emph{Computer Methods in Applied Mechanics and Engineering}, 186(2--4):311--338, 2000.
+
+\bibitem{deb2002nsga2}
+K.~Deb, A.~Pratap, S.~Agarwal, and T.~Meyarivan.
+\newblock A fast and elitist multiobjective genetic algorithm: {NSGA-II}.
+\newblock \emph{IEEE Transactions on Evolutionary Computation}, 6(2):182--197, 2002.
+
+\bibitem{deb2014nsga3}
+K.~Deb and H.~Jain.
+\newblock An evolutionary many-objective optimization algorithm using reference-point-based
+nondominated sorting approach, part {I}: Solving problems with box constraints.
+\newblock \emph{IEEE Transactions on Evolutionary Computation}, 18(4):577--601, 2014.
+
+\bibitem{gao2022kuairec}
+C.~Gao, S.~Li, W.~Lei, J.~Chen, B.~Li, P.~Jiang, X.~He, J.~Mao, and T.-S. Chua.
+\newblock {KuaiRec}: A fully-observed dataset and insights for evaluating recommender systems.
+\newblock In \emph{Proceedings of the 31st ACM International Conference on Information and
+Knowledge Management (CIKM)}, 2022.
+
+\bibitem{hardt2016strategic}
+M.~Hardt, N.~Megiddo, C.~Papadimitriou, and M.~Wootters.
+\newblock Strategic classification.
+\newblock In \emph{Proceedings of the ACM Conference on Innovations in Theoretical Computer
+Science (ITCS)}, 2016.
+
+\bibitem{hofbauer1998evolutionary}
+J.~Hofbauer and K.~Sigmund.
+\newblock \emph{Evolutionary Games and Population Dynamics}.
+\newblock Cambridge University Press, 1998.
+
+\bibitem{holm1979simple}
+S.~Holm.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6(2):65--70, 1979.
+
+\bibitem{hron2023modeling}
+J.~Hron, K.~Krauth, M.~I. Jordan, N.~Kilbertus, and S.~Dean.
+\newblock Modeling content creator incentives on algorithm-curated platforms.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2023.
+
+\bibitem{jagadeesan2023supply}
+M.~Jagadeesan, N.~Garg, and J.~Steinhardt.
+\newblock Supply-side equilibria in recommender systems.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2023.
+
+\bibitem{jarvelin2002cumulated}
+K.~J\"arvelin and J.~Kek\"al\"ainen.
+\newblock Cumulated gain-based evaluation of {IR} techniques.
+\newblock \emph{ACM Transactions on Information Systems}, 20(4):422--446, 2002.
+
+\bibitem{kingma2015adam}
+D.~P. Kingma and J.~Ba.
+\newblock Adam: A method for stochastic optimization.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2015.
+
+\bibitem{koren2009matrix}
+Y.~Koren, R.~Bell, and C.~Volinsky.
+\newblock Matrix factorization techniques for recommender systems.
+\newblock \emph{Computer}, 42(8):30--37, 2009.
+
+\bibitem{lam2004shilling}
+S.~K. Lam and J.~Riedl.
+\newblock Shilling recommender systems for fun and profit.
+\newblock In \emph{Proceedings of the 13th International Conference on World Wide Web (WWW)}, 2004.
+
+\bibitem{maynardsmith1982evolution}
+J.~Maynard~Smith.
+\newblock \emph{Evolution and the Theory of Games}.
+\newblock Cambridge University Press, 1982.
+
+\bibitem{maynardsmith1973logic}
+J.~Maynard~Smith and G.~R. Price.
+\newblock The logic of animal conflict.
+\newblock \emph{Nature}, 246:15--18, 1973.
+
+\bibitem{mehrotra2018fair}
+R.~Mehrotra, J.~McInerney, H.~Bouchard, M.~Lalmas, and F.~Diaz.
+\newblock Towards a fair marketplace: Counterfactual evaluation of the trade-off between
+relevance, fairness \& satisfaction in recommendation systems.
+\newblock In \emph{Proceedings of the 27th ACM International Conference on Information and
+Knowledge Management (CIKM)}, 2018.
+
+\bibitem{mobasher2007toward}
+B.~Mobasher, R.~Burke, R.~Bhaumik, and C.~Williams.
+\newblock Toward trustworthy recommender systems: An analysis of attack models and algorithm
+robustness.
+\newblock \emph{ACM Transactions on Internet Technology}, 7(4), 2007.
+
+\bibitem{naghiaei2022cpfair}
+M.~Naghiaei, H.~A. Rahmani, and Y.~Deldjoo.
+\newblock CPFair: Personalized consumer and producer fairness re-ranking for recommender systems.
+\newblock In \emph{Proceedings of the 45th International ACM SIGIR Conference on Research and
+Development in Information Retrieval (SIGIR)}, 2022.
+
+\bibitem{nash1950bargaining}
+J.~F. Nash.
+\newblock The bargaining problem.
+\newblock \emph{Econometrica}, 18(2):155--162, 1950.
+
+\bibitem{patro2020fairrec}
+G.~K. Patro, A.~Biswas, N.~Ganguly, K.~P. Gummadi, and A.~Chakraborty.
+\newblock {FairRec}: Two-sided fairness for personalized recommendations in two-sided platforms.
+\newblock In \emph{Proceedings of The Web Conference (WWW)}, 2020.
+
+\bibitem{perdomo2020performative}
+J.~C. Perdomo, T.~Zrnic, C.~Mendler-D\"unner, and M.~Hardt.
+\newblock Performative prediction.
+\newblock In \emph{Proceedings of the 37th International Conference on Machine Learning (ICML)}, 2020.
+
+\bibitem{rayana2015collective}
+S.~Rayana and L.~Akoglu.
+\newblock Collective opinion spam detection: Bridging review networks and metadata.
+\newblock In \emph{Proceedings of the 21st ACM SIGKDD International Conference on Knowledge
+Discovery and Data Mining (KDD)}, 2015.
+
+\bibitem{ribeiro2014multiobjective}
+M.~T. Ribeiro, N.~Ziviani, E.~S. de~Moura, I.~Hata, A.~Lacerda, and A.~Veloso.
+\newblock Multiobjective {P}areto-efficient approaches for recommender systems.
+\newblock \emph{ACM Transactions on Intelligent Systems and Technology}, 5(4), 2014.
+
+\bibitem{saito2022fair}
+Y.~Saito and T.~Joachims.
+\newblock Fair ranking as fair division: Impact-based individual fairness in ranking.
+\newblock In \emph{Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data
+Mining (KDD)}, 2022.
+
+\bibitem{singh2018fairness}
+A.~Singh and T.~Joachims.
+\newblock Fairness of exposure in rankings.
+\newblock In \emph{Proceedings of the 24th ACM SIGKDD International Conference on Knowledge
+Discovery and Data Mining (KDD)}, 2018.
+
+\bibitem{taylor1978evolutionary}
+P.~D. Taylor and L.~B. Jonker.
+\newblock Evolutionary stable strategies and game dynamics.
+\newblock \emph{Mathematical Biosciences}, 40(1--2):145--156, 1978.
+
+\bibitem{traulsen2005coevolutionary}
+A.~Traulsen, J.~C. Claussen, and C.~Hauert.
+\newblock Coevolutionary dynamics: From finite to infinite populations.
+\newblock \emph{Physical Review Letters}, 95:238701, 2005.
+
+\bibitem{tversky1992advances}
+A.~Tversky and D.~Kahneman.
+\newblock Advances in prospect theory: Cumulative representation of uncertainty.
+\newblock \emph{Journal of Risk and Uncertainty}, 5(4):297--323, 1992.
+
+\bibitem{wilcoxon1945individual}
+F.~Wilcoxon.
+\newblock Individual comparisons by ranking methods.
+\newblock \emph{Biometrics Bulletin}, 1(6):80--83, 1945.
+
+\bibitem{xu2023pmmf}
+C.~Xu, S.~Chen, J.~Xu, W.~Shen, X.~Zhang, G.~Wang, and Z.~Dong.
+\newblock P-MMF: Provider max-min fairness re-ranking in recommender system.
+\newblock In \emph{Proceedings of the ACM Web Conference (WWW)}, 2023.
+
+\bibitem{yao2023bad}
+F.~Yao, C.~Li, D.~Nekipelov, H.~Wang, and H.~Xu.
+\newblock How bad is top-{$K$} recommendation under competing content creators?
+\newblock In \emph{Proceedings of the 40th International Conference on Machine Learning (ICML)}, 2023.
+
+\bibitem{zhang2007moead}
+Q.~Zhang and H.~Li.
+\newblock {MOEA/D}: A multiobjective evolutionary algorithm based on decomposition.
+\newblock \emph{IEEE Transactions on Evolutionary Computation}, 11(6):712--731, 2007.
+
+\bibitem{zheng2022survey}
+Y.~Zheng and D.~X. Wang.
+\newblock A survey of recommender systems with multi-objective optimization.
+\newblock \emph{Neurocomputing}, 474:141--153, 2022.
+
+\bibitem{ekstrand2022fairness}
+M.~D. Ekstrand, A.~Das, R.~Burke, and F.~Diaz.
+\newblock Fairness in information access systems.
+\newblock \emph{Foundations and Trends in Information Retrieval}, 16(1--2), 2022.
+
+\bibitem{jannach2023survey}
+D.~Jannach and H.~Abdollahpouri.
+\newblock A survey on multi-objective recommender systems.
+\newblock \emph{Frontiers in Big Data}, 6:1157899, 2023.
+
+\bibitem{li2023fairness}
+Y.~Li, H.~Chen, S.~Xu, Y.~Ge, J.~Tan, S.~Liu, and Y.~Zhang.
+\newblock Fairness in recommendation: Foundations, methods and applications.
+\newblock \emph{ACM Transactions on Intelligent Systems and Technology}, 14(5):95, 2023.
+
+\bibitem{patro2022fair}
+G.~K. Patro, L.~Porcaro, L.~Mitchell, Q.~Zhang, M.~Zehlike, and N.~Garg.
+\newblock Fair ranking: A critical review, challenges, and future directions.
+\newblock In \emph{Proceedings of the ACM Conference on Fairness, Accountability, and Transparency
+(FAccT)}, 2022.
+
+\bibitem{yao2023rethinking}
+F.~Yao, C.~Li, K.~Sankararaman, et~al.
+\newblock Rethinking incentives in recommender systems: Are monotone rewards always beneficial?
+\newblock arXiv:2306.07893, 2023.
+
+\bibitem{zitzler1999multiobjective}
+E.~Zitzler and L.~Thiele.
+\newblock Multiobjective evolutionary algorithms: A comparative case study and the strength
+{P}areto approach.
+\newblock \emph{IEEE Transactions on Evolutionary Computation}, 3(4):257--271, 1999.
+
+\end{thebibliography}
+
+\end{document}

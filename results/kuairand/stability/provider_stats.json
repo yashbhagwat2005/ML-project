@@ -1,0 +1,52 @@
+{
+  "n_users": 2000,
+  "n_videos": 7490,
+  "n_providers": 6440,
+  "n_eligible": 832,
+  "n_strategic_per_seed": 250,
+  "single_video_providers": 5608,
+  "videos_per_provider": {
+    "mean": 1.1630434782608696,
+    "sd": 0.5711495909588817,
+    "median": 1.0,
+    "min": 1.0,
+    "max": 26.0
+  },
+  "videos_per_eligible_provider": {
+    "mean": 2.262019230769231,
+    "sd": 1.0668067734776856,
+    "median": 2.0,
+    "min": 2.0,
+    "max": 26.0
+  },
+  "video_share_of_eligible": 0.2512683578104139,
+  "gini_videos_per_provider": 0.12545738002637055,
+  "quality_per_provider_all": {
+    "mean": 0.0666689215004307,
+    "sd": 0.06898964647087372,
+    "median": 0.043809505977800915,
+    "min": 0.0,
+    "max": 1.0
+  },
+  "quality_per_provider_eligible": {
+    "mean": 0.06279752851075562,
+    "sd": 0.056592180369290895,
+    "median": 0.046250112169297225,
+    "min": 0.0,
+    "max": 0.3453189819907221
+  },
+  "short_play_share_all": {
+    "mean": 0.0,
+    "sd": 0.0,
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "short_play_share_eligible": {
+    "mean": 0.0,
+    "sd": 0.0,
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  }
+}

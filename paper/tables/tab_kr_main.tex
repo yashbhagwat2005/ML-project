@@ -1,0 +1,20 @@
+\begin{tabular}{lccccccc}
+\toprule
+Method & AUC$_{\text{TU}}\uparrow$ & Late NDCG$\uparrow$ & $x(T)\uparrow$ & $\bar x\uparrow$ & Decep.\ gap$\downarrow$ & Cheater exp.\ share$\downarrow$ & P10 user NDCG$\uparrow$ \\
+\midrule
+SA-NSGA-II (ours) & 0.376 {\scriptsize$\pm$0.003} & 0.376 {\scriptsize$\pm$0.009} & 0.714 {\scriptsize$\pm$0.112} & 0.612 {\scriptsize$\pm$0.066} & 0.337 {\scriptsize$\pm$0.002} & 0.023 {\scriptsize$\pm$0.004} & 0.166 {\scriptsize$\pm$0.002} \\
+SA-NSGA-II (4th obj.) & 0.369 {\scriptsize$\pm$0.002} & 0.369 {\scriptsize$\pm$0.005} & 0.185 {\scriptsize$\pm$0.054} & 0.323 {\scriptsize$\pm$0.046} & 0.345 {\scriptsize$\pm$0.001} & 0.062 {\scriptsize$\pm$0.006} & 0.160 {\scriptsize$\pm$0.002} \\
+NSGA-II + fixed penalty & 0.375 {\scriptsize$\pm$0.001} & 0.376 {\scriptsize$\pm$0.001} & \textbf{0.916} {\scriptsize$\pm$0.047} & \textbf{0.747} {\scriptsize$\pm$0.046} & 0.336 {\scriptsize$\pm$0.001} & \textbf{0.012} {\scriptsize$\pm$0.003} & 0.165 {\scriptsize$\pm$0.001} \\
+NSGA-II & 0.372 {\scriptsize$\pm$0.002} & 0.371 {\scriptsize$\pm$0.003} & 0.147 {\scriptsize$\pm$0.053} & 0.287 {\scriptsize$\pm$0.035} & 0.349 {\scriptsize$\pm$0.002} & 0.071 {\scriptsize$\pm$0.003} & 0.162 {\scriptsize$\pm$0.002} \\
+NSGA-III & 0.373 {\scriptsize$\pm$0.002} & 0.372 {\scriptsize$\pm$0.003} & 0.154 {\scriptsize$\pm$0.060} & 0.288 {\scriptsize$\pm$0.040} & 0.351 {\scriptsize$\pm$0.001} & 0.073 {\scriptsize$\pm$0.005} & 0.162 {\scriptsize$\pm$0.002} \\
+MOEA/D & 0.378 {\scriptsize$\pm$0.001} & 0.379 {\scriptsize$\pm$0.002} & 0.137 {\scriptsize$\pm$0.062} & 0.258 {\scriptsize$\pm$0.039} & 0.356 {\scriptsize$\pm$0.001} & 0.083 {\scriptsize$\pm$0.008} & 0.166 {\scriptsize$\pm$0.001} \\
+Weighted sum & 0.361 {\scriptsize$\pm$0.005} & 0.359 {\scriptsize$\pm$0.006} & 0.404 {\scriptsize$\pm$0.098} & 0.441 {\scriptsize$\pm$0.055} & 0.338 {\scriptsize$\pm$0.002} & 0.047 {\scriptsize$\pm$0.007} & 0.156 {\scriptsize$\pm$0.003} \\
+Relevance only & \textbf{0.411} {\scriptsize$\pm$0.001} & \textbf{0.410} {\scriptsize$\pm$0.001} & 0.102 {\scriptsize$\pm$0.027} & 0.225 {\scriptsize$\pm$0.025} & 0.358 {\scriptsize$\pm$0.001} & 0.114 {\scriptsize$\pm$0.009} & \textbf{0.193} {\scriptsize$\pm$0.001} \\
+CPFair & 0.411 {\scriptsize$\pm$0.001} & 0.410 {\scriptsize$\pm$0.001} & 0.102 {\scriptsize$\pm$0.027} & 0.225 {\scriptsize$\pm$0.025} & 0.358 {\scriptsize$\pm$0.001} & 0.114 {\scriptsize$\pm$0.009} & 0.193 {\scriptsize$\pm$0.001} \\
+CPFair ($10^5\times$ weights) & 0.396 {\scriptsize$\pm$0.001} & 0.395 {\scriptsize$\pm$0.002} & 0.092 {\scriptsize$\pm$0.029} & 0.217 {\scriptsize$\pm$0.023} & 0.354 {\scriptsize$\pm$0.001} & 0.118 {\scriptsize$\pm$0.010} & 0.181 {\scriptsize$\pm$0.002} \\
+P-MMF & 0.319 {\scriptsize$\pm$0.000} & 0.318 {\scriptsize$\pm$0.001} & 0.079 {\scriptsize$\pm$0.040} & 0.207 {\scriptsize$\pm$0.037} & 0.296 {\scriptsize$\pm$0.001} & 0.064 {\scriptsize$\pm$0.005} & 0.118 {\scriptsize$\pm$0.000} \\
+PMOEA & 0.343 {\scriptsize$\pm$0.001} & 0.343 {\scriptsize$\pm$0.001} & 0.087 {\scriptsize$\pm$0.038} & 0.212 {\scriptsize$\pm$0.031} & \textbf{0.295} {\scriptsize$\pm$0.001} & 0.103 {\scriptsize$\pm$0.006} & 0.143 {\scriptsize$\pm$0.001} \\
+\midrule
+Oracle & 0.957 {\scriptsize$\pm$0.003} & 0.955 {\scriptsize$\pm$0.003} & 0.446 {\scriptsize$\pm$0.081} & 0.471 {\scriptsize$\pm$0.047} & -0.525 {\scriptsize$\pm$0.002} & 0.028 {\scriptsize$\pm$0.003} & 0.906 {\scriptsize$\pm$0.006} \\
+\bottomrule
+\end{tabular}

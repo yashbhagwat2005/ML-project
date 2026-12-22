@@ -19,8 +19,7 @@ import yaml
 
 from . import loop, sim, theory
 
-OUT = os.path.join("results", "kuairec", "stability")
-CACHE = os.path.join("data", "kuairec", "prepared.npz")
+from .paths import CACHE, OUT, DATASET   # KuaiRec by default; see paths.py
 PROPOSED = "nsga2_stability"
 
 
@@ -38,18 +37,28 @@ class Prepared:
         self.s_hat, self.r, self.owner = d["s_hat"], d["r"], d["owner"]
         self.provider_ids, self.eligible = d["provider_ids"], d["eligible"]
         self.proxy_clickbait = d["proxy_clickbait"]
+        # (m, n) bool: the videos each user may be shown. None = every video (KuaiRec).
+        self.cand = d["cand"] if "cand" in d else None
 
 
 def prepare(cfg):
-    from .data import load_kuairec
     t0 = time.time()
-    data = load_kuairec(cfg["data"], seed=cfg["data"]["seed"])
+    if DATASET == "kuairand":
+        from .data_kuairand import load_kuairand
+        data = load_kuairand(cfg["data"], seed=cfg["data"]["seed"])
+    else:
+        from .data import load_kuairec
+        data = load_kuairec(cfg["data"], seed=cfg["data"]["seed"])
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    extra = {"cand": data.cand} if getattr(data, "cand", None) is not None else {}
     np.savez_compressed(CACHE, s_hat=data.s_hat.astype(np.float32), r=data.r.astype(np.float32),
                         owner=data.owner, provider_ids=data.provider_ids, eligible=data.eligible,
                         proxy_clickbait=data.proxy_clickbait, user_ids=data.user_ids,
-                        video_ids=data.video_ids)
-    corr = np.corrcoef(data.s_hat.ravel(), data.r.ravel())[0, 1]
+                        video_ids=data.video_ids, **extra)
+    if getattr(data, "cand", None) is not None:      # slate data: only candidate pairs have a true quality
+        corr = np.corrcoef(data.s_hat[data.cand], data.r[data.cand])[0, 1]
+    else:
+        corr = np.corrcoef(data.s_hat.ravel(), data.r.ravel())[0, 1]
     print(f"[prepare] users={data.r.shape[0]} videos={data.r.shape[1]} providers={len(data.provider_ids)} "
           f"eligible={int(data.eligible.sum())}  corr(s_hat, r)={corr:.3f}  ({time.time() - t0:.0f}s)")
     return data
@@ -82,6 +91,9 @@ def _job(args):
         with open(os.path.join(out, "errors.log"), "a", encoding="utf-8") as f:
             f.write("=== " + f"{method} seed {seed}" + chr(10) + traceback.format_exc() + chr(10))
         return method, seed, -1.0
+    if "listmetrics" in df.attrs:      # re-rankers: their list metrics cannot be replayed from a policy
+        os.makedirs(os.path.join(out, "runs_lists"), exist_ok=True)
+        df.attrs["listmetrics"].to_csv(os.path.join(out, "runs_lists", f"{method}_seed{seed}.csv"), index=False)
     df.to_csv(os.path.join(out, "runs", f"{method}_seed{seed}.csv"), index=False)
     return method, seed, time.time() - t0
 

@@ -28,6 +28,9 @@ class World:
     value: float             # v
     catch_rate: float        # a
     false_flag: float        # f
+    # (m, n) bool, the videos each user may be shown (slate data). None = all videos (KuaiRec).
+    # Rows of s_hat / r for non-candidates are never ranked: see minmax_rows and scores.
+    cand: "np.ndarray | None" = None
     theta: np.ndarray = field(init=False)
 
     def __post_init__(self):
@@ -56,12 +59,22 @@ def draw_flags(world, z, rng):
     return (rng.random(world.n_providers) < p).astype(np.float64)
 
 
-def minmax_rows(S):
-    """Row-wise min-max normalisation, in float32 (scores only feed rankings)."""
+def minmax_rows(S, mask=None):
+    """Row-wise min-max normalisation, in float32 (scores only feed rankings).
+
+    With `mask` (bool, same shape) only the candidates take part in the minimum and maximum, and
+    every non-candidate is set to -1, below the [0, 1] range of the candidates, so that
+    `scores` can recognise it."""
     S = np.asarray(S, dtype=np.float32)
-    lo = S.min(axis=1, keepdims=True)
-    hi = S.max(axis=1, keepdims=True)
-    return (S - lo) / np.maximum(hi - lo, np.float32(1e-12))
+    if mask is None:
+        lo = S.min(axis=1, keepdims=True)
+        hi = S.max(axis=1, keepdims=True)
+        return (S - lo) / np.maximum(hi - lo, np.float32(1e-12))
+    big = np.float32(np.finfo(np.float32).max)
+    lo = np.where(mask, S, big).min(axis=1, keepdims=True)
+    hi = np.where(mask, S, -big).max(axis=1, keepdims=True)
+    out = (S - lo) / np.maximum(hi - lo, np.float32(1e-12))
+    return np.where(mask, out, np.float32(-1.0))
 
 
 # ---------------------------------------------------------------------------
@@ -71,7 +84,10 @@ def minmax_rows(S):
 def scores(world, w, s_obs_norm, boost, flags):
     """score_ui = w1 norm_u(s_tilde) + w2 b_o(i) - w3 phi_o(i)   (plan Section 3.4)."""
     item_term = (w[1] * boost[world.owner] - w[2] * flags[world.owner]).astype(np.float32)
-    return np.float32(w[0]) * s_obs_norm + item_term[None, :]
+    S = np.float32(w[0]) * s_obs_norm + item_term[None, :]
+    if world.cand is not None:      # a non-candidate (normalised value -1) is never ranked
+        S = np.where(s_obs_norm >= 0, S, np.float32(-np.inf))
+    return S
 
 
 def top_k(S, K):

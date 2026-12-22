@@ -1,0 +1,22 @@
+% ---- B3: add to "Methods compared", after the re-ranker paragraph ------------------------------
+CPFair is run twice: with its official fairness weights ($5\times10^{-6}$ for the user
+groups and $5\times10^{-7}$ for the item groups), and with both weights multiplied by
+$10^5$. The second run is a sensitivity check with a single multiplier that we did not tune. We added
+it because at the official weights CPFair behaves like the relevance-only policy (Section~\ref{sec:rq6}).
+
+% ---- B4: add to "Discussion and Limitations" ----------------------------------------------------------
+The comparison with multi-stakeholder re-rankers (RQ6) has limits. None of the re-rankers uses the
+detector, because none of them was designed to, and a variant of each that penalises flagged providers
+would be a closer comparison, which we did not run. PMOEA is our reimplementation from the paper, with a
+smaller budget than the paper's, and the provider-exposure objective is our addition. The CPFair result
+with larger weights uses one multiplier that we did not tune, so it shows that the method can be moved,
+not its best setting. SA-NSGA-II spreads exposure less evenly than P-MMF, plain NSGA-II, PMOEA and
+CPFair with larger weights, and it is the slowest method.
+
+% ---- B5: add to the end of "Evaluation metrics" (replay note) --------------------------------------------
+The re-rankers were run on a predictor re-trained for this comparison, which may differ from the one
+behind the other runs at the level of rounding. To compute the new metrics for SA-NSGA-II, NSGA-II and the
+relevance-only policy, we replayed their logged policies on it. Over 1{,}500 replayed rounds the
+honest share was reproduced exactly, and the true NDCG differed from the logged value by at most
+$7.3\times10^{-5}$ (39 rounds differed by more than $10^{-6}$), because two
+near-tied videos of one provider can swap places.
